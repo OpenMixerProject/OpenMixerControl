@@ -184,11 +184,6 @@ void CtrlClient::Init()
 		#endif
 		config->Refresh(SELECTED_CHANNEL);
 
-		// // set IP-Address in GUI
-		// helper->Log("Show IP\n");
-		// String ip = helper->getIpAddress();
-		// lv_label_set_text_fmt(objects.header_ip, "IP: %s", ip.c_str());
-
 		// sync the Page
 		#ifdef BUILD_DEBUG
 		helper->Log("Sync Active Page\n");
@@ -266,27 +261,6 @@ void CtrlClient::Tick100ms()
 {
     surface->Tick100ms();
 
-    // Refresh IP address display periodically (every 5s @ 100ms tick = 50 ticks)
-	// Might be worth updating upon a Linux Networking hook but this was simplest.
-	// Combine with the GUI Init and extract into separate function?
-    static uint_fast8_t ipRefreshCounter = 0; //only counting to 50 so 16bit not needed, let compiler pick
-    ipRefreshCounter++;
-    if (ipRefreshCounter >= 50)
-    {
-        ipRefreshCounter = 0;
-        String currentIpAddress = helper->getIpAddress();
-
-		// only set ip address if it has changed
-		if (ipAddress != currentIpAddress)
-		{
-			ipAddress = currentIpAddress;
-
-			if (config->HasDisplay())
-			{
-			}
-		}
-    }
-
 	// DEBUG Row in GUI-Header
 	// static float dspLoadHistory[2][20];
 	// static uint8_t dspLoadHistoryPointer = 0;
@@ -314,9 +288,11 @@ void CtrlClient::Tick100ms()
 			(double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
 		);
 
-		// TODO: expose info via Mixerparameter and OSC
-		//// show information about AES50 devices
-		//lv_label_set_text_fmt(objects.header_aes50_info, "AES50: %s", mixer->fpga->AES50GetConnectedDeviceName().c_str());
+		// shop IP-Address in header
+		lv_label_set_text_fmt(objects.header_ip, "IP: %s", config->GetString(IP_ADDRESS).c_str());
+
+		// show information about AES50 devices
+		lv_label_set_text_fmt(objects.header_aes50_info, "AES50A: %s", config->GetString(AES50A_DEVICE_NAME).c_str()); // at the moment only AES50A is shown as Port B does not report connected devices yet
 	}
 }
 

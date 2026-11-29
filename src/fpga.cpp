@@ -353,8 +353,8 @@ void Fpga::SendRoutingToFpga(int channel) {
 		// send only one routing-data to FPGA
 
 		uint8_t signalSource = (uint8_t)config->GetUint(ROUTING_FPGA, channel);
-		txData[0] = fixRoutingForDifferentProductTypes(signalSource);
-		txData[1] = channel;
+		txData[0] = fixInputRoutingForDifferentProductTypes(signalSource);
+		txData[1] = fixOutputRoutingForDifferentProductTypes(channel);
 
 		helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL, "SendRoutingToFpga() %s -> %s",
 			config->GetParameter(ROUTING_FPGA)->GetFormatedValue(channel).c_str(),
@@ -378,8 +378,8 @@ void Fpga::SendRoutingToFpga(int channel) {
 			helper->DEBUG_FPGA(DEBUGLEVEL_TRACE, "send routing data %d", channel+1);
 
 			uint8_t signalSource = (uint8_t)config->GetUint(ROUTING_FPGA, i);
-			txData[0] = fixRoutingForDifferentProductTypes(signalSource);
-			txData[1] = i;
+			txData[0] = fixInputRoutingForDifferentProductTypes(signalSource);
+			txData[1] = fixOutputRoutingForDifferentProductTypes(i);
 			spi->SendFpgaData(&txData[0], &rxData[0], 2);
 
 			if ((rxData[0] != txData[0]) || (rxData[1] != txData[1]))
@@ -478,7 +478,10 @@ void Fpga::AES50Receive()
 					// device- and channelname-message
 
 					// take the name of the connected device and display it in OMC
+			        char AES50ConnectedDeviceName[17];
+					AES50ConnectedDeviceName[16] = 0; // terminate string
 					memcpy(&AES50ConnectedDeviceName[0], &fpgaRxBufferUart[8], 16);
+					config->Set(AES50A_DEVICE_NAME, String(&AES50ConnectedDeviceName[0]));
 					
 					break;
 				default:
@@ -712,58 +715,118 @@ int Fpga::wrapRingBufferIndex(int index, int bufLen) {
 	}
 }
 
-uint8_t Fpga::fixRoutingForDifferentProductTypes(uint8_t signalSource) {
+uint8_t Fpga::fixInputRoutingForDifferentProductTypes(uint8_t signalSource) {
 	uint8_t signalSourceNew = signalSource;
 
 	// check if the signal source is one of the channels which change on different types of X32/M32-models
-	if (signalSource >= 0 && signalSource <= 31) {
-		if (config->IsModelX32FullOrM32()) {
+	if (signalSource >= 1 && signalSource <= 32)
+	{
+		if (config->IsModelX32FullOrM32())
+		{
 			// Inputs 1-8 are connected to Board 1
 			// Inputs 9-16 are connected to Board 3
 			// Inputs 17-24 are connected to Board 0
 			// Inputs 25-32 are connected to Board 2
 
 			// so dont change anything for these models as the FPGA is set for this configuration
-		}else if (config->IsModelX32Compact()) {
+		}
+		else if (config->IsModelX32Compact())
+		{
 			// Inputs 1-8 are connected to Board 3 (reroute Board 1 to Board 3)
 			// Inputs 9-16 are connected to Board 2 (reroute Board 3 to Board 2)
 
-			if (signalSource >= 0 && signalSource <= 15) {
+			if (signalSource >= 1 && signalSource <= 16)
+			{
 				signalSourceNew = signalSource + 16;
-			}else{
+			}
+			else
+			{
 				// Inputs 17-32 are not available on the X32Producer, so map them to zero (OFF)
 				signalSourceNew = 0;
 			}
-		}else if (config->IsModelX32Producer()) {
+		}
+		else if (config->IsModelX32Producer())
+		{
 			// Inputs 1-8 are connected to Board 1 (dont change anything)
 			// Inputs 9-16 are connected to Board 0 (reroute Board 3 to Board 0)
 
-			if (signalSource >= 0 && signalSource <= 15) {
+			if (signalSource >= 1 && signalSource <= 16)
+			{
 				// XLR-Inputs 1-16 are the same, but 17-32 are the Card-Inputs 1-16
-				if (signalSource >= 8 && signalSource <= 15) {
+				if (signalSource >= 9 && signalSource <= 16)
+				{
 					signalSourceNew = signalSource + 8; // reroute Board 3 to Board 0
 				}
-			}else{
+			}
+			else
+			{
 				// Inputs 17-32 are not available on the X32Rack, so map them to zero (OFF)
 				signalSourceNew = 0;
 			}
-		}else if (config->IsModelX32Rack()) {
+		}
+		else if (config->IsModelX32Rack())
+		{
 			// my rack seems to have the same routing as the X32Fullsize, so dont change anything for these models as the FPGA is set for this configuration
-			if (signalSource >= 16 && signalSource <= 31) {
+			if (signalSource >= 17 && signalSource <= 32)
+			{
 				// Inputs 17-32 are not available on the X32Rack, so map them to zero (OFF)
 				signalSourceNew = 0;
 			}
-		}else if (config->IsModelX32Core()) {
+		}
+		else if (config->IsModelX32Core())
+		{
 			// we do not have analog inputs at all, so map all XLR-Inputs to zero (OFF)
 			signalSourceNew = 0;
 		}
 	}
 
+	if (helper->DEBUG_FPGA(DEBUGLEVEL_TRACE))
+	{
+		printf("fixInputRoutingForDifferentProductTypes: %d -> %d\n", signalSource, signalSourceNew);
+	}
+	
 	return signalSourceNew;
 }
 
-String Fpga::AES50GetConnectedDeviceName() {
-	return String(AES50ConnectedDeviceName);
+uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
+{
+	uint8_t signalSinkNew = signalSink;
+
+	// check if the signal sink is one of the channels which change on different types of X32/M32-models
+	if (signalSink >= 0 && signalSink <= 15)
+	{
+		if (config->IsModelX32FullOrM32())
+		{
+			// do nothing, all boards are connected as they should
+		}
+		else if (config->IsModelX32CompactOrM32R() || config->IsModelX32Rack()  )
+		{
+			if (signalSink >= 0 && signalSink <= 7)
+			{
+				signalSinkNew = signalSink + 8;
+			}
+			else
+			{
+				signalSinkNew = 0; // Outputs 9-16 are not available on the X32Compact, so map them to zero (OFF)
+			}
+		}
+		else if (config->IsModelX32Producer())
+		{
+			// for now dont change the routing for the X32Producer, but we should check if the routing is correct for this model
+		}
+		else if (config->IsModelX32Core())
+		{
+			// we do not have analog outputs at all, so dont change the sink
+			signalSinkNew = 0; // Outputs 1-16 are not available on the X32Core, so map them to zero (OFF)
+		}
+	}
+
+	if (helper->DEBUG_FPGA(DEBUGLEVEL_TRACE))
+	{
+		printf("fixOutputRoutingForDifferentProductTypes: %d -> %d\n", signalSink, signalSinkNew);
+	}
+
+	return signalSinkNew;
 }
 
 }

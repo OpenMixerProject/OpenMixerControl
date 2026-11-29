@@ -559,6 +559,18 @@ namespace OMC
         ->DefStandard_Bool(false)
         ->DefClientParameter();
 
+        DefParameter(IP_ADDRESS, cat, "IP-Address", 1)
+        ->DefStandard_String("0.0.0.0")
+        ->DefOSC("ip_address");
+
+        DefParameter(AES50A_DEVICE_NAME, cat, "AES50A Device Name", 1)
+        ->DefStandard_String("...")
+        ->DefOSC("aes50a_device_name");
+
+        DefParameter(AES50B_DEVICE_NAME, cat, "AES50B Device Name", 1)
+        ->DefStandard_String("...")
+        ->DefOSC("aes50b_device_name");
+
         // ###########
         // # Display
         // ###########
