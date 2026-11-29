@@ -11810,62 +11810,12 @@
                               "previewValue": 0
                             },
                             {
-                              "objID": "ce684c4d-d91d-4e56-fb85-826da67ea2ea",
-                              "type": "LVGLLabelWidget",
-                              "left": 83,
-                              "top": 159,
-                              "width": 323,
-                              "height": 32,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "style": {
-                                "objID": "355b7255-0f73-4b3b-b369-e856a00574a5",
-                                "useStyle": "default",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "leftUnit": "px",
-                              "topUnit": "px",
-                              "widthUnit": "content",
-                              "heightUnit": "content",
-                              "children": [],
-                              "widgetFlags": "CLICK_FOCUSABLE|GESTURE_BUBBLE|PRESS_LOCK|SCROLLABLE|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_WITH_ARROW|SNAPPABLE",
-                              "hiddenFlagType": "literal",
-                              "clickableFlagType": "literal",
-                              "flagScrollbarMode": "",
-                              "flagScrollDirection": "",
-                              "scrollSnapX": "",
-                              "scrollSnapY": "",
-                              "checkedStateType": "literal",
-                              "disabledStateType": "literal",
-                              "states": "",
-                              "localStyles": {
-                                "objID": "8cd47945-ef08-4c15-cb2f-f1d3a1eadfbb",
-                                "definition": {
-                                  "MAIN": {
-                                    "DEFAULT": {
-                                      "text_align": "CENTER"
-                                    }
-                                  }
-                                }
-                              },
-                              "group": "",
-                              "groupIndex": 0,
-                              "text": "AES50-IP-Core:\nMarkus Noll (YetAnotherElectronicsChannel)",
-                              "textType": "literal",
-                              "longMode": "WRAP",
-                              "recolor": false,
-                              "useStaticText": true
-                            },
-                            {
                               "objID": "544c55fd-f364-4d10-c0e2-f33ce5c93dd1",
                               "type": "LVGLLabelWidget",
-                              "left": 433,
-                              "top": 109,
-                              "width": 217,
-                              "height": 32,
+                              "left": 382,
+                              "top": 107,
+                              "width": 322,
+                              "height": 80,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
@@ -11903,7 +11853,7 @@
                               },
                               "group": "",
                               "groupIndex": 0,
-                              "text": "FPGA, DSPs and Effects:\nChris Noeding (xn--nding-jua)",
+                              "text": "Markus Noll / YetAnotherElectronicsChannel\n(AES50-Support)\n\nSebastian Gottschall / BrainSlayer\n(Optimizations for Linux)",
                               "textType": "literal",
                               "longMode": "WRAP",
                               "recolor": false,
@@ -11912,10 +11862,10 @@
                             {
                               "objID": "9b43f7fb-60f4-417a-e96e-71802140012c",
                               "type": "LVGLLabelWidget",
-                              "left": 83,
-                              "top": 109,
+                              "left": 58,
+                              "top": 107,
                               "width": 261,
-                              "height": 32,
+                              "height": 80,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
@@ -11957,7 +11907,7 @@
                               },
                               "group": "",
                               "groupIndex": 0,
-                              "text": "Main-Control, UI and Backend:\nAlexander Schulz (schulz-alexander)",
+                              "text": "Main-Contributors:\nNicklas Arnitz (niklasarnitz)\nChristian Noeding (xn--nding-jua)\nAlexander Schulz (schulz-alexander)\nMala Wolff (malarisch)",
                               "textType": "literal",
                               "longMode": "WRAP",
                               "recolor": false,
@@ -12016,10 +11966,10 @@
                             {
                               "objID": "cd4ccbc6-b300-4d99-d8dc-82176ab2d6bf",
                               "type": "LVGLLabelWidget",
-                              "left": 433,
-                              "top": 159,
-                              "width": 245,
-                              "height": 32,
+                              "left": 374,
+                              "top": 223,
+                              "width": 338,
+                              "height": 48,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
@@ -12057,7 +12007,7 @@
                               },
                               "group": "",
                               "groupIndex": 0,
-                              "text": "Optimizations for Linux:\nSebastian Gottschall (BrainSlayer)",
+                              "text": "Big Thanks to Analog Devices who sponsored\na license for CrossCore Embedded Studio v2.12\nto compile code for the Audio DSPs",
                               "textType": "literal",
                               "longMode": "WRAP",
                               "recolor": false,
@@ -13069,7 +13019,8 @@
               "text": "OMC vX.X.X build on 01.01.1999 ",
               "textType": "literal",
               "longMode": "WRAP",
-              "recolor": false
+              "recolor": false,
+              "useStaticText": true
             },
             {
               "objID": "4aa1c93a-8d6f-4060-9415-42dc6216fe20",
@@ -13120,7 +13071,8 @@
               "text": "22:23:54",
               "textType": "literal",
               "longMode": "WRAP",
-              "recolor": false
+              "recolor": false,
+              "useStaticText": true
             }
           ],
           "widgetFlags": "CLICKABLE|PRESS_LOCK|CLICK_FOCUSABLE|GESTURE_BUBBLE|SNAPPABLE|SCROLL_ELASTIC|SCROLL_MOMENTUM|SCROLL_CHAIN_HOR|SCROLL_CHAIN_VER|SCROLLABLE",

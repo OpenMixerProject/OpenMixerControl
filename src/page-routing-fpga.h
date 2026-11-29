@@ -122,36 +122,39 @@ class PageRoutingFpga: public Page
             switch (selection_target)
             {
                 case 0: // CHANNELS
-                    targetblockoffset = 72;
+                    targetblockoffset = FPGA_OUTPUT_IDX_DSP;
                     targetblocksize = 40;
                     break;
                 case 1: // AUX Out
-                    targetblockoffset = 65;
+                    targetblockoffset = FPGA_OUTPUT_IDX_AUX;
                     targetblocksize = 6;
                     break;
                 case 2: // XLR Out
-                    targetblockoffset = 0;
+                    targetblockoffset = FPGA_OUTPUT_IDX_XLR;
                     targetblocksize = 16;
                     break;
                 case 3: // AES50A Out
-                    targetblockoffset = 112;
+                    targetblockoffset = FPGA_OUTPUT_IDX_AES50A;
                     targetblocksize = 48;
                     break;
                 case 4: // AES50B Out
-                    targetblockoffset = 160;
+                    targetblockoffset = FPGA_OUTPUT_IDX_AES50B;
                     targetblocksize = 48;
                     break;
                 case 5: // Card Out
-                    targetblockoffset = 32;
+                    targetblockoffset = FPGA_OUTPUT_IDX_CARD;
                     targetblocksize = 32;
                     break;
                 case 6: // Ultranet
-                    targetblockoffset = 16;
+                    targetblockoffset = FPGA_OUTPUT_IDX_ULTRANET;
                     targetblocksize = 16;
                     break;
                 default:
                     break;
             }
+
+            // FPGA_OUTPUT_IDX Constants are 1-based -> subtract 1 to get 0-based values
+            targetblockoffset--; 
 
             current_targetblockoffset = targetblockoffset;
             current_targetblocksize = targetblocksize;           

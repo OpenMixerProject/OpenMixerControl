@@ -109,8 +109,7 @@ namespace OMC
             uint GetPercent(MP_ID mp, uint index = 0);
             bool GetBlink(MP_ID mp);
             void Set(MP_ID mp, float value, uint index = 0);    
-            void Set(MP_ID mp, String value_string, uint index = 0
-            );
+            void Set(MP_ID mp, String value_string, uint index = 0);
             void Change(MP_ID mp, int amount, uint index = 0);
             void Toggle(MP_ID mp, uint index = 0);
             void Refresh(MP_ID mp, uint index = 0);

@@ -137,7 +137,7 @@
                 {
                   "type": "tabset",
                   "id": "#79a3d779-12e8-44a9-9d8e-626528bd4ed3",
-                  "weight": 0.6120278404437536,
+                  "weight": 1.130175594598279,
                   "selected": 1,
                   "enableClose": false,
                   "children": [
@@ -170,7 +170,7 @@
                 {
                   "type": "tabset",
                   "id": "#53535229-d14c-4d96-897c-ebfec499b8c9",
-                  "weight": 2.0602565094007748,
+                  "weight": 1.5421087552462498,
                   "enableClose": false,
                   "children": [
                     {
@@ -224,7 +224,8 @@
                       },
                       "icon": "svg:page"
                     }
-                  ]
+                  ],
+                  "active": true
                 },
                 {
                   "type": "tabset",
@@ -242,8 +243,7 @@
                       },
                       "icon": "svg:user_widget"
                     }
-                  ],
-                  "active": true
+                  ]
                 }
               ]
             },
@@ -260,8 +260,7 @@
                   "enableClose": false,
                   "icon": "svg:properties"
                 }
-              ],
-              "active": true
+              ]
             }
           ]
         }
@@ -1105,16 +1104,12 @@
       "selectionFront": {},
       "selectionBack": {
         "0": {
-          "0": {},
           "4": {},
           "5": {
-            "2": {
+            "3": {
               "0": {
-                "1": {
-                  "1": {},
-                  "2": {
-                    "$selected": true
-                  }
+                "3": {
+                  "$selected": true
                 }
               }
             }
@@ -1329,9 +1324,7 @@
       "selectionFront": {},
       "selectionBack": {
         "0": {},
-        "1": {
-          "$selected": true
-        },
+        "1": {},
         "2": {}
       }
     }
