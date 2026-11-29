@@ -238,7 +238,7 @@ void CtrlServer::Tick100ms()
 
 void CtrlServer::Tick1000ms()
 {
-	// Refresh IP address display periodically (every 5s @ 100ms tick = 50 ticks)
+	// Refresh IP address display periodically (every 5s @ 1000ms tick = 5 ticks)
     // Might be worth updating upon a Linux Networking hook but this was simplest.
     // Combine with the GUI Init and extract into separate function?
     static uint_fast8_t ipRefreshCounter = 0; //only counting to 50 so 16bit not needed, let compiler pick
