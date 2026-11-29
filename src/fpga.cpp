@@ -777,12 +777,11 @@ uint8_t Fpga::fixInputRoutingForDifferentProductTypes(uint8_t signalSource) {
 		}
 	}
 
-	// DEBUG
-	// if(signalSourceNew != signalSource)
-	// {
-	//	printf("fixRoutingForDifferentProductTypes: %d -> %d\n", signalSource, signalSourceNew);
-	// }
-
+	if (helper->DEBUG_FPGA(DEBUGLEVEL_TRACE))
+	{
+		printf("fixInputRoutingForDifferentProductTypes: %d -> %d\n", signalSource, signalSourceNew);
+	}
+	
 	return signalSourceNew;
 }
 
@@ -791,36 +790,39 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 	uint8_t signalSinkNew = signalSink;
 
 	// check if the signal sink is one of the channels which change on different types of X32/M32-models
-	if (signalSink >= 1 && signalSink <= 16)
+	if (signalSink >= 0 && signalSink <= 15)
 	{
 		if (config->IsModelX32FullOrM32())
 		{
-			if (signalSink >= 1 && signalSink <= 4)
+			if (signalSink >= 0 && signalSink <= 3)
 			{
 				signalSinkNew = signalSink + 4;
 			}
-			else if (signalSink >= 5 && signalSink <= 8)
+			else if (signalSink >= 4 && signalSink <= 7)
 			{
 				signalSinkNew = signalSink - 4;
 			}
-			else if (signalSink >= 9 && signalSink <= 16)
+			else if (signalSink >= 8 && signalSink <= 15)
 			{
 				signalSinkNew = signalSink;
-			}else
+			}
+			else
 			{
 				signalSinkNew = 0; // Outputs 17-32 are not available on the X32Full or M32, so map them to zero (OFF)
 			}
 		}
 		else if (config->IsModelX32Compact())
 		{
-			if (signalSink >= 1 && signalSink <= 4)
+			if (signalSink >= 0 && signalSink <= 3)
 			{
 				signalSinkNew = signalSink + 12;
 			}
-			else if (signalSink >= 5 && signalSink <= 8)
+			else if (signalSink >= 4 && signalSink <= 7)
 			{
 				signalSinkNew = signalSink + 4;
-			}else{
+			}
+			else
+			{
 				signalSinkNew = 0; // Outputs 9-16 are not available on the X32Compact, so map them to zero (OFF)
 			}
 		}
@@ -830,15 +832,16 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 		}
 		else if (config->IsModelX32Rack())
 		{
-			/*
-				HW 1-4 -> OMC 9-12
-				HW 5-8 -> OMC 13-16
-				d.h. modellabhängige Softwarelösung in OMC → Offset +8
-			*/
-			if (signalSink >= 1 && signalSink <= 8)
+			if (signalSink >= 0 && signalSink <= 3)
 			{
-				signalSinkNew = signalSink + 8;
-			}else{
+				signalSinkNew = signalSink + 12;
+			}
+			else if (signalSink >= 4 && signalSink <= 7)
+			{
+				signalSinkNew = signalSink + 4;
+			}
+			else
+			{
 				signalSinkNew = 0; // Outputs 9-16 are not available on the X32Rack, so map them to zero (OFF)
 			}
 		}
@@ -849,11 +852,12 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 		}
 	}
 
-	// DEBUG
-	// if(signalSinkNew != signalSink)
-	// {
-	//	printf("fixOutputRoutingForDifferentProductTypes: %d -> %d\n", signalSink, signalSinkNew);
-	// }
+	
+
+	if (helper->DEBUG_FPGA(DEBUGLEVEL_TRACE))
+	{
+		printf("fixOutputRoutingForDifferentProductTypes: %d -> %d\n", signalSink, signalSinkNew);
+	}
 
 	return signalSinkNew;
 }
