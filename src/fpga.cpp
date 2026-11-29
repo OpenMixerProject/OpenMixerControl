@@ -353,8 +353,8 @@ void Fpga::SendRoutingToFpga(int channel) {
 		// send only one routing-data to FPGA
 
 		uint8_t signalSource = (uint8_t)config->GetUint(ROUTING_FPGA, channel);
-		txData[0] = fixRoutingForDifferentProductTypes(signalSource);
-		txData[1] = channel;
+		txData[0] = fixInputRoutingForDifferentProductTypes(signalSource);
+		txData[1] = fixOutputRoutingForDifferentProductTypes(channel);
 
 		helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL, "SendRoutingToFpga() %s -> %s",
 			config->GetParameter(ROUTING_FPGA)->GetFormatedValue(channel).c_str(),
@@ -378,8 +378,8 @@ void Fpga::SendRoutingToFpga(int channel) {
 			helper->DEBUG_FPGA(DEBUGLEVEL_TRACE, "send routing data %d", channel+1);
 
 			uint8_t signalSource = (uint8_t)config->GetUint(ROUTING_FPGA, i);
-			txData[0] = fixRoutingForDifferentProductTypes(signalSource);
-			txData[1] = i;
+			txData[0] = fixInputRoutingForDifferentProductTypes(signalSource);
+			txData[1] = fixOutputRoutingForDifferentProductTypes(i);
 			spi->SendFpgaData(&txData[0], &rxData[0], 2);
 
 			if ((rxData[0] != txData[0]) || (rxData[1] != txData[1]))
@@ -712,7 +712,7 @@ int Fpga::wrapRingBufferIndex(int index, int bufLen) {
 	}
 }
 
-uint8_t Fpga::fixRoutingForDifferentProductTypes(uint8_t signalSource) {
+uint8_t Fpga::fixInputRoutingForDifferentProductTypes(uint8_t signalSource) {
 	uint8_t signalSourceNew = signalSource;
 
 	// check if the signal source is one of the channels which change on different types of X32/M32-models
@@ -784,6 +784,78 @@ uint8_t Fpga::fixRoutingForDifferentProductTypes(uint8_t signalSource) {
 	// }
 
 	return signalSourceNew;
+}
+
+uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
+{
+	uint8_t signalSinkNew = signalSink;
+
+	// check if the signal sink is one of the channels which change on different types of X32/M32-models
+	if (signalSink >= 1 && signalSink <= 16)
+	{
+		if (config->IsModelX32FullOrM32())
+		{
+			if (signalSink >= 1 && signalSink <= 4)
+			{
+				signalSinkNew = signalSink + 4;
+			}
+			else if (signalSink >= 5 && signalSink <= 8)
+			{
+				signalSinkNew = signalSink - 4;
+			}
+			else if (signalSink >= 9 && signalSink <= 16)
+			{
+				signalSinkNew = signalSink;
+			}else
+			{
+				signalSinkNew = 0; // Outputs 17-32 are not available on the X32Full or M32, so map them to zero (OFF)
+			}
+		}
+		else if (config->IsModelX32Compact())
+		{
+			if (signalSink >= 1 && signalSink <= 4)
+			{
+				signalSinkNew = signalSink + 12;
+			}
+			else if (signalSink >= 5 && signalSink <= 8)
+			{
+				signalSinkNew = signalSink + 4;
+			}else{
+				signalSinkNew = 0; // Outputs 9-16 are not available on the X32Compact, so map them to zero (OFF)
+			}
+		}
+		else if (config->IsModelX32Producer())
+		{
+			// for now dont change the routing for the X32Producer, but we should check if the routing is correct for this model
+		}
+		else if (config->IsModelX32Rack())
+		{
+			/*
+				HW 1-4 -> OMC 9-12
+				HW 5-8 -> OMC 13-16
+				d.h. modellabhängige Softwarelösung in OMC → Offset +8
+			*/
+			if (signalSink >= 1 && signalSink <= 8)
+			{
+				signalSinkNew = signalSink + 8;
+			}else{
+				signalSinkNew = 0; // Outputs 9-16 are not available on the X32Rack, so map them to zero (OFF)
+			}
+		}
+		else if (config->IsModelX32Core())
+		{
+			// we do not have analog outputs at all, so dont change the sink
+			signalSinkNew = 0; // Outputs 1-16 are not available on the X32Core, so map them to zero (OFF)
+		}
+	}
+
+	// DEBUG
+	// if(signalSinkNew != signalSink)
+	// {
+	//	printf("fixOutputRoutingForDifferentProductTypes: %d -> %d\n", signalSink, signalSinkNew);
+	// }
+
+	return signalSinkNew;
 }
 
 String Fpga::AES50GetConnectedDeviceName()
