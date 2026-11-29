@@ -797,32 +797,13 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 	{
 		if (config->IsModelX32FullOrM32())
 		{
-			if (signalSink >= 0 && signalSink <= 3)
-			{
-				signalSinkNew = signalSink + 4;
-			}
-			else if (signalSink >= 4 && signalSink <= 7)
-			{
-				signalSinkNew = signalSink - 4;
-			}
-			else if (signalSink >= 8 && signalSink <= 15)
-			{
-				signalSinkNew = signalSink;
-			}
-			else
-			{
-				signalSinkNew = 0; // Outputs 17-32 are not available on the X32Full or M32, so map them to zero (OFF)
-			}
+			// do nothing, all boards are connected as they should
 		}
-		else if (config->IsModelX32Compact())
+		else if (config->IsModelX32CompactOrM32R() || config->IsModelX32Rack()  )
 		{
-			if (signalSink >= 0 && signalSink <= 3)
+			if (signalSink >= 0 && signalSink <= 7)
 			{
-				signalSinkNew = signalSink + 12;
-			}
-			else if (signalSink >= 4 && signalSink <= 7)
-			{
-				signalSinkNew = signalSink + 4;
+				signalSinkNew = signalSink + 8;
 			}
 			else
 			{
@@ -833,29 +814,12 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 		{
 			// for now dont change the routing for the X32Producer, but we should check if the routing is correct for this model
 		}
-		else if (config->IsModelX32Rack())
-		{
-			if (signalSink >= 0 && signalSink <= 3)
-			{
-				signalSinkNew = signalSink + 12;
-			}
-			else if (signalSink >= 4 && signalSink <= 7)
-			{
-				signalSinkNew = signalSink + 4;
-			}
-			else
-			{
-				signalSinkNew = 0; // Outputs 9-16 are not available on the X32Rack, so map them to zero (OFF)
-			}
-		}
 		else if (config->IsModelX32Core())
 		{
 			// we do not have analog outputs at all, so dont change the sink
 			signalSinkNew = 0; // Outputs 1-16 are not available on the X32Core, so map them to zero (OFF)
 		}
 	}
-
-	
 
 	if (helper->DEBUG_FPGA(DEBUGLEVEL_TRACE))
 	{
