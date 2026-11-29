@@ -137,6 +137,7 @@ class Helper
         uint16_t DMX2Fadervalue(float DMXValue);
         float Dbfs2Oscvalue(float dbfsValue);
         int get_dbfs_from_peak_arm_opt(uint32_t raw_sample);
+        int GetVuPixelsNonLinear(int dbfs);
         uint8_t GetMeter6Info(int dbfs);
         uint8_t GetMeter8Info(int dbfs);
         uint32_t GetMeter18Info(int dbfs);
