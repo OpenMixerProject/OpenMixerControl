@@ -2621,24 +2621,17 @@ void create_screen_main() {
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 83, 159);
+                                            lv_obj_set_pos(obj, 382, 107);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_label_set_text_static(obj, "AES50-IP-Core:\nMarkus Noll (YetAnotherElectronicsChannel)");
+                                            lv_label_set_text_static(obj, "Markus Noll / YetAnotherElectronicsChannel\n(AES50-Support)\n\nSebastian Gottschall / BrainSlayer\n(Optimizations for Linux)");
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 433, 109);
+                                            lv_obj_set_pos(obj, 58, 107);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_label_set_text_static(obj, "FPGA, DSPs and Effects:\nChris Noeding (xn--nding-jua)");
-                                        }
-                                        {
-                                            lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 83, 109);
-                                            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                                            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_label_set_text_static(obj, "Main-Control, UI and Backend:\nAlexander Schulz (schulz-alexander)");
+                                            lv_label_set_text_static(obj, "Main-Contributors:\nNicklas Arnitz (niklasarnitz)\nChristian Noeding (xn--nding-jua)\nAlexander Schulz (schulz-alexander)\nMala Wolff (malarisch)");
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
@@ -2649,10 +2642,10 @@ void create_screen_main() {
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 433, 159);
+                                            lv_obj_set_pos(obj, 374, 223);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_label_set_text_static(obj, "Optimizations for Linux:\nSebastian Gottschall (BrainSlayer)");
+                                            lv_label_set_text_static(obj, "Big Thanks to Analog Devices who sponsored\na license for CrossCore Embedded Studio v2.12\nto compile code for the Audio DSPs");
                                         }
                                         {
                                             // openx32logo_2
