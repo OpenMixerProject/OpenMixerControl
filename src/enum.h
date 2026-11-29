@@ -501,9 +501,12 @@ enum class MP_ID {
 
     OSC_FREQUENCY = 280,
     OSC_LEVEL = 281,
+    IP_ADDRESS = 282,
+    AES50A_DEVICE_NAME = 283,
+    AES50B_DEVICE_NAME = 284,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 282
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 285
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!

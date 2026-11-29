@@ -478,7 +478,10 @@ void Fpga::AES50Receive()
 					// device- and channelname-message
 
 					// take the name of the connected device and display it in OMC
+			        char AES50ConnectedDeviceName[17];
+					AES50ConnectedDeviceName[16] = 0; // terminate string
 					memcpy(&AES50ConnectedDeviceName[0], &fpgaRxBufferUart[8], 16);
+					config->Set(AES50A_DEVICE_NAME, String(&AES50ConnectedDeviceName[0]));
 					
 					break;
 				default:
@@ -860,11 +863,6 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 	}
 
 	return signalSinkNew;
-}
-
-String Fpga::AES50GetConnectedDeviceName()
-{
-	return String(AES50ConnectedDeviceName);
 }
 
 }
