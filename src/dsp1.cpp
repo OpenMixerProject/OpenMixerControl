@@ -347,7 +347,10 @@ void DSP1::SendGate(uint chanIndex)
     float values[6];
 
     // threshold
-    values[0] = (pow(2.0f, 31.0f) - 1.0f) * pow(10.0f, config->GetFloat(CHANNEL_GATE_TRESHOLD, chanIndex)/20.0f); // send threshold as linear value for 32-bit fixed point representation
+    // send the squared linear threshold for 32-bit fixed point representation. The DSP compares
+    // it against the mean square of each block, so it doesn't have to take a square root
+    float thresholdLinear = (pow(2.0f, 31.0f) - 1.0f) * pow(10.0f, config->GetFloat(CHANNEL_GATE_TRESHOLD, chanIndex)/20.0f);
+    values[0] = thresholdLinear * thresholdLinear;
 
     // gainmin
     // range of 60dB means that we will reduce the signal on active gate by 60dB. We have to convert logarithmic dB-value into linear value for gain
