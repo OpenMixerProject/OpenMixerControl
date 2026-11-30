@@ -290,8 +290,8 @@ void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float
 	data[0] = 1.0f - exp(-1.0f / (samplerate * (tFastMs / 1000.0f))); // attack-envelope: 0.05 = softer response, 0.2 = fast on steep edges
 	data[1] = 1.0f - exp(-1.0f / (samplerate * (tMediumMs / 1000.0f)));
 	data[2] = 1.0f - exp(-1.0f / (samplerate * (tSlowMs / 1000.0f))); // sustain-envelope: 0.05 = short boost, 0.001 = wide punch
-	data[3] = attack; // amount of the attack: <1 = less attack, 1 = Neutral, >1 = more attack
-	data[4] = sustain; // amount of the sustain: <1 = less sustain, 1 = Neutral, >1 = more sustain
+	data[3] = attack - 1.0f; // amount of the attack: <1 = less attack, 1 = Neutral, >1 = more attack (DSP uses attack - 1)
+	data[4] = sustain - 1.0f; // amount of the sustain: <1 = less sustain, 1 = Neutral, >1 = more sustain (DSP uses sustain - 1)
   data[5] = (delayMs * samplerate / 1000.0f); // 1ms
 }
 
