@@ -924,7 +924,7 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
                 config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), // lpfInputFreq
                 config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx)  // lpfOutputFreq
             );
-            valueCount = 6;
+            valueCount = 7;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
         case FX_TYPE::DELAY:
