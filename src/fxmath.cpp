@@ -280,7 +280,7 @@ void FxMath::fxCalcParameters_Chorus(float data[], float depth[2], float delayMs
   // the LFOs on DSP2 are rotating phasors, so they get cos/sin of the start phase
   // and of the phase step per sample instead of plain radians
   float phaseStepA = (2.0f * PI * freq[0]) / samplerate;
-  float phaseStepB = (2.0f * PI * freq[0]) / samplerate;
+  float phaseStepB = (2.0f * PI * freq[1]) / samplerate;
   data[4] = cos(phase[0]);
   data[5] = sin(phase[0]);
   data[6] = cos(phase[1]);
