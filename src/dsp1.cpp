@@ -989,17 +989,22 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
 void DSP1::DSP2_SetOscillator(uint8_t oscIndex, float frequency, float volumedB) {
     if (oscIndex >= 2) { return; }
     dsp2Oscillator[oscIndex].frequency = frequency;
-    dsp2Oscillator[oscIndex].volume = pow(10.0f, volumedB / 20.0f);
+    // at the minimum level we switch the oscillator off, so DSP2 can skip it completely
+    dsp2Oscillator[oscIndex].volume = (volumedB <= OSC_LEVEL_OFF_DB) ? 0.0f : pow(10.0f, volumedB / 20.0f);
     DSP2_SendOscillatorValues();
 }
 
 void DSP1::DSP2_SendOscillatorValues() {
-    float values[4];
-    values[0] = dsp2Oscillator[0].frequency;
-    values[1] = dsp2Oscillator[1].frequency;
-    values[2] = dsp2Oscillator[0].volume * 2147483647.0f;
-    values[3] = dsp2Oscillator[1].volume * 2147483647.0f;
-    spi->QueueDspData(1, 'a', 'o', 0, 4, values);
+    // DSP2 rotates a phasor per oscillator, so it gets cos/sin of the phase step instead of the frequency
+    float samplerate = (float)config->GetUint(SAMPLERATE);
+    float values[6];
+    for (uint8_t i = 0; i < 2; i++) {
+        float phaseStep = 2.0f * PI * dsp2Oscillator[i].frequency / samplerate;
+        values[i * 2] = cos(phaseStep);
+        values[i * 2 + 1] = sin(phaseStep);
+        values[4 + i] = dsp2Oscillator[i].volume * 2147483647.0f;
+    }
+    spi->QueueDspData(1, 'a', 'o', 0, 6, values);
 }
 
 void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, void* values) {
