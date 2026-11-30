@@ -900,7 +900,7 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             freq[1] = config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx);
             
             fxmath->fxCalcParameters_Chorus(&values[0], depth, delayMs, phase, freq, config->GetFloat(config->GetFxParameterFromType(fxType, 8), slotIdx));
-            valueCount = 9;
+            valueCount = 13;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
         case FX_TYPE::TRANSIENTSHAPER:

@@ -277,11 +277,19 @@ void FxMath::fxCalcParameters_Chorus(float data[], float depth[2], float delayMs
   data[1] = depth[1];
   data[2] = delayMs[0] * samplerate / 1000.0f;
   data[3] = delayMs[1] * samplerate / 1000.0f;
-  data[4] = phase[0];
-  data[5] = phase[1];
-  data[6] = (2.0f * PI * freq[0]) / samplerate;
-  data[7] = (2.0f * PI * freq[0]) / samplerate;
-  data[8] = mix;
+  // the LFOs on DSP2 are rotating phasors, so they get cos/sin of the start phase
+  // and of the phase step per sample instead of plain radians
+  float phaseStepA = (2.0f * PI * freq[0]) / samplerate;
+  float phaseStepB = (2.0f * PI * freq[0]) / samplerate;
+  data[4] = cos(phase[0]);
+  data[5] = sin(phase[0]);
+  data[6] = cos(phase[1]);
+  data[7] = sin(phase[1]);
+  data[8] = cos(phaseStepA);
+  data[9] = sin(phaseStepA);
+  data[10] = cos(phaseStepB);
+  data[11] = sin(phaseStepB);
+  data[12] = mix;
 }
 
 void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float tMediumMs, float tSlowMs, float attack, float sustain, float delayMs) {
