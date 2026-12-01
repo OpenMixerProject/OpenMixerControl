@@ -48,6 +48,7 @@ typedef unsigned int uint;
 #define LED_BRIGHTNESS_4 0xC0
 
 #define VOLUME_MIN         -100.0f // dB
+#define OSC_LEVEL_OFF_DB   -120.0f // dB, minimum of OSC_LEVEL: oscillator is switched off
 
 #define CHANNEL_NAME_MAX_LENGTH 8 // TODO: Enlarge VKeyboard to 16 Channelstrips
 

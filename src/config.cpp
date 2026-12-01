@@ -723,7 +723,7 @@ namespace OMC
         {
             DefParameter(MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, i), cat, String("Bus Send ")  + (i + 1) + " Tap", MAX_VCHANNELS)
             ->DefUOM(MP_UOM::TAPPOINT)
-            ->DefMinMaxStandard_Uint(0, 4, (uint)DSP_TAP::INPUT)
+            ->DefMinMaxStandard_Uint(0, 4, (uint)DSP_TAP::PRE_FADER)
             ->DefOSC(String("ch_send") + String(i + 1) + String("_tap"));
         }    
 

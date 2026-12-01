@@ -277,11 +277,19 @@ void FxMath::fxCalcParameters_Chorus(float data[], float depth[2], float delayMs
   data[1] = depth[1];
   data[2] = delayMs[0] * samplerate / 1000.0f;
   data[3] = delayMs[1] * samplerate / 1000.0f;
-  data[4] = phase[0];
-  data[5] = phase[1];
-  data[6] = (2.0f * PI * freq[0]) / samplerate;
-  data[7] = (2.0f * PI * freq[0]) / samplerate;
-  data[8] = mix;
+  // the LFOs on DSP2 are rotating phasors, so they get cos/sin of the start phase
+  // and of the phase step per sample instead of plain radians
+  float phaseStepA = (2.0f * PI * freq[0]) / samplerate;
+  float phaseStepB = (2.0f * PI * freq[1]) / samplerate;
+  data[4] = cos(phase[0]);
+  data[5] = sin(phase[0]);
+  data[6] = cos(phase[1]);
+  data[7] = sin(phase[1]);
+  data[8] = cos(phaseStepA);
+  data[9] = sin(phaseStepA);
+  data[10] = cos(phaseStepB);
+  data[11] = sin(phaseStepB);
+  data[12] = mix;
 }
 
 void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float tMediumMs, float tSlowMs, float attack, float sustain, float delayMs) {
@@ -290,8 +298,8 @@ void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float
 	data[0] = 1.0f - exp(-1.0f / (samplerate * (tFastMs / 1000.0f))); // attack-envelope: 0.05 = softer response, 0.2 = fast on steep edges
 	data[1] = 1.0f - exp(-1.0f / (samplerate * (tMediumMs / 1000.0f)));
 	data[2] = 1.0f - exp(-1.0f / (samplerate * (tSlowMs / 1000.0f))); // sustain-envelope: 0.05 = short boost, 0.001 = wide punch
-	data[3] = attack; // amount of the attack: <1 = less attack, 1 = Neutral, >1 = more attack
-	data[4] = sustain; // amount of the sustain: <1 = less sustain, 1 = Neutral, >1 = more sustain
+	data[3] = attack - 1.0f; // amount of the attack: <1 = less attack, 1 = Neutral, >1 = more attack (DSP uses attack - 1)
+	data[4] = sustain - 1.0f; // amount of the sustain: <1 = less sustain, 1 = Neutral, >1 = more sustain (DSP uses sustain - 1)
   data[5] = (delayMs * samplerate / 1000.0f); // 1ms
 }
 
@@ -299,11 +307,12 @@ void FxMath::fxCalcParameters_Overdrive(float data[], float preGain, float Q, fl
   float samplerate = config->GetUint(MP_ID::SAMPLERATE);
 
 	data[0] = powf(10.0f, preGain/20.0f);
-	data[1] = Q;
+	data[1] = 1.0f - Q; // k for the soft-clipper, so the DSP doesn't recalculate it per sample
 	data[2] = bias;
 	data[3] = 1.0f / (1.0f + 2.0f * PI * hpfInputFreq * (1.0f/samplerate)); // 1.0f / (1.0f + 2.0f * (float)M_PI * f_c * (1.0f/f_s))
 	data[4] = (2.0f * PI * lpfInputFreq) / (samplerate + 2.0f * PI * lpfInputFreq); // (2.0f * (float)M_PI * f_c) / (f_s + 2.0f * (float)M_PI * f_c)
 	data[5] = (2.0f * PI * lpfOutputFreq) / (samplerate + 2.0f * PI * lpfOutputFreq); // (2.0f * (float)M_PI * f_c) / (f_s + 2.0f * (float)M_PI * f_c)
+	data[6] = 1.0f / (1.0f - Q); // 1/k, saves a division per sample on the DSP
 }
 
 void FxMath::fxCalcParameters_Delay(float data[], float delayMs[2]) {
