@@ -140,6 +140,7 @@ typedef unsigned int uint;
 #define FPGA_OUTPUT_IDX_AES50A			113
 #define FPGA_OUTPUT_IDX_AES50B			161
 
+// DSP-Audio-Input-indices
 #define DSP_BUF_IDX_OFF			0	// no audio
 #define DSP_BUF_IDX_DSPCHANNEL	1	// DSP-Channel 1-32
 #define DSP_BUF_IDX_AUX			33	// Aux-Channel 1-8
@@ -154,6 +155,23 @@ typedef unsigned int uint;
 #define DSP_BUF_IDX_MONLEFT		90	// Monitor Left
 #define DSP_BUF_IDX_MONRIGHT	91	// Monitor Right
 #define DSP_BUF_IDX_TALKBACK	92	// Talkback
+
+// DSP-Audio-Input-indices
+#define DSP_INPUT_IDX_CHANNEL  0	// DSP-Input 1-32
+#define DSP_INPUT_IDX_AUX      32	// Aux-Input 1-8
+
+// DSP-Audio-Output-indices
+#define DSP_OUTPUT_IDX_CHANNEL  0	// DSP-Output 1-32
+#define DSP_OUTPUT_IDX_AUX      32	// Aux-Output 1-8
+#define DSP_OUTPUT_IDX_FXSEND   40	// FX-Send to DSP2 1-16
+#define DSP_OUTPUT_IDX_LINUX_L  56	// Audio-Output to Linux (Left)
+#define DSP_OUTPUT_IDX_LINUX_R  57	// Audio-Output to Linux (Right)
+#define DSP_OUTPUT_IDX_AESEBU_L 58	// Audio-Output to AES/EBU (Left)
+#define DSP_OUTPUT_IDX_AESEBU_R 59	// Audio-Output to AES/EBU (Right)
+#define DSP_OUTPUT_IDX_UNUSED_5 60	// Unused Audio-Output to DSP2
+#define DSP_OUTPUT_IDX_UNUSED_6 61	// Unused Audio-Output to DSP2
+#define DSP_OUTPUT_IDX_UNUSED_7 62	// Unused Audio-Output to DSP2
+#define DSP_OUTPUT_IDX_RTA      63	// Audio-Output to RTA-Meter
 
 #define DSP1_100_PERCENT_CYCLES 70000
 #define CYCLEMAP_SIZE			33

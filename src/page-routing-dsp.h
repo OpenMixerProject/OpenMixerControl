@@ -95,14 +95,14 @@ class PageRoutingDsp: public Page
                     // draw all cells center-aligned
                     lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
                     if(label_draw_dsc) {
-	 				label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
+	 				    label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
                 }else{
                     // draw all cells center-aligned
                     lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
                     if(label_draw_dsc) {
-	 				label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
+	 				    label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
                 }
