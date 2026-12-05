@@ -463,7 +463,7 @@ void Fpga::AES50Receive()
 
 	// check the checksum of the read message
 	if ((readBytes > 2) && (readBytes >= (fpgaRxBufferUart[1] * 4))) {
-		if (AES50CalcChecksum(&fpgaRxBufferUart[0], false)) {
+		//if (AES50CalcChecksum(&fpgaRxBufferUart[0], false)) {
 			// checksum is valid -> process message
 
 			switch (fpgaRxBufferUart[0]) {
@@ -495,13 +495,13 @@ void Fpga::AES50Receive()
 					//config->Set(AES50A_DEVICE_NAME, "Unknown Message");
 					break;
 			}
-		}else{
+		//}else{
 			// checksum failed
-			config->Set(AES50A_DEVICE_NAME, "Checksum Error");
-		}
+		//	config->Set(AES50A_DEVICE_NAME, "Checksum Error");
+		//}
 	}else{
 		// unsufficient data
-		config->Set(AES50A_DEVICE_NAME, "BufUnderflow");
+		//config->Set(AES50A_DEVICE_NAME, "BufUnderflow");
 	}
 
 	// send data right back to the AES50-device
