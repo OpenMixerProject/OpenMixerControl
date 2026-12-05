@@ -75,6 +75,8 @@ class Fpga : public X32Base
         int wrapRingBufferIndex(int index, int bufLen);
         uint8_t fixInputRoutingForDifferentProductTypes(uint8_t signalSource);
         uint8_t fixOutputRoutingForDifferentProductTypes(uint8_t signalSink);
+
+        String GetAES50DeviceName(uint8_t deviceChar);
 };
 
 }

@@ -473,125 +473,26 @@ void Fpga::AES50Receive()
 					break;
 				case 0x05:
 					// device-type and properties-message
-					switch (fpgaRxBufferUart[7]) {
-						case 65:
-							config->Set(AES50A_DEVICE_NAME, "S16");
-							break;
-						case 66:
-							config->Set(AES50A_DEVICE_NAME, "X32 Compact");
-							break;
-						case 67:
-							config->Set(AES50A_DEVICE_NAME, "X32");
-							break;
-						case 68:
-							config->Set(AES50A_DEVICE_NAME, "DL251");
-							break;
-						case 69:
-							config->Set(AES50A_DEVICE_NAME, "DL251HA");
-							break;
-						case 70:
-							config->Set(AES50A_DEVICE_NAME, "S16 B");
-							break;
-						case 73:
-							config->Set(AES50A_DEVICE_NAME, "X32 Producer");
-							break;
-						case 74:
-							config->Set(AES50A_DEVICE_NAME, "X32 Rack");
-							break;
-						case 75:
-							config->Set(AES50A_DEVICE_NAME, "X32 Core");
-							break;
-						case 76:
-							config->Set(AES50A_DEVICE_NAME, "M32");
-							break;
-						case 77:
-							config->Set(AES50A_DEVICE_NAME, "M32 Rack");
-							break;
-						case 78:
-							config->Set(AES50A_DEVICE_NAME, "DL16");
-							break;
-						case 79:
-							config->Set(AES50A_DEVICE_NAME, "DL16B");
-							break;
-						case 80:
-							config->Set(AES50A_DEVICE_NAME, "SD16");
-							break;
-						case 81:
-							config->Set(AES50A_DEVICE_NAME, "SD16B");
-							break;
-						case 82:
-							config->Set(AES50A_DEVICE_NAME, "SD8");
-							break;
-						case 83:
-							config->Set(AES50A_DEVICE_NAME, "SD8B");
-							break;
-						case 87:
-							config->Set(AES50A_DEVICE_NAME, "S32");
-							break;
-						case 88:
-							config->Set(AES50A_DEVICE_NAME, "S32B");
-							break;
-						case 89:
-							config->Set(AES50A_DEVICE_NAME, "DL32");
-							break;
-						case 90:
-							config->Set(AES50A_DEVICE_NAME, "DL32B");
-							break;
-						case 91:
-							config->Set(AES50A_DEVICE_NAME, "WING");
-							break;
-						case 92:
-							config->Set(AES50A_DEVICE_NAME, "WING Compact");
-							break;
-						case 93:
-							config->Set(AES50A_DEVICE_NAME, "WING Compact");
-							break;
-						case 94:
-							config->Set(AES50A_DEVICE_NAME, "WING Rack");
-							break;
-						case 95:
-							config->Set(AES50A_DEVICE_NAME, "WING Black");
-							break;
-						case 97:
-							config->Set(AES50A_DEVICE_NAME, "M32 Compact");
-							break;
-						case 98:
-							config->Set(AES50A_DEVICE_NAME, "DP48");
-							break;
-						case 99:
-							config->Set(AES50A_DEVICE_NAME, "HUB4");
-							break;
-						case 100:
-							config->Set(AES50A_DEVICE_NAME, "DL8");
-							break;
-						case 101:
-							config->Set(AES50A_DEVICE_NAME, "DL8B");
-							break;
-						case 103:
-							config->Set(AES50A_DEVICE_NAME, "P24 Hub");
-							break;
-						case 104:
-							config->Set(AES50A_DEVICE_NAME, "P24 Hub");
-							break;
-						default:
-							config->Set(AES50A_DEVICE_NAME, "Unknown Device");
-							break;
-					}
+					// Display like this "AES50A: S16 | SD8 | WING | P24"
+					config->Set(AES50A_DEVICE_NAME, GetAES50DeviceName(fpgaRxBufferUart[7]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[6]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[5]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[4]));
+
 					break;
 				case 0x10:
 					// device- and channelname-message
 
 					// take the name of the connected device and display it in OMC
+					/*
 			        char AES50ConnectedDeviceName[17];
 					AES50ConnectedDeviceName[16] = 0; // terminate string
 					memcpy(&AES50ConnectedDeviceName[0], &fpgaRxBufferUart[8], 16);
-					//config->Set(AES50A_DEVICE_NAME, String(AES50ConnectedDeviceName));
-					config->Set(AES50A_DEVICE_NAME, "Message 0x10");
+					config->Set(AES50A_DEVICE_NAME, String(AES50ConnectedDeviceName));
+					//config->Set(AES50A_DEVICE_NAME, "Message 0x10");
+					*/
 					
 					break;
 				default:
 					// unknown message
-					config->Set(AES50A_DEVICE_NAME, "Unknown Message");
+					//config->Set(AES50A_DEVICE_NAME, "Unknown Message");
 					break;
 			}
 		}else{
@@ -932,6 +833,118 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 	}
 
 	return signalSinkNew;
+}
+
+String Fpga::GetAES50DeviceName(uint8_t deviceChar)
+{
+	switch (deviceChar) {
+		case 32:
+			// no device connected
+			return "n/a";
+			break;
+		case 65:
+			return "S16";
+			break;
+		case 66:
+			return "X32 Compact";
+			break;
+		case 67:
+			return "X32";
+			break;
+		case 68:
+			return "DL251";
+			break;
+		case 69:
+			return "DL251HA";
+			break;
+		case 70:
+			return "S16 B";
+			break;
+		case 73:
+			return "X32 Producer";
+			break;
+		case 74:
+			return "X32 Rack";
+			break;
+		case 75:
+			return "X32 Core";
+			break;
+		case 76:
+			return "M32";
+			break;
+		case 77:
+			return "M32 Rack";
+			break;
+		case 78:
+			return "DL16";
+			break;
+		case 79:
+			return "DL16B";
+			break;
+		case 80:
+			return "SD16";
+			break;
+		case 81:
+			return "SD16B";
+			break;
+		case 82:
+			return "SD8";
+			break;
+		case 83:
+			return "SD8B";
+			break;
+		case 87:
+			return "S32";
+			break;
+		case 88:
+			return "S32B";
+			break;
+		case 89:
+			return "DL32";
+			break;
+		case 90:
+			return "DL32B";
+			break;
+		case 91:
+			return "WING";
+			break;
+		case 92:
+			return "WING Compact";
+			break;
+		case 93:
+			return "WING Compact";
+			break;
+		case 94:
+			return "WING Rack";
+			break;
+		case 95:
+			return "WING Black";
+			break;
+		case 97:
+			return "M32 Compact";
+			break;
+		case 98:
+			return "DP48";
+			break;
+		case 99:
+			return "HUB4";
+			break;
+		case 100:
+			return "DL8";
+			break;
+		case 101:
+			return "DL8B";
+			break;
+		case 103:
+			return "P24 Hub";
+			break;
+		case 104:
+			return "P24 Hub";
+			break;
+		default:
+			return "???";
+			break;
+	}
 }
 
 }
