@@ -907,9 +907,11 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
                 config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), // tSlowMs
                 config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), // attack
                 config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), // sustain
-                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx)  // delayMs
+                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), // delayMs
+                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), // stereoLink
+                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx)  // outputGain
                 );
-            valueCount = 6;
+            valueCount = 8;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
         case FX_TYPE::OVERDRIVE:

@@ -183,7 +183,7 @@ class PageRouting: public Page
                     config->Set(FX_TYPE, int(FX_TYPE::REVERB), 0);
                     config->Set(FX_TYPE, int(FX_TYPE::CHORUS), 1);
                     config->Set(FX_TYPE, int(FX_TYPE::DELAY), 2);
-                    config->Set(FX_TYPE, int(FX_TYPE::NONE), 3);
+                    config->Set(FX_TYPE, int(FX_TYPE::TRANSIENTSHAPER), 3);
                     config->Set(FX_TYPE, int(FX_TYPE::NONE), 4);
                     config->Set(FX_TYPE, int(FX_TYPE::NONE), 5);
                     config->Set(FX_TYPE, int(FX_TYPE::NONE), 6);

@@ -389,6 +389,8 @@ enum class MP_ID {
     FX_TRANSIENTSHAPER_ATTACK = 178,
     FX_TRANSIENTSHAPER_SUSTAIN = 179,
     FX_TRANSIENTSHAPER_DELAY = 180,
+    FX_TRANSIENTSHAPER_STEREOLINK = 285,
+    FX_TRANSIENTSHAPER_OUTPUTGAIN = 286,
 
     FX_DELAY_DELAY_A = 181,
     FX_DELAY_DELAY_B = 182,
@@ -506,7 +508,7 @@ enum class MP_ID {
     AES50B_DEVICE_NAME = 284,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 285
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 287
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!

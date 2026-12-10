@@ -1042,6 +1042,15 @@ namespace OMC
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(0.0f, 1000.0f, 1.0f);
 
+        // Stereolink
+        DefParameter(FX_TRANSIENTSHAPER_STEREOLINK, cat, "Stereolink", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
+        // OutputGain
+        DefParameter(FX_TRANSIENTSHAPER_OUTPUTGAIN, cat, "Output Gain", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(-24.0f, 24.0f, 0.0f, 1);
+
         // FX_TYPE_OVERDRIVE
         cat = MP_CAT::FX_PARAMETER_OVERDRIVE;
 
@@ -2211,6 +2220,8 @@ namespace OMC
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_ATTACK);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_SUSTAIN);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_DELAY);
+        fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_STEREOLINK);
+        fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_OUTPUTGAIN);
     }
 
     int Config::GetFxParameterCountFromType(enum FX_TYPE fxType)

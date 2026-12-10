@@ -284,7 +284,7 @@ void FxMath::fxCalcParameters_Chorus(float data[], float depth[2], float delayMs
   data[8] = mix;
 }
 
-void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float tMediumMs, float tSlowMs, float attack, float sustain, float delayMs) {
+void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float tMediumMs, float tSlowMs, float attack, float sustain, float delayMs, bool stereoLink, float outputGain) {
   float samplerate = config->GetUint(MP_ID::SAMPLERATE);
 
 	data[0] = 1.0f - exp(-1.0f / (samplerate * (tFastMs / 1000.0f))); // attack-envelope: 0.05 = softer response, 0.2 = fast on steep edges
@@ -293,6 +293,8 @@ void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float
 	data[3] = attack; // amount of the attack: <1 = less attack, 1 = Neutral, >1 = more attack
 	data[4] = sustain; // amount of the sustain: <1 = less sustain, 1 = Neutral, >1 = more sustain
   data[5] = (delayMs * samplerate / 1000.0f); // 1ms
+  data[6] = stereoLink;
+  data[7] = outputGain;
 }
 
 void FxMath::fxCalcParameters_Overdrive(float data[], float preGain, float Q, float bias, float hpfInputFreq, float lpfInputFreq, float lpfOutputFreq) {
