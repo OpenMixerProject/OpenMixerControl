@@ -763,7 +763,8 @@ class Mixerparameter
                 category == MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR ||
                 category == MP_CAT::FX_PARAMETER_OVERDRIVE ||
                 category == MP_CAT::FX_PARAMETER_REVERB ||
-                category == MP_CAT::FX_PARAMETER_TRANSIENTSHAPER;
+                category == MP_CAT::FX_PARAMETER_TRANSIENTSHAPER ||
+                category == MP_CAT::FX_PARAMETER_GUITARAMP;
         }
 
         MixerparameterAction GetPreferredAction()

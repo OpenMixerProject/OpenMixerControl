@@ -882,6 +882,10 @@ int32_t Helper::rescale(int32_t input, int32_t inputMin, int32_t inputMax, int32
     return (inputDiff * outputRange) / inputRange + outputMin;
 }
 
+float Helper::db2lin(float dB) {
+	return powf(10.0f, dB / 20.0f);
+}
+
 int Helper::CheckBoundaries(int value, int amount, int lowerbound, int upperbound)
 {
 	int value_new = value + amount;

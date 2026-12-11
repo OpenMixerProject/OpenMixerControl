@@ -450,7 +450,8 @@ void Mixer::Sync()
         MP_CAT::FX_PARAMETER_TRANSIENTSHAPER,
         MP_CAT::FX_PARAMETER_OVERDRIVE,
         MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR,
-        MP_CAT::FX_PARAMETER_DYNAMICEQ
+        MP_CAT::FX_PARAMETER_DYNAMICEQ,
+        MP_CAT::FX_PARAMETER_GUITARAMP
     };
     vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter_cat);
     for (auto const& fxSlot : changedIndexes)

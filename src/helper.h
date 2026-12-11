@@ -239,6 +239,7 @@ class Helper
         float rescale(float input, float inputMin, float inputMax, float outputMin, float outputMax);
         int32_t rescale(int32_t input, int32_t inputMin, int32_t inputMax, int32_t outputMin, int32_t outputMax);
         float math_log(float number, float base);
+        float db2lin(float dB);
 
         uint8_t CalculateWingChecksum(const uint8_t *payload, size_t len);
         String RoutingGetOutputNameByIndex(uint8_t index);

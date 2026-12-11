@@ -980,6 +980,21 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
         case FX_TYPE::DEFEEDBACK:
             // nothing to send at the moment
             break;
+        case FX_TYPE::GUITARAMP:
+            fxmath->fxCalcParameters_GuitarAmp(&values[0],
+                config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), // PreAmp
+                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx), // Buzz
+                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), // Punch
+                config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), // Crunch
+                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), // Drive
+                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), // Level
+                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), // Even
+                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx), // Odd
+                config->GetBool(config->GetFxParameterFromType(fxType, 8), slotIdx)   // UseCabinet
+            );
+            valueCount = 11;
+            spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
+            break;
         default:
             break;
     }

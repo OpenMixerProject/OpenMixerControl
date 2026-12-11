@@ -424,4 +424,20 @@ void FxMath::fxCalcParameters_DynamicEQ(float data[], int band, int type, float 
   data[10] = 1.0f - exp(-1000.0f / (fs * release)); // convert ms to coeff
 }
 
+void FxMath::fxCalcParameters_GuitarAmp(float data[], float preAmp, float buzz, float punch, float crunch, float drive, float level, float even, float odd, bool cabinet) {
+  // for now we are sending only Gain-Parameters
+  data[0] = 0; // FX_GA_MSG_GAINS = 0
+  data[1] = 2; // channel: 0=left, 1=right, 2=both
+
+  data[2] = helper->db2lin((3.6f * preAmp) - 6.0f);  // 0..10 -> -6dB .. 30dB
+  data[3] = helper->db2lin((2.4f * buzz) - 12.0f);   // 0..10 -> -12 .. 12dB
+  data[4] = helper->db2lin((2.4f * punch) - 12.0f);  // 0..10 -> -12 .. 12dB
+  data[5] = helper->db2lin((2.4f * crunch) - 12.0f); // 0..10 -> -12 .. 12dB
+  data[6] = helper->db2lin((2.4f * drive) - 6.0f);   // 0..10 -> -6 .. 18dB
+  data[7] = (level <= 0.0f) ? 0.0f : helper->db2lin(4.0f * (level - 5.0f)); // off, -16 .. 20dB
+  data[8] = 0.04f * even; // 0..10 -> 0 .. 0.4
+  data[9] = 1.0f - (0.09f * odd); // 0..10 -> 0.1 .. 1.0
+  data[10] = cabinet ? 1.0f : 0.0f; // on / off
+}
+
 }

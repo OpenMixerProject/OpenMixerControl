@@ -1502,6 +1502,44 @@ namespace OMC
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(5.0f, 4000.0f, 300.0f);
 
+        // FX_TYPE_GUITARAMP
+        cat = MP_CAT::FX_PARAMETER_GUITARAMP;
+
+        DefParameter(FX_GUITARAMP_PREAMP, cat, "PreAmp", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_BUZZ, cat, "Buzz", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_PUNCH, cat, "Punch", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_CRUNCH, cat, "Crunch", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_DRIVE, cat, "Drive", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_LEVEL, cat, "Level", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_EVEN, cat, "Even", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 20.0f);
+
+        DefParameter(FX_GUITARAMP_ODD, cat, "Odd", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 20.0f);
+
+        DefParameter(FX_GUITARAMP_CABINET, cat, "Cabinet", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
         // ########
         // # DMX
         // ########
@@ -2213,6 +2251,15 @@ namespace OMC
         fx_parameters[FX_TYPE::OVERDRIVE].push_back(MP_ID::FX_OVERDRIVE_LPF_INPUTFREQ);
         fx_parameters[FX_TYPE::OVERDRIVE].push_back(MP_ID::FX_OVERDRIVE_LPF_OUTPUTFREQ);
 
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_PREAMP);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_BUZZ);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_PUNCH);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_CRUNCH);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_DRIVE);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_LEVEL);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_EVEN);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_ODD);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_CABINET);
 
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_FAST);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_MEDIUM);
