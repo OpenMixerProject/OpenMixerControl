@@ -123,6 +123,7 @@ enum class MP_UOM {
     CARD_AUDIO_SOURCE,
     PANORAMA,
     BANKING_EQ,
+    DYNAMICS_KNEE,
 };
 
 enum class MP_VALUE_TYPE {
@@ -506,6 +507,9 @@ enum class MP_ID {
     IP_ADDRESS = 282,
     AES50A_DEVICE_NAME = 283,
     AES50B_DEVICE_NAME = 284,
+
+    // 282..285 reserved for Butterworth low-cut slope / high-cut (feat/butterworth-lowcut-highcut)
+    CHANNEL_DYNAMICS_KNEE = 286,
 
     // Next free Number
     __ELEMENT_COUNTER_DO_NOT_MOVE = 287
