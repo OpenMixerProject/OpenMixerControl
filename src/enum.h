@@ -123,6 +123,7 @@ enum class MP_UOM {
     CARD_AUDIO_SOURCE,
     PANORAMA,
     BANKING_EQ,
+    DSP2_PROGRAM
 };
 
 enum class MP_VALUE_TYPE {
@@ -185,6 +186,7 @@ enum class MP_ID {
     DISPLAY_BRIGHTNESS = 5,
     SAMPLERATE = 6,
     CHANNEL_LCD_MODE = 7,
+    DSP2_PROGRAM = 317,
 
     // Card
     CARD_TYPE = 8,
@@ -544,7 +546,7 @@ enum class MP_ID {
     AES50B_DEVICE_NAME = 284,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 317
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 318
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!

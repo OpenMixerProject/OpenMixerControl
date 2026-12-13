@@ -44,6 +44,7 @@ namespace OMC
             case FPGA_ROUTING:
             case DSP_ROUTING:
             case CHANNEL_LCD_MODE:
+            case DSP2_PROGRAM:
             case CARD_NUMBER_OF_CHANNELS:
             case CARD_SDCARD_STATE:
             case CARD_AUDIO_SOURCE:
@@ -345,6 +346,17 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                         break;
                     case 1:
                         result += "Detail";
+                        break;
+                }
+                break;
+            case DSP2_PROGRAM:
+                switch((uint) (isResetLabel ? value_standard : value[index]))
+                {
+                    case 0:
+                        result += "Standard";
+                        break;
+                    case 1:
+                        result += "DeFeedback\nUpmixer";
                         break;
                 }
                 break;

@@ -474,6 +474,14 @@ void Mixer::Sync()
 		ClearSolo();
 	}
 
+    // DSP2 PROGRAM
+    if (config->HasParameterChanged(DSP2_PROGRAM))
+    {
+        dsp->spi->CloseConnectionDsps();
+        dsp->spi->UploadBitstreamDsps(false, 0, config->GetUint(DSP2_PROGRAM));
+        dsp->spi->OpenConnectionDsps();
+    }
+
     helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "sync done");
 }
 

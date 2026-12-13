@@ -356,6 +356,10 @@ namespace OMC
 			->option_text("FILE")
 			//->default_str("dsp2.ldr")
 			->configurable(false);
+		app->add_option("--D2b", "Alternative Bitstream file for the DSP2")
+			->option_text("FILE")
+			//->default_str("dsp2.ldr")
+			->configurable(false);
 
 		// debugging commandline option	
 		app->add_flag("-b,--bodyless", state->bodyless, "Enables a special mode to run omc in a different enviroment than a X32 mixer.")

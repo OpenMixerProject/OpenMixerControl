@@ -691,7 +691,7 @@ int SPI::fpgaLatticeTransferCommand(int* spi_fd, uint8_t cmd) {
 //   - load IVT (1536 8-bit words)
 // DMA-Transfer expects a seemless data-transport while the manual says something about handshake and wait-states... strange
 //
-int SPI::UploadBitstreamDsps(bool useCli) {
+int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     
     int spi_fd[2] = {-1};
     FILE *bitstream_file[2] = {NULL};
@@ -711,8 +711,22 @@ int SPI::UploadBitstreamDsps(bool useCli) {
     uint32_t spiSpeed = 2 * state->dsp_spi_config_speed;
     //uint8_t spiLsbFirst = 0; // Linux-driver for i.MX25 seems to ignore this option, so we flip bitorder manually
 
-    string filename_dsp1 = app->get_option("--D1")->as<string>();
-    string filename_dsp2 = app->get_option("--D2")->as<string>();
+    string filename_dsp1 = "";
+    string filename_dsp2 = "";
+
+    switch (dsp1) {
+        case 0:
+            filename_dsp1 = app->get_option("--D1")->as<string>();
+            break;
+    }
+    switch (dsp2) {
+        case 0:
+            filename_dsp2 = app->get_option("--D2")->as<string>();
+            break;
+        case 1:
+            filename_dsp2 = app->get_option("--D2b")->as<string>();
+            break;
+    }
 
     // abort if no file path was given for dsp1
     if (filename_dsp1.length() == 0) {

@@ -109,8 +109,8 @@ class SPI : public X32Base {
     // functions for configuring FPGA and DSPs
     int UploadBitstreamFpgaXilinx();
     int UploadBitstreamFpgaLattice();
-    int UploadBitstreamDsps(bool useCli);
-
+    int UploadBitstreamDsps(bool useCli, uint dsp1 = 0, uint dsp2 = 0);
+    
     // functions for general communication
     bool OpenConnectionFpga();
     bool CloseConnectionFpga();

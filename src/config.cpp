@@ -395,6 +395,10 @@ namespace OMC
         ->DefMinMaxStandard_Uint(0, 1, 0)
         ->DefClientParameter();
 
+        DefParameter(DSP2_PROGRAM, cat, "DSP2-Program")
+        ->DefUOM(MP_UOM::DSP2_PROGRAM)
+        ->DefMinMaxStandard_Uint(0, 1, 0);
+
         DefParameter(CARD_TYPE, cat, "Card Type")
         ->DefMinMaxStandard_Uint(0, (uint)CARD::__ELEMENT_COUNTER_DO_NOT_MOVE -1, (uint)CARD::NONE)
         ->DefCycleMode(1, 1)
