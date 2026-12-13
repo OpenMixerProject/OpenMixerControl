@@ -1502,6 +1502,48 @@ namespace OMC
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(5.0f, 4000.0f, 300.0f);
 
+        // DeFeedback
+        cat = MP_CAT::FX_PARAMETER_DEFEEDBACK;
+
+        DefParameter(FX_DEFEEDBACK_SENSITIVITY, cat, "Sensitivity", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.5f, 1);
+
+        DefParameter(FX_DEFEEDBACK_MAXDEPTH, cat, "Max. Depth", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(-30.0f, -3.0f, -18.0f);
+
+        DefParameter(FX_DEFEEDBACK_NOTCHBANDWIDTH, cat, "Notch Bndw.", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.02f, 0.5f, 0.1f, 2);
+
+        DefParameter(FX_DEFEEDBACK_NUMBEROFFILTERS, cat, "No. Filters", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(1.0f, 8.0f, 8.0f);
+
+        DefParameter(FX_DEFEEDBACK_FIXEDFILTERS, cat, "Fixed Filters", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(0.0f, 8.0f, 0.0f);
+
+        DefParameter(FX_DEFEEDBACK_HOLDTIME, cat, "Hold Time", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::SECONDS)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(1.0f, 600.0f, 5.0f);
+
+        DefParameter(FX_DEFEEDBACK_RELEASERATE, cat, "Release Rate", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.1f, 20.0f, 1.0f, 1);
+
+        DefParameter(FX_DEFEEDBACK_SAFETYGAIN, cat, "Safety Gain", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
+
         // surround-upmixer
         cat = MP_CAT::FX_PARAMETER_SURROUNDUPMIXER;
 
@@ -2337,6 +2379,15 @@ namespace OMC
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_DELAY);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_STEREOLINK);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_OUTPUTGAIN);
+
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_SENSITIVITY);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_MAXDEPTH);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_NOTCHBANDWIDTH);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_NUMBEROFFILTERS);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_FIXEDFILTERS);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_HOLDTIME);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_RELEASERATE);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_SAFETYGAIN);
 
         fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_CENTERAMOUNT);
         fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_FRONTWIDTH);

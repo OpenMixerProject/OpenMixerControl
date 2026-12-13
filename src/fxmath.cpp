@@ -440,6 +440,17 @@ void FxMath::fxCalcParameters_GuitarAmp(float data[], float preAmp, float buzz, 
   data[10] = cabinet ? 1.0f : 0.0f; // on / off
 }
 
+void FxMath::fxCalcParameters_DeFeedback(float data[], float sensitiviy, float maxDepth, float notchBandwidth, float numberOfFilters, float fixedFilters, float holdTime, float releaseRate, bool safetyGain) {
+  data[0] = sensitiviy;
+  data[1] = maxDepth;
+  data[2] = notchBandwidth;
+  data[3] = numberOfFilters;
+  data[4] = fixedFilters;
+  data[5] = holdTime;
+  data[6] = releaseRate;
+  data[7] = safetyGain ? 1.0f : 0.0f;
+}
+
 void FxMath::fxCalcParameters_SurroundUpmixer(float data[], float CenterAmount, float FrontWidth, float PrimaryGain, float FrontAmbience, float AntiPhasetoRear, float RearAmbience, float RearDirect, float RearDelay, float DecorrelationGain, float ReverbSend, float RT60, float ReverbRear, float ReverbFront) {
   data[0] = CenterAmount;
   data[1] = FrontWidth;

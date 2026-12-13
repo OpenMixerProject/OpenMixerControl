@@ -978,7 +978,18 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             }
             break;
         case FX_TYPE::DEFEEDBACK:
-            // nothing to send at the moment
+            fxmath->fxCalcParameters_DeFeedback(&values[0],
+                config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), // sensitivity
+                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx), // max. depth
+                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), // notch-bandwidth
+                config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), // number of filters
+                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), // fixed filters
+                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), // hold-time
+                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), // release-rate
+                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx)  // safety-gain
+            );
+            valueCount = 8;
+            spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
         case FX_TYPE::SURROUNDUPMIXER:
             fxmath->fxCalcParameters_SurroundUpmixer(&values[0],

@@ -764,6 +764,7 @@ class Mixerparameter
                 category == MP_CAT::FX_PARAMETER_OVERDRIVE ||
                 category == MP_CAT::FX_PARAMETER_REVERB ||
                 category == MP_CAT::FX_PARAMETER_TRANSIENTSHAPER ||
+                category == MP_CAT::FX_PARAMETER_DEFEEDBACK ||
                 category == MP_CAT::FX_PARAMETER_SURROUNDUPMIXER ||
                 category == MP_CAT::FX_PARAMETER_GUITARAMP;
         }
