@@ -1502,6 +1502,74 @@ namespace OMC
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(5.0f, 4000.0f, 300.0f);
 
+        // surround-upmixer
+        cat = MP_CAT::FX_PARAMETER_SURROUNDUPMIXER;
+
+        DefParameter(FX_SURROUNDUPMIXER_CENTERAMOUNT, cat, "Center", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.8f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_FRONTWIDTH, cat, "Front Width", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.3f, 1.0f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_PRIMARYGAIN, cat, "Primary Gain", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 1.0f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_FRONTAMBIENCE, cat, "Front Amb", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.7071f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_ANTIPHASETOREAR, cat, "APhase2R", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.8f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REARAMBIENCE, cat, "Rear Amb", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.7071f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REARDIRECT, cat, "Rear Direct", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.3f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REARDELAY, cat, "Rear Delay", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::MS)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(0.0f, 20.0f, 12.0f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_DECORRELATIONGAIN, cat, "Decor. Gain", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.5f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REVERBSEND, cat, "Reverb Send", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.5f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_RT60, cat, "RT60", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::SECONDS)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 3.0f, 0.8f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REVERBREAR, cat, "Reverb Rear", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.35f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REVERBFRONT, cat, "Reverb Front", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.1f, 1);
+
         // FX_TYPE_GUITARAMP
         cat = MP_CAT::FX_PARAMETER_GUITARAMP;
 
@@ -2269,6 +2337,20 @@ namespace OMC
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_DELAY);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_STEREOLINK);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_OUTPUTGAIN);
+
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_CENTERAMOUNT);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_FRONTWIDTH);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_PRIMARYGAIN);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_FRONTAMBIENCE);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_ANTIPHASETOREAR);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REARAMBIENCE);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REARDIRECT);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REARDELAY);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_DECORRELATIONGAIN);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBSEND);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_RT60);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBREAR);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBFRONT);
     }
 
     int Config::GetFxParameterCountFromType(enum FX_TYPE fxType)

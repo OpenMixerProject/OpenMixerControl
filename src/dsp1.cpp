@@ -980,6 +980,25 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
         case FX_TYPE::DEFEEDBACK:
             // nothing to send at the moment
             break;
+        case FX_TYPE::SURROUNDUPMIXER:
+            fxmath->fxCalcParameters_SurroundUpmixer(&values[0],
+                config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 8), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 9), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 10), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 11), slotIdx), // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 12), slotIdx)  // 
+            );
+            valueCount = 13;
+            spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
+            break;
         case FX_TYPE::GUITARAMP:
             fxmath->fxCalcParameters_GuitarAmp(&values[0],
                 config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), // PreAmp

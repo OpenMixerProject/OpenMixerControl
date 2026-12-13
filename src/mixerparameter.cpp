@@ -192,8 +192,8 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                         case (uint)FX_TYPE::DEFEEDBACK:
                             result += "DeFeedBack";
                             break;
-                        case (uint)FX_TYPE::MATRIXUPMIXER:
-                            result += "Matrix Upmixer";
+                        case (uint)FX_TYPE::SURROUNDUPMIXER:
+                            result += "Surround-Upmixer";
                             break;
                         case (uint)FX_TYPE::GUITARAMP:
                             result += "Guitar Amp";

@@ -30,6 +30,7 @@ class FxMath : X32Base {
         void fxCalcParameters_MultibandCompressorFreq(float data[], int channel, float freq[4]);
         void fxCalcParameters_DynamicEQ(float data[], int band, int type, float frequency, float staticGain, float maxDynamicGain, float Q, float threshold, float ratio, float attack, float release);
         void fxCalcParameters_GuitarAmp(float data[], float preAmp, float buzz, float punch, float crunch, float drive, float level, float even, float odd, bool cabinet);
+        void fxCalcParameters_SurroundUpmixer(float data[], float CenterAmount, float FrontWidth, float PrimaryGain, float FrontAmbience, float AntiPhasetoRear, float RearAmbience, float RearDirect, float RearDelay, float DecorrelationGain, float ReverbSend, float RT60, float ReverbRear, float ReverbFront);
 };
 
 }

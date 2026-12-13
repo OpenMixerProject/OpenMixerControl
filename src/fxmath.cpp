@@ -440,4 +440,20 @@ void FxMath::fxCalcParameters_GuitarAmp(float data[], float preAmp, float buzz, 
   data[10] = cabinet ? 1.0f : 0.0f; // on / off
 }
 
+void FxMath::fxCalcParameters_SurroundUpmixer(float data[], float CenterAmount, float FrontWidth, float PrimaryGain, float FrontAmbience, float AntiPhasetoRear, float RearAmbience, float RearDirect, float RearDelay, float DecorrelationGain, float ReverbSend, float RT60, float ReverbRear, float ReverbFront) {
+  data[0] = CenterAmount;
+  data[1] = FrontWidth;
+  data[2] = PrimaryGain;
+  data[3] = FrontAmbience;
+  data[4] = AntiPhasetoRear;
+  data[5] = RearAmbience;
+  data[6] = RearDirect;
+  data[7] = RearDelay;
+  data[8] = DecorrelationGain;
+  data[9] = ReverbSend;
+  data[10] = RT60;
+  data[11] = ReverbRear;
+  data[12] = ReverbFront;
+}
+
 }
