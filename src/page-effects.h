@@ -187,6 +187,7 @@ class PageEffects: public Page {
                             lv_table_set_cell_value(objects.fxtable, p + 3, (slotIndex * 2) + 1, parameter->GetFormatedValue(slotIndex).c_str());
                         }
                         // clear parameters until row 100
+                        p++; // dont overwrite last valid element of current effect
                         for (; p < 100; p++){
                             lv_table_set_cell_value(objects.fxtable, p + 2, (slotIndex * 2), "");
                             lv_table_set_cell_value(objects.fxtable, p + 2, (slotIndex * 2) + 1, "");
