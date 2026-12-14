@@ -574,23 +574,16 @@ void DSP1::CallbackStateMachine() {
     // and the DSP has enough time to switch between SPI Core Read and SPI DMA Chain Transmission
     switch (readState) {
         case 0:
-            // request new data from DSP1
+            // request new data from both DSPs
             value = 0;
             spi->QueueDspData(0, '?', 'u', 0, 1, &value);
-            break;
-        case 1:
-            // read data from DSP1 via DMA
-            spi->ReadDspData(0, '?', 0, 0); // read the answer from DSP
-
-            // request new data from DSP2
-            value = 0;
             spi->QueueDspData(1, '?', 'u', 0, 1, &value);
             break;
-        case 2:
-            // request new data from DSP2
-            spi->ReadDspData(1, '?', 0, 0); // read the answer from DSP
-            break;
-        case 3:
+        case 1:
+            // read data from both DSPs
+            spi->ReadDspData(0, '?', 0, 0);
+            spi->ReadDspData(1, '?', 0, 0);
+
             // process received SPI-Data
             while (spi->HasNextEvent()) {
                 SpiEvent spiEvent = spi->GetNextEvent();
@@ -601,27 +594,23 @@ void DSP1::CallbackStateMachine() {
                     callbackDsp2(spiEvent.classId, spiEvent.channel, spiEvent.index, spiEvent.valueCount, spiEvent.values);
                 }
             }
-            UpdateVuMeter(50);
-            break;
-        case 4:
-            // wait-state
+
+            // update the VU-meters
+            UpdateVuMeter(20);
             break;
         default:
             break;
     }
 
-    // write to DSP1 every 10ms, but only when not within a DMA-Read-Cycle
+    // write to DSP1 and DSP2 every 20ms, but only when not within a DMA-Read-Cycle
     if (readState != 1) {
         spi->ProcessDspTxQueue(0);
-    }
-    // write to DSP2 every 10ms, but only when not within a DMA-Read-Cycle
-    if (readState != 2) {
         spi->ProcessDspTxQueue(1);
     }
 
     // increment readState up to 4 and reset to 0 to get 50ms cycles
     readState++;
-    if (readState >= 5) {
+    if (readState > 1) {
         readState = 0;
     }
 }
