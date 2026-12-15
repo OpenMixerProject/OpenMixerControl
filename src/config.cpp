@@ -598,6 +598,7 @@ namespace OMC
         DefParameter(MONITOR_VOLUME, cat, "Monitor Volume")
         ->DefNameShort("Mon")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1);
 
         DefParameter(MONITOR_TAPPOINT, cat, "Monitor Tappoint")
@@ -666,12 +667,14 @@ namespace OMC
         DefParameter(CHANNEL_VOLUME, cat, "Volume", MAX_VCHANNELS)
         ->DefNameShort("Vol")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1)
         ->DefOSC("fader");
 
         DefParameter(CHANNEL_VOLUME_SUB, cat, "Volume Sub", MAX_VCHANNELS)
         ->DefNameShort("Sub")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1)
         ->DefOSC("ch_send_sub_lvl");
         
@@ -719,6 +722,7 @@ namespace OMC
         {
             DefParameter(MpCalcId(CHANNEL_BUS_SEND01, i), cat, String("Bus Send ") + (i + 1), MAX_VCHANNELS)
             ->DefUOM(MP_UOM::DB)
+            ->DefStepsize(0.5f)
             ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1)
             ->DefOSC(String("ch_send") + String(i + 1) + String("_lvl"));
         }
@@ -741,11 +745,13 @@ namespace OMC
     
         DefParameter(CHANNEL_GATE_TRESHOLD, cat, "Threshold", MAX_VCHANNELS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(GATE_THRESHOLD_MIN, GATE_THRESHOLD_MAX, GATE_THRESHOLD_MIN, 0)
         ->DefOSC("ch_gate_thr");
         
         DefParameter(CHANNEL_GATE_RANGE, cat, "Range", MAX_VCHANNELS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(GATE_RANGE_MIN, GATE_RANGE_MAX, GATE_RANGE_MAX, 1)
         ->DefOSC("ch_gate_range");
         
@@ -775,6 +781,7 @@ namespace OMC
         DefParameter(CHANNEL_DYNAMICS_TRESHOLD, cat, "Threshold", MAX_VCHANNELS)
         ->DefNameShort("DyThr")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(DYNAMICS_THRESHOLD_MIN, DYNAMICS_THRESHOLD_MAX, DYNAMICS_THRESHOLD_MAX, 0)
         ->DefOSC("ch_dyn_thr");
         
@@ -788,6 +795,7 @@ namespace OMC
         DefParameter(CHANNEL_DYNAMICS_MAKEUP, cat, "Makeup", MAX_VCHANNELS)
         ->DefNameShort("DyMUp")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(DYNAMICS_MAKEUP_MIN, DYNAMICS_MAKEUP_MAX, DYNAMICS_MAKEUP_MIN, 1)
         ->DefOSC("ch_dyn_gain");
         
@@ -852,6 +860,7 @@ namespace OMC
             DefParameter(MpCalcId(CHANNEL_EQ_GAIN1, i), cat, String("EQ Gain[") + String(i) + String("]"), MAX_VCHANNELS)
             ->DefNameShort(String("EQGa") + String(i))
             ->DefUOM(MP_UOM::DB)
+            ->DefStepsize(0.5f)
             ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1)
             ->DefOSC(String("ch_eq_") + String(i + 1) + String("g"));
     
@@ -1053,6 +1062,7 @@ namespace OMC
         // OutputGain
         DefParameter(FX_TRANSIENTSHAPER_OUTPUTGAIN, cat, "Output Gain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-24.0f, 24.0f, 0.0f, 1);
 
         // FX_TYPE_OVERDRIVE
@@ -1060,7 +1070,8 @@ namespace OMC
 
         DefParameter(FX_OVERDRIVE_PREGAIN, cat, "PreGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
-        ->DefMinMaxStandard_Float(0.0f, 24.0f, 10.0f);
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(0.0f, 24.0f, 10.0f, 1);
 
         DefParameter(FX_OVERDRIVE_Q, cat, "Q", MAX_FX_SLOTS)
         ->DefStepsize(0.025f)
@@ -1142,6 +1153,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND1_MAKEUP, cat, "[1L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND2_THRESHOLD, cat, "[2L] Threshold", MAX_FX_SLOTS)
@@ -1167,6 +1179,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND2_MAKEUP, cat, "[2L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND3_THRESHOLD, cat, "[3L] Threshold", MAX_FX_SLOTS)
@@ -1192,6 +1205,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND3_MAKEUP, cat, "[3L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND4_THRESHOLD, cat, "[4L] Threshold", MAX_FX_SLOTS)
@@ -1217,6 +1231,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND4_MAKEUP, cat, "[4L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND5_THRESHOLD, cat, "[5L] Threshold", MAX_FX_SLOTS)
@@ -1242,6 +1257,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND5_MAKEUP, cat, "[5L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_FREQ1, cat, "[1R] Frequency", MAX_FX_SLOTS)
@@ -1287,6 +1303,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND1_MAKEUP, cat, "[1R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND2_THRESHOLD, cat, "[2R] Threshold", MAX_FX_SLOTS)
@@ -1312,6 +1329,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND2_MAKEUP, cat, "[2R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND3_THRESHOLD, cat, "[3R] Threshold", MAX_FX_SLOTS)
@@ -1337,6 +1355,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND3_MAKEUP, cat, "[3R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND4_THRESHOLD, cat, "[4R] Threshold", MAX_FX_SLOTS)
@@ -1362,6 +1381,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND4_MAKEUP, cat, "[4R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND5_THRESHOLD, cat, "[5R] Threshold", MAX_FX_SLOTS)
@@ -1387,6 +1407,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND5_MAKEUP, cat, "[5R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         // FX_TYPE_DYNAMICEQ            band type freq staticGain  maxDynGain  Q  thresh  ratio  attack  release
@@ -1404,10 +1425,12 @@ namespace OMC
 
         DefParameter(FX_DYNAMICEQ_BAND1_STATICGAIN, cat, "[1] StaticGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
         
         DefParameter(FX_DYNAMICEQ_BAND1_MAXDYNGAIN, cat, "[1] DynamicGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-25.0f, 25.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND1_Q, cat, "[1] Q", MAX_FX_SLOTS)
@@ -1442,10 +1465,12 @@ namespace OMC
 
         DefParameter(FX_DYNAMICEQ_BAND2_STATICGAIN, cat, "[2] StaticGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND2_MAXDYNGAIN, cat, "[2] DynamicGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-25.0f, 25.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND2_Q, cat, "[2] Q", MAX_FX_SLOTS)
@@ -1480,10 +1505,12 @@ namespace OMC
 
         DefParameter(FX_DYNAMICEQ_BAND3_STATICGAIN, cat, "[3] StaticGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND3_MAXDYNGAIN, cat, "[3] DynamicGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-25.0f, 25.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND3_Q, cat, "[3] Q", MAX_FX_SLOTS)
