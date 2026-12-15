@@ -174,7 +174,7 @@ typedef unsigned int uint;
 #define DSP_OUTPUT_IDX_UNUSED_7 62	// Unused Audio-Output to DSP2
 #define DSP_OUTPUT_IDX_RTA      63	// Audio-Output to RTA-Meter
 
-#define DSP1_100_PERCENT_CYCLES 35000
+#define DSP1_100_PERCENT_CYCLES 44000   // 264 MHz, 8 Samples, 48 kHz
 #define CYCLEMAP_SIZE			33
 #define SPI_DMA_COMMDATA_SIZE   (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)
 
