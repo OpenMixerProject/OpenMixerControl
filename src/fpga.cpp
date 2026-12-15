@@ -459,65 +459,125 @@ void Fpga::AES50SetHeadampGain(uint8_t aes50Port, uint8_t channel, float gain) {
 }
 
 
+// collect all bytes in a buffer and process a message as soon as it is complete
 void Fpga::AES50Receive()
 {
-	int readBytes = uart->Rx(&fpgaRxBufferUart[0], sizeof(fpgaRxBufferUart)); // returns -1 on error
+	int readBytes;
 
-	// check the checksum of the read message
-	// (the first 8 bytes contain ID, length, checksum and the device-characters)
-	if ((readBytes >= 8) && (readBytes >= ((uint8_t)fpgaRxBufferUart[1] * 4))) {
-		if (AES50CalcChecksum(&fpgaRxBufferUart[0], false)) {
-			// checksum is valid -> process message
+	do {
+		// the buffer is bigger than the longest possible message, so there is always some free space left
+		// after AES50ProcessRxBuffer()
+		readBytes = uart->Rx(&fpgaRxBufferUart[fpgaRxBufferLength], sizeof(fpgaRxBufferUart) - fpgaRxBufferLength);
 
-			switch (fpgaRxBufferUart[0]) {
-				case 0x01:
-					// headamp-configuration-message
-
-					break;
-				case 0x05:
-					// device-type and properties-message
-					// Display like this "AES50A: S16 | SD8 | WING | P24"
-					{
-						String deviceNames = GetAES50DeviceName(fpgaRxBufferUart[7]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[6]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[5]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[4]);
-
-						// this message is received periodically, but a changed Mixerparameter triggers a
-						// sync of the whole system -> only set it if there is something new
-						if (deviceNames != config->GetString(AES50A_DEVICE_NAME))
-						{
-							config->Set(AES50A_DEVICE_NAME, deviceNames);
-						}
-					}
-
-					break;
-				case 0x10:
-					// device- and channelname-message
-
-					// take the name of the connected device and display it in OMC
-					/*
-			        char AES50ConnectedDeviceName[17];
-					AES50ConnectedDeviceName[16] = 0; // terminate string
-					memcpy(&AES50ConnectedDeviceName[0], &fpgaRxBufferUart[8], 16);
-					config->Set(AES50A_DEVICE_NAME, String(AES50ConnectedDeviceName));
-					//config->Set(AES50A_DEVICE_NAME, "Message 0x10");
-					*/
-					
-					break;
-				default:
-					// unknown message
-					//config->Set(AES50A_DEVICE_NAME, "Unknown Message");
-					break;
-			}
-		}else{
-			// checksum failed
-			//config->Set(AES50A_DEVICE_NAME, "Checksum Error");
+		if (readBytes > 0) {
+			fpgaRxBufferLength += readBytes;
+			fpgaRxLastDataTime = std::chrono::steady_clock::now();
+			AES50ProcessRxBuffer(false);
 		}
-	}else{
-		// unsufficient data
-		//config->Set(AES50A_DEVICE_NAME, "BufUnderflow");
+	} while (readBytes > 0);
+
+	if (readBytes < 0) {
+		// serial port is not available (anymore) -> the rest of the message will never arrive
+		fpgaRxBufferLength = 0;
+		return;
 	}
 
-	// send data right back to the AES50-device
-	//AES50Send(&fpgaRxBufferUart[0], readBytes);
+	// a message is transmitted without gaps. If the rest is missing for a longer time, some bytes got lost
+	// -> dont wait any longer, otherwise the next message would be appended to the incomplete one
+	if ((fpgaRxBufferLength > 0) && ((std::chrono::steady_clock::now() - fpgaRxLastDataTime) > std::chrono::milliseconds(FPGA_UART_RX_TIMEOUT_MS))) {
+		AES50ProcessRxBuffer(true);
+	}
+}
+
+// process all complete messages within the receive-buffer and keep the begin of an incomplete message.
+// discardIncomplete = true: no more data is expected, so remove incomplete messages as well
+void Fpga::AES50ProcessRxBuffer(bool discardIncomplete)
+{
+	uint position = 0;
+	uint discardedBytes = 0;
+
+	while (position < fpgaRxBufferLength) {
+		char* message = &fpgaRxBufferUart[position];
+		uint availableBytes = fpgaRxBufferLength - position;
+
+		// the first 8 bytes contain ID, length (in 32-bit words), checksum and the device-characters
+		bool headerIsValid = true;
+		bool messageIsComplete = false;
+		uint messageLength = 0;
+		if (availableBytes >= 2) {
+			messageLength = (uint8_t)message[1] * 4;
+			headerIsValid = (messageLength >= 8);
+			messageIsComplete = headerIsValid && (availableBytes >= messageLength);
+		}
+
+		if (messageIsComplete && AES50CalcChecksum(message, false)) {
+			AES50ProcessMessage(message);
+			position += messageLength;
+			continue;
+		}
+
+		if (headerIsValid && !messageIsComplete && !discardIncomplete) {
+			// rest of the message is still on its way
+			break;
+		}
+
+		// this is not the begin of a valid message -> search for it at the next byte
+		position++;
+		discardedBytes++;
+	}
+
+	// move the remaining bytes to the begin of the buffer
+	fpgaRxBufferLength -= position;
+	if ((position > 0) && (fpgaRxBufferLength > 0)) {
+		memmove(&fpgaRxBufferUart[0], &fpgaRxBufferUart[position], fpgaRxBufferLength);
+	}
+
+	if (discardedBytes > 0) {
+		helper->DEBUG_FPGA(DEBUGLEVEL_VERBOSE, "AES50: discarded %u received bytes (incomplete message or checksum error)", discardedBytes);
+	}
+}
+
+// process a single, complete message with valid checksum
+void Fpga::AES50ProcessMessage(const char* message)
+{
+	switch (message[0]) {
+		case 0x01:
+			// headamp-configuration-message
+
+			break;
+		case 0x05:
+			// device-type and properties-message
+			// Display like this "AES50A: S16 | SD8 | WING | P24"
+			{
+				String deviceNames = GetAES50DeviceName(message[7]) + " | " + GetAES50DeviceName(message[6]) + " | " + GetAES50DeviceName(message[5]) + " | " + GetAES50DeviceName(message[4]);
+
+				// this message is received periodically, but a changed Mixerparameter triggers a
+				// sync of the whole system -> only set it if there is something new
+				if (deviceNames != config->GetString(AES50A_DEVICE_NAME))
+				{
+					config->Set(AES50A_DEVICE_NAME, deviceNames);
+				}
+			}
+
+			break;
+		case 0x10:
+			// device- and channelname-message
+
+			// take the name of the connected device and display it in OMC
+			/*
+			char AES50ConnectedDeviceName[17];
+			AES50ConnectedDeviceName[16] = 0; // terminate string
+			memcpy(&AES50ConnectedDeviceName[0], &message[8], 16);
+			config->Set(AES50A_DEVICE_NAME, String(AES50ConnectedDeviceName));
+			//config->Set(AES50A_DEVICE_NAME, "Message 0x10");
+			*/
+
+			break;
+		default:
+			// unknown message
+			//config->Set(AES50A_DEVICE_NAME, "Unknown Message");
+			break;
+	}
 }
 
 // this function is called every 100ms
@@ -721,7 +781,7 @@ bool Fpga::AES50CalcChecksum(char* buf, bool insertChecksum)
 		return true;
 	}else{
 		// just compare calculated checksum against message
-		return ((buf[2] == (uint8_t)(finalCks & 0xFF)) && (buf[3] == (uint8_t)(finalCks >> 8)));
+		return (((uint8_t)buf[2] == (uint8_t)(finalCks & 0xFF)) && ((uint8_t)buf[3] == (uint8_t)(finalCks >> 8)));
 	}
 }
 

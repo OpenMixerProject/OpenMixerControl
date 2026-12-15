@@ -263,7 +263,7 @@ void CtrlClient::Tick100ms()
 	if (surfaceDebug.changed && config->HasDisplay())
 	{
 		surfaceDebug.changed = false;
-		lv_label_set_text_fmt(objects.header_debug, "Surface Input: BoardId 0x%02X, Command %c, Index 0x%02X, Value 0x%04X", surfaceDebug.board, surfaceDebug.command, surfaceDebug.index, surfaceDebug.value);
+		//lv_label_set_text_fmt(objects.header_debug, "Surface Input: BoardId 0x%02X, Command %c, Index 0x%02X, Value 0x%04X", surfaceDebug.board, surfaceDebug.command, surfaceDebug.index, surfaceDebug.value);
 	}
 
 	if (config->GetBool(DEBUG_HEADER) && config->HasDisplay())
