@@ -58,7 +58,7 @@ int SPI::UploadBitstreamFpgaXilinx() {
     uint8_t* tx_buffer = (uint8_t*)malloc(FPGA_BUFFER_SIZE); // use heap instead of stack
     uint8_t* rx_buffer = (uint8_t*)malloc(FPGA_BUFFER_SIZE); // use heap instead of stack
     uint8_t* file_buffer = (uint8_t*)malloc(FPGA_FILE_BUFFER_SIZE); // use heap instead of stack
-    uint16_t offset = 0;
+    uint32_t offset = 0;
     size_t bytes_read;
 
     uint8_t spiMode = SPI_MODE_0; // Xilinx Spartan-3A uses MODE 0
@@ -94,6 +94,7 @@ int SPI::UploadBitstreamFpgaXilinx() {
     long file_size = helper->GetFileSize(filename_xilinx.c_str());
     if (file_size <= 0) {
         helper->Error("Problem with bitstream-file\n");
+        close(spi_fd);
         free(tx_buffer);
         free(rx_buffer);
         free(file_buffer);
@@ -116,12 +117,14 @@ int SPI::UploadBitstreamFpgaXilinx() {
             offset = ((file_buffer[0]<<8) | file_buffer[1]) + 4;
 
             // find 'e' record in header
-            while (file_buffer[offset] != 0x65) {
+            while ((offset >= (FPGA_FILE_BUFFER_SIZE - 2)) || (file_buffer[offset] != 0x65)) {
                 // skip the record
-                offset += (file_buffer[offset+1]<<8 | file_buffer[offset+2]) + 3;
+                if (offset < (FPGA_FILE_BUFFER_SIZE - 2)) {
+                    offset += (file_buffer[offset+1]<<8 | file_buffer[offset+2]) + 3;
+                }
 
                 // exit if the next record isn't within the buffer
-                if (offset >= 1022) {
+                if (offset >= (FPGA_FILE_BUFFER_SIZE - 2)) {
                     helper->Error("Cannot find expected header in bit-file!\n");
                     if (bitstream_file) fclose(bitstream_file);
                     if (spi_fd >= 0) close(spi_fd);
@@ -272,7 +275,7 @@ int SPI::UploadBitstreamFpgaLattice() {
     // open the file
 
     struct stat st;
-    size_t bitstream_size;
+    size_t bitstream_size = 0;
     if (stat(filename_lattice.c_str(), &st) == 0) {
         bitstream_size = st.st_size;
     }
@@ -282,6 +285,13 @@ int SPI::UploadBitstreamFpgaLattice() {
         if (bitstream_file) fclose(bitstream_file);
         if (spi_fd >= 0) close(spi_fd);
         return -1; // no bitstream-file for Lattice available -> try Xilinx afterwards
+    }
+
+    if (bitstream_size == 0) {
+        helper->Error("Problem with bitstream-file\n");
+        fclose(bitstream_file);
+        close(spi_fd);
+        return -1;
     }
 
     // perform configuration-process
@@ -311,21 +321,11 @@ int SPI::UploadBitstreamFpgaLattice() {
     // transmit large bitstream in chunks but without deasserting CS
     fseek(bitstream_file, 0, SEEK_SET); 
     const size_t CHUNK_SIZE = 1024; // 1 KB as maximum chunk-size
-    const int MAX_TRANSFERS = (int)(bitstream_size / CHUNK_SIZE) + 1;
-	
-	// dynamic allocation of memory for the transfer-array
-    struct spi_ioc_transfer *transfers = (spi_ioc_transfer*)calloc(MAX_TRANSFERS, sizeof(struct spi_ioc_transfer));
-    if (!transfers) {
-        perror("Error: Failed to allocate memory for transfer structures");
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
-        return -3; // return Error-Code -3
-    }
+
     // buffer for data-payload
     uint8_t *bitstream_payload = (uint8_t *)malloc(bitstream_size);
     if (!bitstream_payload) {
         perror("Error: Failed to allocate memory for bitstream payload");
-        free(transfers);
         if (bitstream_file) fclose(bitstream_file);
         if (spi_fd >= 0) close(spi_fd);
         return -3; // return Error-Code -3
@@ -335,14 +335,13 @@ int SPI::UploadBitstreamFpgaLattice() {
     if (total_bytes_read != bitstream_size) {
         fprintf(stderr, "Error: Failed to read complete bitstream file.\n");
         free(bitstream_payload);
-        free(transfers);
         if (bitstream_file) fclose(bitstream_file);
         if (spi_fd >= 0) close(spi_fd);
         return -4; // return Error-Code -4
     }
 
     if (helper->DEBUG_SPI(DEBUGLEVEL_NORMAL)) {
-        int p = 20;
+        int p = (bitstream_size < 20) ? (int)bitstream_size : 20;
         printf("\n\n-----------------------------------------\n");
         printf("first and last %d bytes of bitstream:\n\n", p);
     
@@ -364,7 +363,6 @@ int SPI::UploadBitstreamFpgaLattice() {
     fpgaLatticeTransferCommand(&spi_fd, CMD_LSC_BITSTREAM_BURST); // keep CS asserted after this command
 
     // configure transfer
-    int num_transfers = 0;
     size_t current_offset = 0;
     long total_bytes_sent = 0;
     int progress_bar_width = 50;
@@ -377,7 +375,8 @@ int SPI::UploadBitstreamFpgaLattice() {
         }
 
 		// get a temporary struct for the current transfer-element for configuration
-        struct spi_ioc_transfer tr;
+        // (all elements must be zero, otherwise random values end up in speed_hz, delay_usecs, tx_nbits, ...)
+        struct spi_ioc_transfer tr = {0};
 
         tr.tx_buf = (unsigned long)(&bitstream_payload[current_offset]);
         tr.rx_buf = (unsigned long)(&bitstream_payload[current_offset]); // Kein Rx erforderlich
@@ -389,7 +388,8 @@ int SPI::UploadBitstreamFpgaLattice() {
         if (ret < 0) {
             helper->Error("SPI-transmission failed\n");
 			free(bitstream_payload);
-			free(transfers);
+            setFpgaChipSelectPin(false);
+            if (bitstream_file) fclose(bitstream_file);
             if (spi_fd >= 0) close(spi_fd);
             return -5; // return Error-Code -5
         }
@@ -414,12 +414,10 @@ int SPI::UploadBitstreamFpgaLattice() {
         }
 
         current_offset += len;
-        num_transfers++;
     }
 
     // freeing allocated dynamic memory
     free(bitstream_payload);
-    free(transfers);
 
     printf("\n");
     fflush(stdout); // immediately write to console!
@@ -502,15 +500,21 @@ void SPI::setFpgaChipSelectPin(bool cs_state)
 {
     if (!this->state->raspi)
     {
-        int fd = open("/sys/class/leds/cs_fpga/brightness", O_WRONLY);
+        // this function is called twice for every FPGA-message, so open the file only once
+        if (fpgaChipSelectHandle < 0) {
+            fpgaChipSelectHandle = open("/sys/class/leds/cs_fpga/brightness", O_WRONLY | O_CLOEXEC);
+        }
+        if (fpgaChipSelectHandle < 0) {
+            return;
+        }
+
         if (cs_state) {
-            write(fd, "1", 1); // assert ChipSelect (sets the real pin to LOW)
+            pwrite(fpgaChipSelectHandle, "1", 1, 0); // assert ChipSelect (sets the real pin to LOW)
             helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "asserted ChipSelect");
         }else{
-            write(fd, "0", 1); // deassert ChipSelect (sets the real pin to HIGH)
+            pwrite(fpgaChipSelectHandle, "0", 1, 0); // deassert ChipSelect (sets the real pin to HIGH)
             helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "deasserted ChipSelect");
         }
-        close(fd);
     }   
 }
 
@@ -693,12 +697,12 @@ int SPI::fpgaLatticeTransferCommand(int* spi_fd, uint8_t cmd) {
 //
 int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     
-    int spi_fd[2] = {-1};
-    FILE *bitstream_file[2] = {NULL};
+    int spi_fd[2] = {-1, -1};
+    FILE *bitstream_file[2] = {NULL, NULL};
     int ret = 0;
     struct spi_ioc_transfer tr = {0};
     size_t bytesRead;
-    uint8_t spiTxData[32];
+    alignas(uint32_t) uint8_t spiTxData[32] = {0}; // will be accessed as 32-bit values by ReverseBitOrderArray()
     uint8_t spiRxData[sizeof(spiTxData)];
     long file_size[2];
     long totalBytesSent = 0;
@@ -766,6 +770,7 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
         spi_fd[1] = open(SPI_DEVICE_DSP2, O_RDWR);
         if (spi_fd[1] < 0) {
             helper->Error("Could not open SPI-device (DSP2)\n");
+            close(spi_fd[0]);
             return -1;
         }
     }
@@ -884,8 +889,11 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
             printf("\n");
         }
 
+        // mark as closed, as the error-handling above would close them a second time
         fclose(bitstream_file[i]);
+        bitstream_file[i] = NULL;
         close(spi_fd[i]);
+        spi_fd[i] = -1;
         usleep(50000); // wait 50ms
     }
 
@@ -921,6 +929,7 @@ bool SPI::OpenConnectionFpga()
 bool SPI::CloseConnectionFpga() {
     if (spiFpgaHandle >= 0) {
         close(spiFpgaHandle);
+        spiFpgaHandle = -1;
     }
     return true;
 }
@@ -967,12 +976,15 @@ bool SPI::CloseConnectionDsps() {
 
     for (uint8_t i = 0; i < 2; i++) {
         if (spiDspHandle[i] >= 0) close(spiDspHandle[i]);
+        spiDspHandle[i] = -1;
     }
+    connected = false;
     return true;
 }
 
 bool SPI::SendFpgaData(uint8_t txData[], uint8_t rxData[], uint8_t len) {
 //    if (!connected) return false; // this line prevents SPI-communication at the moment
+    if (spiFpgaHandle < 0) return false;
 
     struct spi_ioc_transfer tr = {0};
 
@@ -1113,6 +1125,10 @@ bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer) {
 
     UpdateNumberOfExpectedReadBytes(dsp, buffer->classId, buffer->channel, buffer->index);
 
+    if (spiDspHandle[dsp] < 0) {
+        return false;
+    }
+
     int ret = ioctl(spiDspHandle[dsp], SPI_IOC_MESSAGE(1), &tr); // send via SPI
     return (ret >= 0);
 }
@@ -1150,7 +1166,7 @@ bool SPI::ReadDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t ind
     spiRxRingBuffer[dsp].tail = 0;
     uint32_t valueCount = dataToRead[dsp];
 
-    if (valueCount == 0) {
+    if (valueCount == 0 || spiDspHandle[dsp] < 0) {
         // dont allow empty messages
         return false;
     }
@@ -1189,6 +1205,12 @@ bool SPI::ReadDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t ind
         printf("\n");
     }
 
+    if (bytesRead <= 0) {
+        // transmission failed. Dont process the buffer as "-1" would be interpreted as a huge number of values
+        dataToRead[dsp] = 0;
+        return false;
+    }
+
     //helper->DEBUG_SPI(DEBUGLEVEL_TRACE, "DSP%d, %d Bytes received", dsp+1, bytesRead);
     PushValuesToRxBuffer(dsp, bytesRead/sizeof(uint32_t), (uint32_t*)spiRxDataRaw);
 
@@ -1211,7 +1233,7 @@ void SPI::PushValuesToRxBuffer(uint8_t dsp, uint32_t valueCount, uint32_t values
     for (int i = 0; i < valueCount; i++) {
         // check for buffer-overflow
         int next_head = spiRxRingBuffer[dsp].head + 1;
-        if (next_head > SPI_RX_BUFFER_SIZE) {
+        if (next_head >= SPI_RX_BUFFER_SIZE) {
             next_head -= SPI_RX_BUFFER_SIZE;
         }
         if (next_head != spiRxRingBuffer[dsp].tail) {
@@ -1247,7 +1269,7 @@ void SPI::ProcessRxData(uint8_t dsp) {
     while (spiRxRingBuffer[dsp].head != spiRxRingBuffer[dsp].tail) {
         uint32_t data = spiRxRingBuffer[dsp].buffer[spiRxRingBuffer[dsp].tail];
         spiRxRingBuffer[dsp].tail += 1;
-        if (spiRxRingBuffer[dsp].tail > SPI_RX_BUFFER_SIZE) {
+        if (spiRxRingBuffer[dsp].tail >= SPI_RX_BUFFER_SIZE) {
             spiRxRingBuffer[dsp].tail -= SPI_RX_BUFFER_SIZE;
         }
 
@@ -1302,8 +1324,9 @@ bool SPI::HasNextEvent(){
 }
 
 SpiEvent SPI::GetNextEvent(){
-    SpiEvent event = eventBuffer.back();
-    eventBuffer.pop_back();
+    // oldest event first
+    SpiEvent event = eventBuffer.front();
+    eventBuffer.pop_front();
     return event;
 }
 

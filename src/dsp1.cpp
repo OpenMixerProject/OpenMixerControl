@@ -62,12 +62,13 @@ bool DSP1::ChannelHasAdjustableGain(uint chanIndex)
 {
     // check if channel has an adjustable gain
     uint dspChannelInputRouting = config->GetUint(ROUTING_DSP_INPUT, chanIndex);
-    uint dspChannelFpgaSource = config->GetUint(ROUTING_FPGA, dspChannelInputRouting + 72);
-
     // check if channel uses external signal from FPGA
     if ((dspChannelInputRouting >= DSP_BUF_IDX_DSPCHANNEL) && (dspChannelInputRouting < (DSP_BUF_IDX_AUX + 8)))
     {
         // this channel gets its input from the FPGA. Now check if it has an adjustable gain
+        // dspChannelInputRouting is 1-based while the index of ROUTING_FPGA is 0-based (same calculation as in Mixer::halSendGain())
+        uint dspChannelFpgaSource = config->GetUint(ROUTING_FPGA, (FPGA_OUTPUT_IDX_DSP - 1) + (dspChannelInputRouting - DSP_BUF_IDX_DSPCHANNEL));
+
         if (((dspChannelFpgaSource >= FPGA_INPUT_IDX_XLR) && (dspChannelFpgaSource < FPGA_INPUT_IDX_XLR + 32)) ||
             (dspChannelFpgaSource >= FPGA_INPUT_IDX_AES50A && dspChannelFpgaSource < FPGA_INPUT_IDX_AES50A + 48))
         {
@@ -196,6 +197,7 @@ void DSP1::ChannelSendTapPoints(uint chanIndex)
     {
         uint32_t values[2];
         uint dspindex = 0;
+        uint dspChannel = chanIndex;
         values[0] = sendChannel;
         values[1] = config->GetUint(config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, sendChannel), chanIndex);
 
@@ -209,10 +211,10 @@ void DSP1::ChannelSendTapPoints(uint chanIndex)
             }
 
             dspindex = 1;
-            chanIndex = chanIndex - 48;
+            dspChannel = chanIndex - 48; // dont change chanIndex, as it is needed for the next loop
         }
 
-        spi->QueueDspData(0, 't', chanIndex, dspindex, 2, (float*)&values[0]);
+        spi->QueueDspData(0, 't', dspChannel, dspindex, 2, (float*)&values[0]);
     }
 }
 
@@ -299,15 +301,23 @@ void DSP1::SendMainVolume(uint chanIndex)
     {
         MP_ID dcaGroupId = config->MpCalcId(DCA_GROUP_1, i);
 
-        // check if we are part of the DCA group
-        if (config->GetBool(dcaGroupId, chanIndex))
+        // Main L/R and Sub are transmitted together, but they can be part of different DCA groups
+        bool mainIsMember = config->GetBool(dcaGroupId, mainChannelIndex);
+        bool subIsMember = config->GetBool(dcaGroupId, subChannelIndex);
+        if (mainIsMember || subIsMember)
         {
-            // current channel is part of this DCA group -> apply DCA value to volume
+            // apply DCA value to volume
             float dcaValue = config->GetFloat(CHANNEL_VOLUME, (uint)X32_VCHANNEL_BLOCK::DCA + i);
             float dcaValue_pu = pow(10.0f, dcaValue/20.0f);
-            volumeLeft_pu *= dcaValue_pu;
-            volumeRight_pu *= dcaValue_pu;
-            volumeSub_pu *= dcaValue_pu;
+            if (mainIsMember)
+            {
+                volumeLeft_pu *= dcaValue_pu;
+                volumeRight_pu *= dcaValue_pu;
+            }
+            if (subIsMember)
+            {
+                volumeSub_pu *= dcaValue_pu;
+            }
         }
     }
 
@@ -1047,7 +1057,7 @@ void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                 case 'u': // Update pack
                     if (valueCount == (4 + 64)) {
                         state->dspVersion[1] = floatValues[0];
-                        state->dspLoad[1] = (((float)intValues[1]/264.0f) / (16.0f/0.048f)) * 100.0f;
+                        state->dspLoad[1] = (((float)intValues[1]/264.0f) / ((float)DSP_SAMPLES_IN_BUFFER/0.048f)) * 100.0f;
                         state->dspFreeHeapWords[1] = floatValues[2]; // free heap-space in 32-bit words
                         state->dspAudioGlitchCounter[1] = floatValues[3]; // audio-glitch-counter
 

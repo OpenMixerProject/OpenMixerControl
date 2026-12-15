@@ -224,8 +224,12 @@ void Adda::SetSamplerate(uint32_t samplerate)
 	SendReceive("*9N0#");
 }
 
-String Adda::SetGain(uint8_t boardId, uint8_t channel, float gain, bool phantomPower) {
+void Adda::SetGain(uint8_t boardId, uint8_t channel, float gain, bool phantomPower) {
 	helper->DEBUG_ADDA(DEBUGLEVEL_NORMAL, "SetGain: Board=%d Channel=%d Gain=%f Phantom=%d)", boardId, channel, (double)gain, phantomPower);
+
+	if ((boardId >= 4) || (channel < 1) || (channel > 8)) {
+		return;
+	}
 
 	String message;
 
@@ -259,7 +263,13 @@ String Adda::SetGain(uint8_t boardId, uint8_t channel, float gain, bool phantomP
 	}
 	message += '#';
 
-	return SendReceive(message);
+	// send UART-message only when changes occur
+	if (lastGainCommand[boardId][channel - 1] == message) {
+		return;
+	}
+	lastGainCommand[boardId][channel - 1] = message;
+
+	Send(message);
 }
 
 // send without waiting for the response of the individual component
@@ -281,168 +291,97 @@ void Adda::Send(String cmd) {
 	delete(message);
 }
 
-// receive without sending data (e.g. reading current state of X-LIVE-Card)
-String Adda::Receive() {
-	uint8_t currentByte;
-	String answer;
+// searches the received data for the next message in the form "*...#"
+// returns false if there is no complete message available. The state is kept, so a message
+// can be split over several UART-readings and one reading can contain several messages
+bool Adda::GetNextMessage(String* message) {
+	if (addaBufferUartPos >= addaBufferUartLen) {
+		// everything is processed -> read new data
+		addaBufferUartPos = 0;
+		addaBufferUartLen = uart->Rx(&addaBufferUart[0], sizeof(addaBufferUart));
 
-	uint readBytes = uart->Rx(&addaBufferUart[0], sizeof(addaBufferUart));
-	if (readBytes > 0) {
+		if (addaBufferUartLen <= 0) {
+			// no data (0) or UART not opened (-1)
+			addaBufferUartLen = 0;
+			return false;
+		}
 
 		if (helper->DEBUG_ADDA(DEBUGLEVEL_TRACE)){
-			printf("Received %d Bytes\n", readBytes); 
-
-			for (int i = 0; i < readBytes; i++) {
+			printf("Received %d Bytes\n", addaBufferUartLen);
+			for (int i = 0; i < addaBufferUartLen; i++) {
 				printf("%c", addaBufferUart[i]);
 			}
 			printf("\n");
 			fflush(stdout);
 		}
+	}
 
-		for (int i = 0; i < readBytes; i++) {
-			currentByte = (uint8_t)addaBufferUart[i];
+	while (addaBufferUartPos < addaBufferUartLen) {
+		char currentByte = addaBufferUart[addaBufferUartPos++];
 
-			// add received byte to buffer
-			if (addaPacketBufLen < ADDA_MAX_PACKET_LENGTH) {
-				addaPacketBuffer[addaPacketBufLen++] = currentByte;
-			} else {
-				// buffer full -> remove oldest byte
-				memmove(addaPacketBuffer, addaPacketBuffer + 1, ADDA_MAX_PACKET_LENGTH - 1);
-				addaPacketBuffer[ADDA_MAX_PACKET_LENGTH - 1] = currentByte;
-			}
+		if (currentByte == '*') {
+			// begin of a new message -> drop everything that was received before
+			addaPacketBufLen = 0;
+		}else if (addaPacketBufLen == 0) {
+			// we are still waiting for the begin of a message
+			continue;
+		}
 
-			int packetBegin = -1;
-			int packetEnd = -1;
-			int receivedPacketLength = 0; // length of detected packet
+		if (addaPacketBufLen >= ADDA_MAX_PACKET_LENGTH) {
+			// message is too long -> drop it and wait for the next one
+			addaPacketBufLen = 0;
+			continue;
+		}
+		addaPacketBuffer[addaPacketBufLen++] = currentByte;
 
-			// check if we received enought data to process at least the shortest message (e.g. *2Y#)
-			if (addaPacketBufLen >= 3) {
-				// check if received character is end of message ('#')
-				if (addaPacketBuffer[addaPacketBufLen - 1] == '#') {
-					// we received possible end of a message
-					packetEnd = addaPacketBufLen - 1;
+		if (currentByte == '#') {
+			// message is complete: copy it including * and # as 0-terminated string
+			char payload[ADDA_MAX_PACKET_LENGTH + 1];
+			memcpy(&payload[0], &addaPacketBuffer[0], addaPacketBufLen);
+			payload[addaPacketBufLen] = '\0';
+			addaPacketBufLen = 0;
 
-					// now search begin of message ('*')
-					for (uint16_t j = 0; j < ADDA_MAX_PACKET_LENGTH; j++) {
-						if (addaPacketBuffer[ADDA_MAX_PACKET_LENGTH - 1 - j] == '*') {
-							// found begin of message
-							packetBegin = ADDA_MAX_PACKET_LENGTH - 1 - j;
-							break;
-						}
-					}
-
-					receivedPacketLength = (packetEnd - packetBegin + 1);
-					if ((packetBegin >= 0) && (packetEnd > 0) && (receivedPacketLength > 0)) {
-						// we found a valid message in the form "*...#"
-
-						// copy the message including * and # into a new buffer and 0-terminate it
-						char* payload = (char*)malloc(sizeof(char) * (receivedPacketLength + 1));
-						memcpy(payload, &addaPacketBuffer[packetBegin], receivedPacketLength);
-						payload[receivedPacketLength] = '\0';
-						answer = payload;
-						free(payload);
-
-						// shift remaining bytes by processed amount of data
-						memmove(addaPacketBuffer, addaPacketBuffer + receivedPacketLength, addaPacketBufLen - receivedPacketLength);
-						addaPacketBufLen -= receivedPacketLength;
-
-						//helper->DEBUG_ADDA(DEBUGLEVEL_VERBOSE, "%s --> %s", cmd.c_str(), answer.c_str());
-						return answer;
-					}
-				}
-			}
+			*message = payload;
+			return true;
 		}
 	}
+
+	return false;
+}
+
+// receive without sending data (e.g. reading current state of X-LIVE-Card)
+// returns an empty string if there is no (more) message available
+String Adda::Receive() {
+	String answer;
+
+	GetNextMessage(&answer);
 
 	return answer;
 }
 
 // Send data and wait for the response of the individual component
+// Caution: this function blocks the whole system for up to 10ms!
 String Adda::SendReceive(String cmd) {
-	uint8_t currentByte;
 	String answer;
 
 	FlushRxBuffer();
 	Send(cmd);
 
 	unsigned int waitForMessage = 10; // wait maximum timeoutMs ms
-	unsigned int readBytes = 0;
 	while (waitForMessage > 0) {
 		helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, "Waiting for Message from ADDA-Boards, Counter: %d", waitForMessage);
-		int readResult = uart->Rx(&addaBufferUart[readBytes], sizeof(addaBufferUart));
-		if (readResult < 0)
-		{
-			// UART not opened!
-			break;
-		}
-		readBytes += readResult;
-		if (readBytes > 0) {
 
-			if (helper->DEBUG_ADDA(DEBUGLEVEL_TRACE)){
-				printf("Received %d Bytes\n", readBytes); 
-
-				for (int i = 0; i < readBytes; i++) {
-					printf("%c", addaBufferUart[i]);
-				}
-				printf("\n");
-				fflush(stdout);
+		while (GetNextMessage(&answer)) {
+			// SetGain() is not waiting for its response. So the (late) response of one of the
+			// input-boards 0...3 could be received here -> ignore it, if we are talking to another board
+			if ((answer[1] >= '0') && (answer[1] <= '3') && (answer[1] != cmd[1])) {
+				continue;
 			}
 
-			for (int i = 0; i < readBytes; i++) {
-				currentByte = (uint8_t)addaBufferUart[i];
-
-				// add received byte to buffer
-				if (addaPacketBufLen < ADDA_MAX_PACKET_LENGTH) {
-					addaPacketBuffer[addaPacketBufLen++] = currentByte;
-				} else {
-					// buffer full -> remove oldest byte
-					memmove(addaPacketBuffer, addaPacketBuffer + 1, ADDA_MAX_PACKET_LENGTH - 1);
-					addaPacketBuffer[ADDA_MAX_PACKET_LENGTH - 1] = currentByte;
-				}
-
-				int packetBegin = -1;
-				int packetEnd = -1;
-				int receivedPacketLength = 0; // length of detected packet
-
-				// check if we received enought data to process at least the shortest message (e.g. *2Y#)
-				if (addaPacketBufLen >= 3) {
-					// check if received character is end of message ('#')
-					if (addaPacketBuffer[addaPacketBufLen - 1] == '#') {
-						// we received possible end of a message
-						packetEnd = addaPacketBufLen - 1;
-
-						// now search begin of message ('*')
-						for (uint16_t j = 0; j < ADDA_MAX_PACKET_LENGTH; j++) {
-							if (addaPacketBuffer[ADDA_MAX_PACKET_LENGTH - 1 - j] == '*') {
-								// found begin of message
-								packetBegin = ADDA_MAX_PACKET_LENGTH - 1 - j;
-								break;
-							}
-						}
-
-						receivedPacketLength = (packetEnd - packetBegin + 1);
-						if ((packetBegin >= 0) && (packetEnd > 0) && (receivedPacketLength > 0)) {
-							// we found a valid answer from the ADDA-boards
-
-							// copy the message including * and # into a new buffer and 0-terminate it
-							char* payload = (char*)malloc(sizeof(char) * (receivedPacketLength + 1));
-							memcpy(payload, &addaPacketBuffer[packetBegin], receivedPacketLength);
-							payload[receivedPacketLength] = '\0';
-
-							answer = payload;
-							free(payload);
-
-							// shift remaining bytes by processed amount of data
-							memmove(addaPacketBuffer, addaPacketBuffer + receivedPacketLength, addaPacketBufLen - receivedPacketLength);
-							addaPacketBufLen -= receivedPacketLength;
-
-							helper->DEBUG_ADDA(DEBUGLEVEL_VERBOSE, "%s --> %s", cmd.c_str(), answer.c_str());
-							return answer;
-						}
-					}
-				}
-			}
+			helper->DEBUG_ADDA(DEBUGLEVEL_VERBOSE, "%s --> %s", cmd.c_str(), answer.c_str());
+			return answer;
 		}
+
 		waitForMessage--;
 		usleep(1000); // wait 1 ms
 	}
@@ -455,11 +394,17 @@ String Adda::SendReceive(String cmd) {
 void Adda::FlushRxBuffer() {
 	// flush receivebuffer
 	uart->FlushRxBuffer();
+	addaBufferUartLen = 0;
+	addaBufferUartPos = 0;
+	addaPacketBufLen = 0;
 }
 
 // Mute all ADDA boards
 void Adda::SetMuteAll(bool muted) {
 		int fd = open("/sys/class/leds/audio_mute/brightness", O_WRONLY);
+		if (fd < 0) {
+			return;
+		}
 
 		if (muted) {
 				write(fd, "1", 1);

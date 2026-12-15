@@ -87,10 +87,6 @@ void CtrlClient::Init()
 
     if (config->IsModelX32Core() || config->IsModelM32C())
 	{
-		// only necessary if LVGL is not used
-		helper->Log("Starting Timers...\n");
-		init10msTimer_NonGUI();
-
 		// sync the Surface
 		#ifdef BUILD_DEBUG
 		helper->Log("Sync Surface\n");
@@ -103,10 +99,10 @@ void CtrlClient::Init()
             lcdmenu->OnInit();
         }
 
+		// only necessary if LVGL is not used
+		helper->Log("Starting Timers...\n");
 		helper->Log("Press Ctrl+C to terminate program.\n");
-		while (1) {
-			sleep(10); // Basically sleep forever :-) Timers do their job
-		}
+		run10msLoop_NonGUI(); // never returns
 	}
 	else
 	{
@@ -264,6 +260,12 @@ void CtrlClient::Tick100ms()
 	// DEBUG Row in GUI-Header
 	// static float dspLoadHistory[2][20];
 	// static uint8_t dspLoadHistoryPointer = 0;
+	if (surfaceDebug.changed && config->HasDisplay())
+	{
+		surfaceDebug.changed = false;
+		lv_label_set_text_fmt(objects.header_debug, "Surface Input: BoardId 0x%02X, Command %c, Index 0x%02X, Value 0x%04X", surfaceDebug.board, surfaceDebug.command, surfaceDebug.index, surfaceDebug.value);
+	}
+
 	if (config->GetBool(DEBUG_HEADER) && config->HasDisplay())
 	{
 		// // calculate mean-value and show the current DSP-load
@@ -283,16 +285,18 @@ void CtrlClient::Tick100ms()
 		// dspLoadMean[1] /= 20.0f;
 
 		// show DSP debug infos
-		lv_label_set_text_fmt(objects.header_statustext, "DSP1 L: %.0f %% V: v%.2f G: %.0f DSP2 L: %.1f %% V: v%.2f G: %.0f H: %.0f free", 
+		char text[160];
+		snprintf(text, sizeof(text), "DSP1 L: %.0f %% V: v%.2f G: %.0f DSP2 L: %.1f %% V: v%.2f G: %.0f H: %.0f free", 
 			(double)((state->dspLoad[0] * 100)/DSP1_100_PERCENT_CYCLES), (double)state->dspVersion[0], (double)state->dspAudioGlitchCounter[0], /*mixer->dsp->spi->GetDspTxQueueLength(0),*/
 			(double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
 		);
+		SetLabelTextIfChanged(objects.header_statustext, text);
 
 		// shop IP-Address in header
-		lv_label_set_text_fmt(objects.header_ip, "IP: %s", config->GetString(IP_ADDRESS).c_str());
+		SetLabelTextIfChanged(objects.header_ip, (String("IP: ") + config->GetString(IP_ADDRESS)).c_str());
 
 		// show information about AES50 devices
-		lv_label_set_text_fmt(objects.header_aes50_info, "AES50A: %s", config->GetString(AES50A_DEVICE_NAME).c_str()); // at the moment only AES50A is shown as Port B does not report connected devices yet
+		SetLabelTextIfChanged(objects.header_aes50_info, (String("AES50A: ") + config->GetString(AES50A_DEVICE_NAME)).c_str()); // at the moment only AES50A is shown as Port B does not report connected devices yet
 	}
 }
 
@@ -404,7 +408,7 @@ void CtrlClient::syncGuiOrLcd() {
 	//#     X32 Core - Sync Lcd
 	//####################################
 
-	if (config->IsModelX32Core()){
+	if (config->IsModelX32Core() || config->IsModelM32C()){
 		if (state->x32core_lcdmode_setup) {
 			lcdmenu->OnChange(false);
 		}
@@ -444,7 +448,7 @@ void CtrlClient::syncGuiOrLcd() {
 			CHANNEL_COLOR}, chanIndex)
 		)
 	{
-		lv_color_t color;
+		lv_color_t color = lv_color_make(0, 0, 0);
 
 		switch (config->GetUint(CHANNEL_COLOR, chanIndex))
 		{
@@ -635,11 +639,11 @@ void CtrlClient::syncSurface(bool fullSync)
 								nextSurfaceChannelStrip++;
 							}	
 							
-							if (config->IsModelX32FullOrM32() && nextSurfaceChannelStrip > 16)
+							if (config->IsModelX32FullOrM32() && nextSurfaceChannelStrip >= 16)
 							{
 								break;
 							}
-							if (config->IsModelX32CompactOrProducerOrM32R() && nextSurfaceChannelStrip > 8)
+							if (config->IsModelX32CompactOrProducerOrM32R() && nextSurfaceChannelStrip >= 8)
 							{
 								break;
 							}
@@ -748,11 +752,11 @@ void CtrlClient::syncSurface(bool fullSync)
 		// 						nextSurfaceChannelStrip++;
 		// 					}	
 							
-		// 					if (config->IsModelX32FullOrM32() && nextSurfaceChannelStrip > 16)
+		// 					if (config->IsModelX32FullOrM32() && nextSurfaceChannelStrip >= 16)
 		// 					{
 		// 						break;
 		// 					}
-		// 					if (config->IsModelX32CompactOrProducerOrM32R() && nextSurfaceChannelStrip > 8)
+		// 					if (config->IsModelX32CompactOrProducerOrM32R() && nextSurfaceChannelStrip >= 8)
 		// 					{
 		// 						break;
 		// 					}
@@ -998,7 +1002,10 @@ void CtrlClient::syncSurface(bool fullSync)
 		{
 			SurfaceElement* element = config->GetSurfaceElement(element_id);
 
-			helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE, "Caluclated Mixerparamter: %s Index: %d", config->GetParameter(parameter_id)->GetName().c_str(), parameter_index);
+			if (helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE))
+			{
+				helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE, "Caluclated Mixerparamter: %s Index: %d", config->GetParameter(parameter_id)->GetName().c_str(), parameter_index);
+			}
 
 			// ####################################################
 			//
@@ -1641,9 +1648,8 @@ void CtrlClient::setLedChannelIndicator_Rack()
 	surface->SetLed(SurfaceElementId::LED_AUX_FX, (chanIdx >= 32)&&(chanIdx <= 47), false);
 	surface->SetLed(SurfaceElementId::LED_BUS, (chanIdx >= 48)&&(chanIdx <= 63), false);
 	surface->SetLed(SurfaceElementId::LED_MATRIX, (chanIdx >= 64)&&(chanIdx <= 69), false);
-	surface->SetLed(SurfaceElementId::LED_MAIN, (chanIdx >= 70)&&(chanIdx <= 71), false);
 	surface->SetLed(SurfaceElementId::LED_DCA, (chanIdx >= 72)&&(chanIdx <= 79), false);
-	surface->SetLed(SurfaceElementId::LED_MAIN, (chanIdx == 80), false);
+	surface->SetLed(SurfaceElementId::LED_MAIN, ((chanIdx >= 70)&&(chanIdx <= 71)) || (chanIdx == 80), false);
 
 	// set 7-Segment Display
 	surface->SetX32RackDisplay(chanIdx);        
@@ -1705,10 +1711,12 @@ void CtrlClient::OnSurfaceCallback(void* arg, OMC_BOARD board, char command, uin
 
 void CtrlClient::ProcessSurface(OMC_BOARD board, char command, uint8_t index, uint16_t value)
 {
-	if (config->HasDisplay())
-	{
-		lv_label_set_text_fmt(objects.header_debug, "Surface Input: BoardId 0x%02X, Command %c, Index 0x%02X, Value 0x%04X", (uint)board, command, index, value);
-	}
+	// a moving fader creates many events, so the text will be updated in Tick100ms()
+	surfaceDebug.changed = true;
+	surfaceDebug.board = (uint)board;
+	surfaceDebug.command = command;
+	surfaceDebug.index = index;
+	surfaceDebug.value = value;
 
 	if (command == 'f') // Fader
 	{
@@ -1816,11 +1824,15 @@ void CtrlClient::ProcessSurface(OMC_BOARD board, char command, uint8_t index, ui
 					for (uint i = 0; i < 8; i++)
 					{
 						// Board L / InputSection
-						uint chanIndex_L = surface->GetLoadedBank(OMCBankTarget::InputSection)->channelstrip[i]->select->mp_index;
-						config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::BOARD_L_SELECT_1, i),
-											MixerparameterAction::TOGGLE, parameter->GetAssignMembersTo(), chanIndex_L);
+						// (GetLoadedBank() returns 0 if nothing is loaded yet)
+						if (surface->GetLoadedBank(OMCBankTarget::InputSection) != 0)
+						{
+							uint chanIndex_L = surface->GetLoadedBank(OMCBankTarget::InputSection)->channelstrip[i]->select->mp_index;
+							config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::BOARD_L_SELECT_1, i),
+												MixerparameterAction::TOGGLE, parameter->GetAssignMembersTo(), chanIndex_L);
+						}
 
-						if (config->IsModelX32FullOrM32())
+						if (config->IsModelX32FullOrM32() && surface->GetLoadedBank(OMCBankTarget::InputSection2) != 0)
 						{
 							// Board M / InputSection2
 							uint chanIndex_M = surface->GetLoadedBank(OMCBankTarget::InputSection2)->channelstrip[i]->select->mp_index;
@@ -1829,7 +1841,7 @@ void CtrlClient::ProcessSurface(OMC_BOARD board, char command, uint8_t index, ui
 						}
 						
 						// not for Board R if DCA bank is loaded
-						if (config->GetUint(BANKING_BUS) != (uint) OMCBankId::DCA)
+						if (config->GetUint(BANKING_BUS) != (uint) OMCBankId::DCA && surface->GetLoadedBank(OMCBankTarget::BusSection) != 0)
 						{
 							// Board R / BusSection
 							uint chanIndex_R = surface->GetLoadedBank(OMCBankTarget::BusSection)->channelstrip[i]->select->mp_index;
@@ -1871,7 +1883,12 @@ void CtrlClient::ProcessSurface(OMC_BOARD board, char command, uint8_t index, ui
 								{
 									// Second button was pressed, while holding the first one
 
-									SurfaceBindingParameter* bindingParameterButtonOne = config->GetSurfaceBinding(buttonPressed->GetId());
+									// the first button could be unbound
+									SurfaceBindingParameter* bindingParameterButtonOne = buttonPressed ? config->GetSurfaceBinding(buttonPressed->GetId()) : 0;
+									if (bindingParameterButtonOne == 0)
+									{
+										break;
+									}
 
 									if (config->IsModelX32CompactOrProducerOrM32R())
 									{
@@ -1921,6 +1938,7 @@ void CtrlClient::ProcessSurface(OMC_BOARD board, char command, uint8_t index, ui
 						{
 							Page* curent_page = pages[(X32_PAGE)config->GetUint(MP_ID::ACTIVE_PAGE)];
 							curent_page->ChangeCustomButton(button->GetId());
+							break;
 						}
 						case MixerparameterAction::DMX:
 							// a button is pressed

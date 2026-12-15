@@ -13,17 +13,17 @@ class DSP1 : X32Base {
     using enum MP_ID;
 
     private:
-        uint8_t monitorTapPoint;
-        uint8_t readState;
+        uint8_t monitorTapPoint = 0;
+        uint8_t readState = 0;
 
     public:
         //srDspChannel rChannel[MAX_EQ_CHANNELS];
-        sMainChannel MainChannelLR;
-        sMainChannel MainChannelSub;
+        sMainChannel MainChannelLR = {};
+        sMainChannel MainChannelSub = {};
 
-        float volumeSpecial;
-        float monitorVolume;
-        float rtaData[64];
+        float volumeSpecial = 0.0f;
+        float monitorVolume = 0.0f;
+        float rtaData[64] = {};
         sDsp2Oscillator dsp2Oscillator[2] = {{1000.0f, 0.000001f}, {1000.0f, 0.000001f}};
 
         FxMath* fxmath;

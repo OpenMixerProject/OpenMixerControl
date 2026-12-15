@@ -26,7 +26,7 @@ namespace OMC
 
             bool hasClients = false;
 
-            std::map<WString::String, MP_ID>* oscPaths;
+            std::map<WString::String, MP_ID>* oscPaths = nullptr;
             //std::map<WString::String, uint> clients;
             Card* recorder = nullptr;
             bool HandleCommand(const std::vector<std::string>& address, const char* format, tosc_message* message);
@@ -36,7 +36,7 @@ namespace OMC
             void ExpireObservers();
 
         public:
-            int UdpHandle;
+            int UdpHandle = -1;
             
             struct sockaddr_in ClientAddr;
 
@@ -44,6 +44,7 @@ namespace OMC
 
             int8_t Init();
             void UdpHandleCommunication();
+            bool UdpHandlePacket();
             void Sync();
 
             void SetRecorder(Card* card) { recorder = card; }

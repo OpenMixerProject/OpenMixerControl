@@ -130,6 +130,22 @@ void Mixer::Sync()
         helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "syncing %d changed Mixerparameters to hardware", changedParameterCount);
     }
 
+    // DSP2 PROGRAM
+    if (config->HasParameterChanged(DSP2_PROGRAM) && config->GetUint(DSP2_PROGRAM) != loadedDsp2Program)
+    {
+        loadedDsp2Program = config->GetUint(DSP2_PROGRAM);
+
+        if (!state->bodyless && !state->raspi && !config->IsModelAnyWing())
+        {
+            dsp->spi->CloseConnectionDsps();
+            dsp->spi->UploadBitstreamDsps(false, 0, loadedDsp2Program);
+            dsp->spi->OpenConnectionDsps();
+
+            // both DSPs are starting with default values -> send everything again
+            config->RefreshAll();
+        }
+    }
+
     vector<MP_ID> filter;
 
     // Mute Groups - check if mute group has changed
@@ -473,14 +489,6 @@ void Mixer::Sync()
 	{
 		ClearSolo();
 	}
-
-    // DSP2 PROGRAM
-    if (config->HasParameterChanged(DSP2_PROGRAM))
-    {
-        dsp->spi->CloseConnectionDsps();
-        dsp->spi->UploadBitstreamDsps(false, 0, config->GetUint(DSP2_PROGRAM));
-        dsp->spi->OpenConnectionDsps();
-    }
 
     helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "sync done");
 }

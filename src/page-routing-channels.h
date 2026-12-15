@@ -223,16 +223,27 @@ class PageRoutingChannels: public Page
 			
 	 		if(config->HasParametersChanged({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT}) || force)
 	 		{
-	 			for(auto const& index : config->GetChangedParameterIndexes({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT}))
+	 			// changes are not displayed while another page is active -> update all rows on force
+	 			vector<uint> rows;
+	 			if (force)
+	 			{
+	 				for (uint i = 0; i < MAX_FPGA_TO_DSP1_CHANNELS; i++) { rows.push_back(i); }
+	 			}
+	 			else
+	 			{
+	 				rows = config->GetChangedParameterIndexes({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT});
+	 			}
+
+	 			for(auto const& index : rows)
                  {
 	 				if ((config->GetUint(ROUTING_DSP_INPUT, index) >= 1) && (config->GetUint(ROUTING_DSP_INPUT, index) <= 40)) {
 	 					// external signal from FPGA
-	 					lv_table_set_cell_value(objects.table_routing_dsp_input, index, 0, (config->GetParameter(ROUTING_FPGA)->GetFormatedValue(FPGA_OUTPUT_IDX_DSP - 1 + index) + " -> " + config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index)).c_str());
+	 					SetTableCellIfChanged(objects.table_routing_dsp_input, index, 0, (config->GetParameter(ROUTING_FPGA)->GetFormatedValue(FPGA_OUTPUT_IDX_DSP - 1 + config->GetUint(ROUTING_DSP_INPUT, index) - 1) + " -> " + config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index)).c_str());
 	 				}else{
 	 					// internal signal within DSP
-	 					lv_table_set_cell_value(objects.table_routing_dsp_input, index, 0, config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index).c_str());
+	 					SetTableCellIfChanged(objects.table_routing_dsp_input, index, 0, config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index).c_str());
 	 				}
-	 				lv_table_set_cell_value(objects.table_routing_dsp_input, index, 2, config->GetParameter(ROUTING_DSP_INPUT_TAPPOINT)->GetFormatedValue(index).c_str());
+	 				SetTableCellIfChanged(objects.table_routing_dsp_input, index, 2, config->GetParameter(ROUTING_DSP_INPUT_TAPPOINT)->GetFormatedValue(index).c_str());
 	 			}
 	 		}
 		}
@@ -263,7 +274,7 @@ class PageRoutingChannels: public Page
 					}else{
 						absoluteChange = 8;
 					}
-					for (uint8_t i = (gui_selected_item); i < (gui_selected_item + 8); i++) {
+					for (int i = gui_selected_item; (i < (gui_selected_item + 8)) && (i < MAX_FPGA_TO_DSP1_CHANNELS); i++) {
 						config->Change(ROUTING_DSP_INPUT, absoluteChange, i);
 					}
                     break;

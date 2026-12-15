@@ -65,13 +65,17 @@ namespace OMC
         {
             for (uint16_t i = 0; i < MAX_ARTNET_CHANNELS; i++)
             {
-                if (dmxDest[i] > dmx[i])
+                if (dmxStep[i] != 0.0f)
                 {
                     dmx[i] += dmxStep[i];
-                }
-                else if (dmxDest[i] < dmx[i])
-                {
-                    dmx[i] -= dmxStep[i];
+
+                    // stop exactly at the target value
+                    if ((dmxStep[i] > 0.0f && dmx[i] >= dmxDest[i]) ||
+                        (dmxStep[i] < 0.0f && dmx[i] <= dmxDest[i]))
+                    {
+                        dmx[i] = dmxDest[i];
+                        dmxStep[i] = 0.0f;
+                    }
                 }
 
                 // copy new data to output-array

@@ -562,6 +562,37 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
     }
 
 
+    TEST_CASE("Mixerparameter - strings and numeric values must not be mixed up")
+    {
+        Mixerparameter text(MP_ID::CHANNEL_NAME, MP_CAT::CHANNEL, "Name", 2);
+        text.DefStandard_String("Kanal");
+
+        // const char* must be stored as String and not be converted to bool
+        const char* newName = "Kick";
+        text.Set(newName, 1);
+        CHECK(text.GetString(1) == "Kick");
+        CHECK_THROWS(text.Set(1.0f, 0));
+
+        // Reset() has to use the same numbering as the initialization
+        text.Reset(1);
+        CHECK(text.GetString(1) == "Kanal2");
+
+        Mixerparameter number(MP_ID::CHANNEL_VOLUME, MP_CAT::CHANNEL, "Vol", 2);
+        number.DefMinMaxStandard_Float(0, 100, 60);
+        CHECK_THROWS(number.Set("abc", 0));
+        CHECK(number.IsChangeable(1));
+        CHECK_FALSE(number.IsChangeable(2));
+    }
+
+    TEST_CASE("Mixerparameter - MP_ID::NONE has no value")
+    {
+        Mixerparameter none(MP_ID::NONE, MP_CAT::NONE, "None", 1);
+        CHECK(none.GetFloat(0) == 0.0f);
+        CHECK_FALSE(none.GetBool(0));
+        CHECK_FALSE(none.IsChangeable(0));
+        CHECK(none.GetFormatedValue(0) == "");
+    }
+
     TEST_CASE("Mixerparameter - Set and Get uint8_t (like Meterdata)")
     {
         // create Mixerparaemter

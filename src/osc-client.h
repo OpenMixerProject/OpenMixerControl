@@ -22,15 +22,16 @@ class OscClient : public X32Base
         char TxMessage[450]; // the largest binary blob will take up to 20+(70+1))*4 bytes = 408 bytes
         int counter = 0;
 
-        map<String, MP_ID>* oscPaths;
+        map<String, MP_ID>* oscPaths = nullptr;
 
     public:
-        int UdpHandle;
+        int UdpHandle = -1;
 
         OscClient(X32BaseParameter* basepar);
 
         int8_t Init();
         void UdpHandleCommunication();
+        bool UdpHandlePacket();
 
         void UdpSendToServerSet(MP_ID parameterId, WString::String strValue, float floatValue, uint index);
         void UdpSendToServerChange(MP_ID parameterId, int amount, uint index);

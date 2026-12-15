@@ -33,6 +33,7 @@ namespace OMC
             Mixerparameter* mpm[(uint)MP_ID::__ELEMENT_COUNTER_DO_NOT_MOVE] = {0};
             map<MP_ID, set<uint>>* mp_changedlist = new map<MP_ID, set<uint>>();
             bool MixerParameterChangelistFreeze = false;
+            bool unsavedChanges = false; // a Mixerparameter that belongs to the scene-file has changed since last Save()/Load()
             map<MP_ID, set<uint>>* mp_changedlist_temp = new map<MP_ID, set<uint>>();
 
             // Surfaceelements
@@ -43,7 +44,7 @@ namespace OMC
             map<SurfaceElementId, SurfaceBindingParameter> owned_surface_bindings;
             set<SurfaceElementId> surface_binding_changed;
 
-            OMCAssignBank* assingBanks[(uint)X32AssignBankId::__ELEMENT_COUNTER_DO_NOT_MOVE];
+            OMCAssignBank* assingBanks[(uint)X32AssignBankId::__ELEMENT_COUNTER_DO_NOT_MOVE] = {0};
 
             OscSendToServerCallbackSet oscCallbackSet = nullptr;
             OscSendToServerCallbackChange oscCallbackChange = nullptr;
@@ -69,6 +70,7 @@ namespace OMC
 
             bool Load(uint scene);
             bool Save(uint scene);
+            bool HasUnsavedChanges();
 
             void DefineMixerparameters();
             Mixerparameter* DefParameter(MP_ID mp_type, MP_CAT category, String name, uint count = 1);
@@ -83,17 +85,21 @@ namespace OMC
             void SetCallbackReset(OscSendToServerCallbackReset callback, void* arg);
 
             MP_ID MpCalcId(MP_ID mp_id, int amount);
+            bool IsChangeable(MP_ID mp, uint index);
 
             void SetParameterChanged(MP_ID mp, uint index);
             map<MP_ID, set<uint>>* GetChangedParameterList();
             vector<uint> GetChangedParameterIndexes(MP_CAT parameter_cat);
-            vector<uint> GetChangedParameterIndexes(vector<MP_CAT> parameter_cats);
-            vector<uint> GetChangedParameterIndexes(vector<MP_ID> filter_ids);
+            vector<uint> GetChangedParameterIndexes(const vector<MP_CAT>& parameter_cats);
+            vector<uint> GetChangedParameterIndexes(const vector<MP_ID>& filter_ids);
             bool HasParameterChanged(MP_ID parameter_id);
             bool HasParameterChanged(MP_ID parameter_id, uint index);
             bool HasBoundParameterChanged(SurfaceElementId id);
-            bool HasParametersChanged(vector<MP_ID> parameter_id);
-            bool HasParametersChanged(vector<MP_ID> parameter_id, uint index);
+            bool HasParametersChanged(const vector<MP_ID>& parameter_id);
+            bool HasParametersChanged(const vector<MP_ID>& parameter_id, uint index);
+            // prevents memory allocations for calls like HasParametersChanged({A, B, C}, index)
+            bool HasParametersChanged(std::initializer_list<MP_ID> parameter_id);
+            bool HasParametersChanged(std::initializer_list<MP_ID> parameter_id, uint index);
             bool HasParametersChanged(MP_CAT parameter_cat);
             bool HasParametersChanged(MP_CAT parameter_cat, uint index);
             bool HasAnyParameterChanged();
@@ -113,6 +119,7 @@ namespace OMC
             void Change(MP_ID mp, int amount, uint index = 0);
             void Toggle(MP_ID mp, uint index = 0);
             void Refresh(MP_ID mp, uint index = 0);
+            void RefreshAll();
             void Reset(MP_ID mp, uint index = 0);
 
             MP_ID ParameterCalcId(SurfaceBindingParameter* binding_parameter);

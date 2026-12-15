@@ -46,6 +46,8 @@
 
 #include "main.h"
 
+#include <errno.h>
+
 #include "defines.h"
 #include "version.h"
 #include "omc.h"
@@ -72,9 +74,6 @@ namespace OMC
 	State* state;
 	CLI::App* app;
 
-	timer_t timerid_10ms;
-	struct sigevent sev_10ms;
-	struct itimerspec trigger_10ms;
 	uint8_t vtimercounter = 0;
 
 	void timer1000msCallbackLvgl(_lv_timer_t* lv_timer) { 
@@ -92,7 +91,7 @@ namespace OMC
 	void timer10msCallbackLvgl(_lv_timer_t* lv_timer) {
 		ui_tick(); omc->Tick10ms();
 	}
-	void timer10msCallbackLinux(int timer)
+	void timer10msCallbackLinux()
 	{
 		omc->Tick10ms();
 
@@ -113,34 +112,36 @@ namespace OMC
 		}
 	}
 
-	void init10msTimer_NonGUI() {
-		// Set up the signal handler
-		struct sigaction sa;
-		sa.sa_handler = timer10msCallbackLinux;
-		sigemptyset(&sa.sa_mask);
-		sa.sa_flags = 0;
-		if (sigaction(SIGRTMIN, &sa, NULL) == -1) {
-			perror("sigaction");
-		}
+	// Main loop for models without LVGL. Never returns.
+	//
+	// The ticks must not be called from a signal-handler: they are using malloc(), printf(), std::map, ...
+	// and an interrupt at the wrong moment (e.g. within malloc()) ends up in a deadlock or a corrupted heap.
+	void run10msLoop_NonGUI()
+	{
+		struct timespec next;
+		clock_gettime(CLOCK_MONOTONIC, &next);
 
-		// Set up the sigevent structure for the timer
-		sev_10ms.sigev_notify = SIGEV_SIGNAL;
-		sev_10ms.sigev_signo = SIGRTMIN;
-		sev_10ms.sigev_value.sival_ptr = &timerid_10ms;
+		while (1)
+		{
+			next.tv_nsec += TIMER_10MS;
+			if (next.tv_nsec >= 1000000000)
+			{
+				next.tv_nsec -= 1000000000;
+				next.tv_sec++;
+			}
 
-		// Create the timer
-		if (timer_create(CLOCK_REALTIME, &sev_10ms, &timerid_10ms) == -1) {
-			perror("timer_create");
-		}
-		
-		trigger_10ms.it_value.tv_sec = 0;
-		trigger_10ms.it_value.tv_nsec = TIMER_10MS;
-		trigger_10ms.it_interval.tv_sec = 0;
-		trigger_10ms.it_interval.tv_nsec = TIMER_10MS;
+			// skip missed ticks if we are too late instead of calling them all at once
+			struct timespec now;
+			clock_gettime(CLOCK_MONOTONIC, &now);
+			long lateMs = (now.tv_sec - next.tv_sec) * 1000L + (now.tv_nsec - next.tv_nsec) / 1000000L;
+			if (lateMs > 100)
+			{
+				next = now;
+			}
 
-		// Arm the timer
-		if (timer_settime(timerid_10ms, 0, &trigger_10ms, NULL) == -1) {
-			perror("timer_settime");
+			while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR);
+
+			timer10msCallbackLinux();
 		}
 	}
 
@@ -466,10 +467,10 @@ namespace OMC
 
 		// first try to find what we are: Fullsize, Compact, Producer, Rack or Core
 		helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Reading hardware config...");
-		char model[12];
-		char serial[15];
-		char date[16];
-		char cfg[5];
+		char model[12] = "";
+		char serial[15] = "";
+		char date[16] = "";
+		char cfg[5] = "";
 
 		#ifdef TARGET_XM32
 		

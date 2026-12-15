@@ -157,7 +157,13 @@ class PageRoutingFpga: public Page
             targetblockoffset--; 
 
             current_targetblockoffset = targetblockoffset;
-            current_targetblocksize = targetblocksize;           
+            current_targetblocksize = targetblocksize;
+
+            // the new target can be smaller than the previous one
+            if (selection_index >= targetblocksize)
+            {
+                selection_index = (targetblocksize > 0) ? targetblocksize - 1 : 0;
+            }
 
             for (uint i = 0; i < lv_obj_get_child_count(objects.routing_matrix); i++)
             {
@@ -187,9 +193,9 @@ class PageRoutingFpga: public Page
                     }
                 }
 
-                lv_label_set_text(routing_tile_lbl_header, header.c_str());
-                lv_label_set_text(routing_tile_lbl, label.c_str());
-                lv_label_set_text(routing_tile_lbl_footer, footer.c_str());
+                SetLabelTextIfChanged(routing_tile_lbl_header, header.c_str());
+                SetLabelTextIfChanged(routing_tile_lbl, label.c_str());
+                SetLabelTextIfChanged(routing_tile_lbl_footer, footer.c_str());
 
                 if (i == selection_index)
                 {

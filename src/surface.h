@@ -29,7 +29,7 @@ class Surface : public X32Base
 
         SurfaceController* surfaceController;
 
-        X32FaderBank* banks[(uint)OMCBankId::__ELEMENT_COUNTER_DO_NOT_MOVE];
+        X32FaderBank* banks[(uint)OMCBankId::__ELEMENT_COUNTER_DO_NOT_MOVE] = {0};
 
         std::map<OMCBankTarget, OMCBankId> bankloaded;
 

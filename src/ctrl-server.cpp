@@ -168,7 +168,14 @@ void CtrlServer::Tick1000ms()
     if (ipRefreshCounter >= 5)
     {
         ipRefreshCounter = 0;
-        config->Set(IP_ADDRESS, helper->getIpAddress());
+
+        // a changed Mixerparameter triggers a sync of the whole system and an autosave,
+        // so only set it if there is something new
+        String ipAddress = helper->getIpAddress();
+        if (ipAddress != config->GetString(IP_ADDRESS))
+        {
+            config->Set(IP_ADDRESS, ipAddress);
+        }
     }
 
 
@@ -182,6 +189,13 @@ void CtrlServer::Tick1000ms()
 
 void CtrlServer::AutoSave()
 {
+	// creating and writing the scene-file blocks the whole system (and wears out the flash)
+	// -> do it only if there is something to save
+	if (!config->HasUnsavedChanges())
+	{
+		return;
+	}
+
 	helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Autosave to Scene 0");
 
 	// TODO: do we need an Autosave indication?
@@ -199,9 +213,9 @@ void CtrlServer::ProcessUartDataAdda()
 	}
 
 	// read incoming data from adda-boards and expansion-card
-	String newCommand = mixer->adda->Receive();
-	
-	if (newCommand.length() > 0) {
+	// (several messages can be received at once)
+	String newCommand;
+	while ((newCommand = mixer->adda->Receive()).length() > 0) {
 		helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, "Received ADDA command: %s", newCommand.c_str());
 
 		if (newCommand.indexOf("*9") > -1) {
@@ -209,11 +223,11 @@ void CtrlServer::ProcessUartDataAdda()
 
 			// only add to debug-text when not sample-index-update
 			if (newCommand.indexOf("*9N22") == -1) {
-				mixer->debugText += mixer->debugText + "\n" + newCommand;
+				mixer->debugText += String("\n") + newCommand;
 				if (mixer->debugText.length() > 1000) {
 					mixer->debugText = "";
 				}
-				helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, mixer->debugText.c_str());
+				helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, "%s", mixer->debugText.c_str());
 			}
 
 			mixer->card->ProcessCommand(newCommand);
@@ -237,9 +251,9 @@ void CtrlServer::ProcessUartDataAES50() {
 // receive data from WSM client
 void CtrlServer::UdpHandleCommunication_WSM()
 {
-    char rxData[500];
+    char rxData[500] = {0};
     int bytes_available = 0;
-    struct sockaddr_in ClientAddr;
+    struct sockaddr_in ClientAddr = {};
     
     // check for bytes in UDP-buffer
     // int result = ioctl(wsm->UdpHandle, FIONREAD, &bytes_available);

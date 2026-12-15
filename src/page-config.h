@@ -10,7 +10,7 @@ class PageConfig : public Page
 {
     private:
         
-        uint lastImageOffset;
+        uint lastImageOffset = 0;
 
         lv_obj_t* config_mute_group[MUTE_GROUPS];
         lv_obj_t* config_dca_group[8];        

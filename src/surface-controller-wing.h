@@ -11,6 +11,9 @@
 namespace OMC
 {
 
+// maximum number of characters per text on a LCD (limited by the payload-buffer, not by the display)
+#define WING_LCD_MAX_TEXT_LENGTH 40
+
 struct WingFrameParser {
     uint8_t payload[512];
     size_t len;
@@ -49,7 +52,7 @@ class SurfaceControllerWing : public SurfaceController
 
         uint ledDebug = 0;
 
-        WingFrameParser parser;
+        WingFrameParser parsers[2]; // each UART needs its own parser: 0 = CSC, 1 = PNLC
         void WingParserFeed(bool pnlc, uint8_t byte);
         void WingHandleParsedFrame(bool pnlc, uint8_t cmd, const uint8_t* payload, size_t len);
 

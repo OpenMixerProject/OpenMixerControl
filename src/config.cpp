@@ -242,6 +242,11 @@ namespace OMC
             }
         }
 
+        // everything we have loaded is already stored in a file
+        // But if it's not the file used by autosave (this is scene 0),
+        // it has to be written on next autosave
+        unsavedChanges = (scene != 0);
+
         helper->Log("Config loaded.\n");
         return true;
     }
@@ -311,7 +316,18 @@ namespace OMC
             remove(temporary.c_str());
             return false;
         }
+
+        if (scene == 0)
+        {
+            unsavedChanges = false;
+        }
         return true;
+    }
+
+    /// @brief Checks if a Mixerparameter that is part of the scene-file was changed since the last autosave (scene 0).
+    bool Config::HasUnsavedChanges()
+    {
+        return unsavedChanges;
     }
 
 
@@ -1783,18 +1799,40 @@ namespace OMC
         return (MP_ID)(((uint)mp_id) + amount);
     }
 
-    vector<uint> Config::GetChangedParameterIndexes(vector<MP_CAT> parameter_cats)
+    vector<uint> Config::GetChangedParameterIndexes(const vector<MP_CAT>& parameter_cats)
     {
         vector<uint> changedIndexes;
 
         for (MP_CAT const& cat : parameter_cats)
         {
-            vector<uint> ret = GetChangedParameterIndexes(cat);
-
-            changedIndexes.insert(changedIndexes.end(), ret.begin(), ret.end());
+            for (uint index : GetChangedParameterIndexes(cat))
+            {
+                // each index only once, even if it has changes in multiple categories
+                if (std::find(changedIndexes.begin(), changedIndexes.end(), index) == changedIndexes.end())
+                {
+                    changedIndexes.push_back(index);
+                }
+            }
         }
 
         return changedIndexes;
+    }
+
+    /// @brief Checks if the Mixerparameter can be changed at this index. For example not all Mixerparameters
+    /// with an index for the channel are available for all channels: ROUTING_DSP_INPUT has only 40 instances,
+    /// but a bus or the main channel can be selected while the encoder is turned.
+    bool Config::IsChangeable(MP_ID mp, uint index)
+    {
+        if (GetParameter(mp)->IsChangeable(index))
+        {
+            return true;
+        }
+
+        if (helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL))
+        {
+            helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "Mixerparameter \"%s\" can not be changed on index %d", GetParameter(mp)->GetName().c_str(), index);
+        }
+        return false;
     }
 
     vector<uint> Config::GetChangedParameterIndexes(MP_CAT parameter_cat)
@@ -1818,7 +1856,7 @@ namespace OMC
         return changedIndexes;
     }
 
-    vector<uint> Config::GetChangedParameterIndexes(vector<MP_ID> filter_ids)
+    vector<uint> Config::GetChangedParameterIndexes(const vector<MP_ID>& filter_ids)
     {
         vector<uint> changedIndexes;
         
@@ -1845,11 +1883,24 @@ namespace OMC
     /// @param parameter_id The ids of the Mixerparameters to check.
     /// @param index The index of the Mixerparameters (usual the vchannel index or FX slot index).
     /// @return True if any data has changed.
-    bool Config::HasParametersChanged(vector<MP_ID> parameter_id)
+    bool Config::HasParametersChanged(const vector<MP_ID>& parameter_id)
     {
-        for(uint i = 0; i < parameter_id.size(); i++)
+        for (MP_ID id : parameter_id)
         {
-            if (mp_changedlist->contains(parameter_id.at(i)))
+            if (HasParameterChanged(id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool Config::HasParametersChanged(std::initializer_list<MP_ID> parameter_id)
+    {
+        for (MP_ID id : parameter_id)
+        {
+            if (HasParameterChanged(id))
             {
                 return true;
             }
@@ -1862,12 +1913,24 @@ namespace OMC
     /// @param parameter_id The ids of the Mixerparameters to check.
     /// @param index The index of the Mixerparameters (usual the vchannel index or FX slot index).
     /// @return True if any data has changed.
-    bool Config::HasParametersChanged(vector<MP_ID> parameter_id, uint index)
+    bool Config::HasParametersChanged(const vector<MP_ID>& parameter_id, uint index)
     {
-        for(uint i = 0; i < parameter_id.size(); i++)
+        for (MP_ID id : parameter_id)
         {
-            if (mp_changedlist->contains(parameter_id.at(i)) &&
-                mp_changedlist->at(parameter_id.at(i)).contains(index))
+            if (HasParameterChanged(id, index))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool Config::HasParametersChanged(std::initializer_list<MP_ID> parameter_id, uint index)
+    {
+        for (MP_ID id : parameter_id)
+        {
+            if (HasParameterChanged(id, index))
             {
                 return true;
             }
@@ -1925,8 +1988,8 @@ namespace OMC
     /// @return True if the data has changed.
     bool Config::HasParameterChanged(MP_ID parameter_id, uint index)
     {
-        return mp_changedlist->contains(parameter_id) &&
-            mp_changedlist->at(parameter_id).contains(index);
+        auto changed = mp_changedlist->find(parameter_id);
+        return changed != mp_changedlist->end() && changed->second.contains(index);
     }
 
 
@@ -1936,6 +1999,10 @@ namespace OMC
     bool Config::HasBoundParameterChanged(SurfaceElementId id)
     {
         SurfaceBindingParameter* binding = GetSurfaceBinding(id);    
+        if (binding == 0)
+        {
+            return false;
+        }
 
         MP_ID parameter_id = ParameterCalcId(binding);
         uint parameter_index = ParameterCalcIndex(binding);
@@ -1969,8 +2036,7 @@ namespace OMC
         // Copy changes since freeze
         if (mp_changedlist_temp->size() != 0)
         {
-            mp_changedlist->insert(mp_changedlist_temp->begin(), mp_changedlist_temp->end());
-            mp_changedlist_temp->clear();
+            mp_changedlist->swap(*mp_changedlist_temp); // mp_changedlist is empty at this point
         }
 
         // Unfreeze
@@ -2030,6 +2096,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Set(value, index);
             SetParameterChanged(mp, index);
         }
@@ -2048,6 +2115,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Set(value_string, index);
             SetParameterChanged(mp, index);
         }
@@ -2075,28 +2143,20 @@ namespace OMC
             return;
         }
 
+        // remember that the scene-file has to be written on next autosave
+        if (!GetParameter(mp)->IsNoConfig())
+        {
+            unsavedChanges = true;
+        }
+
         // Mixerparameter changelist is frozen, write changes to temporary list
         if (MixerParameterChangelistFreeze)
         {
-            if (mp_changedlist_temp->contains(mp))
-            {
-                mp_changedlist_temp->at(mp).insert(index);
-            }
-            else
-            {
-                mp_changedlist_temp->insert({mp, {index}});
-            }
+            (*mp_changedlist_temp)[mp].insert(index);
         }
         else // normal operation
         {
-            if (mp_changedlist->contains(mp))
-            {
-                mp_changedlist->at(mp).insert(index);
-            }
-            else
-            {
-                mp_changedlist->insert({mp, {index}});
-            }
+            (*mp_changedlist)[mp].insert(index);
         }
 
         if (helper->DEBUG_MIXER(DEBUGLEVEL_TRACE))
@@ -2129,6 +2189,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Change(amount, index);
             SetParameterChanged(mp, index);
         }
@@ -2147,6 +2208,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Toggle(index);
             SetParameterChanged(mp, index);
         }
@@ -2156,6 +2218,21 @@ namespace OMC
     void Config::Refresh(MP_ID mp, uint index)
     {
         SetParameterChanged(mp, index);
+    }
+
+    // sets all Mixerparameters that are stored in a scene to changed, like Load() does
+    void Config::RefreshAll()
+    {
+        for (uint i = 0; i < (uint)MP_ID::__ELEMENT_COUNTER_DO_NOT_MOVE; i++)
+        {
+            Mixerparameter* parameter = GetParameter((MP_ID)i);
+            if (parameter->GetId() == NONE || parameter->IsNoConfig()) { continue; }
+
+            for (uint index = 0; index < parameter->GetInstances(); index++)
+            {
+                Refresh((MP_ID)i, index);
+            }
+        }
     }
 
     void Config::Reset(MP_ID mp, uint index)
@@ -2171,6 +2248,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Reset(index);
             SetParameterChanged(mp, index);
         }
@@ -3899,6 +3977,10 @@ namespace OMC
             surface_binding->erase(surfaceelement_id);
         }
         owned_surface_bindings.erase(surfaceelement_id);
+
+        // syncSurface() processes only existing bindings. Without removing the element here it
+        // stays in the list forever and triggers a full surface-sync every 10ms
+        surface_binding_changed.erase(surfaceelement_id);
     }
 
     void Config::SurfaceBindCustom(SurfaceElementId surfaceelement_id, String labeltext)

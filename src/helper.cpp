@@ -74,11 +74,17 @@ int Helper::ReadConfig(const char* filename, const char* key, char* value_buffer
 	char line[64];
 	int found = -2;
 
+	if (buffer_size == 0) {
+		return -3;
+	}
+	value_buffer[0] = '\0'; // return an empty string if the key is not found
+
 	// open file
 	file = fopen(filename, "r");
 	if (file == NULL) {
 		// no configuration-file
-		strncpy(value_buffer, "Mysterious", buffer_size);
+		strncpy(value_buffer, "Mysterious", buffer_size - 1);
+		value_buffer[buffer_size - 1] = '\0';
 		return -1;
 	}
 
@@ -188,53 +194,39 @@ float Helper::Dbfs2Oscvalue(float dbfsValue) {
 
 30.60.2026 - Generated using Google Gemini and modified by https://github.com/schulz-alexander:
 
-Hier ist die hochoptimierte, sprungfreie Variante in C, die vom Compiler (wie arm-none-eabi-gcc mit -O2 oder -O3)
-perfekt in hocheffizienten ARM-Assembler übersetzt werden kann:
+Wandelt einen Spitzenwert ohne log10() mittels binärer Suche in einer Tabelle in dBFS um
+(abgerundet auf ganze dB, 6 = Übersteuerung, -120 = kein Signal)
 
 */
 int Helper::get_dbfs_from_peak_arm_opt(uint32_t raw_sample)
 {
-    // 1. Vorzeichen maskieren ohne echten Branch
-    int32_t signed_sample = (int32_t)raw_sample;
-    // ARM-Trick für abs(): Verfahre über Bit-Arithmetik statt Verzweigung
-    int32_t mask = signed_sample >> 31;
-    uint32_t peak = (signed_sample + mask) ^ mask;
+    // raw_sample ist bereits der Betrag des Spitzenwertes und kann bei Übersteuerung größer
+    // als 0x7FFFFFFF werden, darf also nicht als vorzeichenbehafteter Wert behandelt werden
+    const uint32_t peak = raw_sample;
 
     // Randbereiche direkt abfangen
     if (peak >= dbfs_lut[0])  return 6;
     if (peak <= dbfs_lut[66]) return -120;
 
-    // 2. Branchless Binary Search über festen Index-Versatz
-    // Wir starten in der Mitte (Index 32)
-    int idx = 32;
-
-    // Schritt 1: Bereich um 16 einschränken
-    // Wenn peak >= dbfs_lut[idx], liegt der gesuchte Wert weiter vorne (kleinerer Index)
-    idx += (peak >= dbfs_lut[idx]) ? -16 : 16;
-
-    // Schritt 2: Bereich um 8 einschränken
-    idx += (peak >= dbfs_lut[idx]) ? -8 : 8;
-
-    // Schritt 3: Bereich um 4 einschränken
-    idx += (peak >= dbfs_lut[idx]) ? -4 : 4;
-
-    // Schritt 4: Bereich um 2 einschränken
-    idx += (peak >= dbfs_lut[idx]) ? -2 : 2;
-
-    // Schritt 5: Bereich um 1 einschränken
-    idx += (peak >= dbfs_lut[idx]) ? -1 : 1;
-
-    // Letzte Feinjustierung auf den exakten Nachbarindex
-    if (peak > dbfs_lut[idx]) {
-        idx--;
+    // Binäre Suche nach dem ersten Eintrag, der nicht größer als der Spitzenwert ist
+    // (maximal 7 Durchläufe für 67 Einträge)
+    int lo = 1;
+    int hi = 66;
+    while (lo < hi)
+    {
+        int mid = (lo + hi) >> 1;
+        if (peak >= dbfs_lut[mid])
+        {
+            hi = mid;
+        }
+        else
+        {
+            lo = mid + 1;
+        }
     }
 
-    // Index-Validierung absichern (0 bis 66)
-    if (idx < 0) idx = 0;
-    if (idx > 66) idx = 66;
-
-    // 3. Rückgabe gemappt auf dBFS (6 - Index)
-    return 6 - idx;
+    // Rückgabe gemappt auf dBFS (6 - Index)
+    return 6 - lo;
 }
 
 int Helper::GetVuPixelsNonLinear(int dbfs)
@@ -475,7 +467,7 @@ String Helper::FormatFileSize(uint sizeByte, uint digits) {
 		return String((float)sizeByte / 1024.0f, digits) + " kB";
 	} else if (sizeByte < (1024 * 1024 * 1024)) {
 		return String((float)sizeByte / (1024.0f * 1024.0f), digits) + " MB";
-	} else if (sizeByte < ((uint)1024 * 1024 * 1024 * 1024)) {
+	} else {
 		return String((float)sizeByte / (1024.0f * 1024.0f * 1024.0f), digits) + " GB";
 	}
 }
@@ -692,6 +684,11 @@ vector<string> Helper::split(string s, string delimiter) {
 
 
 void Helper::starttimer(uint8_t timer) {
+	// timer is already running -> restart it
+	if (timers.count(timer)) {
+		delete timers[timer];
+	}
+
 	plf::nanotimer* t = new plf::nanotimer();
 	timers[timer] = t;
 	t->start();
@@ -699,7 +696,7 @@ void Helper::starttimer(uint8_t timer) {
 
 void Helper::stoptimer(uint8_t timer, const char* description) {
 
-	if (timers[timer] == NULL)
+	if (!timers.count(timer))
 	{
 		return;
 	}
@@ -746,7 +743,8 @@ String Helper::intToHex(uint32_t val, uint8_t outputLength) {
 uint32_t Helper::hexToInt(String hexString){
   char c[hexString.length() + 1];
   hexString.toCharArray(c, hexString.length() + 1);
-  return strtol(c, NULL, 16); 
+  // strtol() is limited to 0x7FFFFFFF on 32-bit systems
+  return strtoul(c, NULL, 16); 
 }
 
 String Helper::split(String s, char parser, int index) {

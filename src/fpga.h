@@ -63,12 +63,12 @@ class Fpga : public X32Base
 
     private:
         Uart* uart;
-        char fpgaRxBufferUart[FPGA_UART_BUFFER_SIZE];
-        char fpgaTxBufferUart[FPGA_UART_BUFFER_SIZE];
-        uint8_t configData;
-        uint8_t AES50Counter;
-        bool AES50PhantomPowerState[2][48]; // [AES50A/B][Channel1-48]
-        float AES50HeadampGains[2][48]; // [AES50A/B][Channel1-48]
+        char fpgaRxBufferUart[FPGA_UART_BUFFER_SIZE] = {};
+        char fpgaTxBufferUart[FPGA_UART_BUFFER_SIZE] = {};
+        uint8_t configData = 0;
+        uint8_t AES50Counter = 0;
+        bool AES50PhantomPowerState[2][48] = {}; // [AES50A/B][Channel1-48]
+        float AES50HeadampGains[2][48] = {}; // [AES50A/B][Channel1-48]
         
       	uint8_t AES50Device;
         bool AES50CalcChecksum(char* buf, bool insertChecksum);

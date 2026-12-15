@@ -15,9 +15,9 @@ typedef unsigned int uint;
 #define OMC_URL "https://github.com/OpenMixerProject/OpenMixerControl"
 
 #define TIMER_1MS 1000000 // 1ms = 1000000ns
-#define TIMER_100MS 100 * TIMER_1MS 
-#define TIMER_50MS   50 * TIMER_1MS
-#define TIMER_10MS   10 * TIMER_1MS
+#define TIMER_100MS (100 * TIMER_1MS)
+#define TIMER_50MS  (50 * TIMER_1MS)
+#define TIMER_10MS  (10 * TIMER_1MS)
 
 #define SPI_DEVICE_DSP1 "/dev/spidev0.0"
 #define SPI_DEVICE_DSP2 "/dev/spidev0.1"
@@ -28,8 +28,9 @@ typedef unsigned int uint;
 #define SPI_DSP_SPEED_HZ        8 MHz // without Kernel-Debug 16MHz seems to be possible as 16 MHz is the regular SPI-clock on the original X32
 
 #define PI 3.14159265358979323846f
-#define MAX_NAME_LENGTH 30 + 1 // null termination!
-#define SURFACE_MAX_PACKET_LENGTH 32
+#define MAX_NAME_LENGTH (30 + 1) // null termination!
+#define SURFACE_MAX_PACKET_DATA 4 // class + index + value (1 or 2 bytes)
+#define SURFACE_METER_REFRESH 20 // resend unchanged meters every 20 x 50ms = 1 second
 
 #define DISPLAY_RESOLUTION_X 800
 #define DISPLAY_RESOLUTION_Y 480
@@ -175,7 +176,7 @@ typedef unsigned int uint;
 
 #define DSP1_100_PERCENT_CYCLES 35000
 #define CYCLEMAP_SIZE			33
-#define SPI_DMA_COMMDATA_SIZE   3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100
+#define SPI_DMA_COMMDATA_SIZE   (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)
 
 #define SURFACE_COLOR_BLACK 0
 #define SURFACE_COLOR_RED 1
@@ -206,7 +207,7 @@ typedef unsigned int uint;
 #define MAX_MESSAGE_SIZE 200
 
 #define MAX_VCHANNELS \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::NORMAL + \
+    ((uint)X32_VCHANNEL_BLOCK_SIZE::NORMAL + \
     (uint)X32_VCHANNEL_BLOCK_SIZE::AUX + \
     (uint)X32_VCHANNEL_BLOCK_SIZE::FXRET + \
     (uint)X32_VCHANNEL_BLOCK_SIZE::BUS + \
@@ -214,16 +215,18 @@ typedef unsigned int uint;
     (uint)X32_VCHANNEL_BLOCK_SIZE::DCA + \
     (uint)X32_VCHANNEL_BLOCK_SIZE::MAIN + \
     (uint)X32_VCHANNEL_BLOCK_SIZE::MAINSUB + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::SPECIAL
+    (uint)X32_VCHANNEL_BLOCK_SIZE::SPECIAL)
 
-#define VCHANNEL_NOT_SET MAX_VCHANNELS+1
+#define VCHANNEL_NOT_SET (MAX_VCHANNELS+1)
 
-#define MAX_EQ_CHANNELS    MAX_FPGA_TO_DSP1_CHANNELS + MAX_FX_SLOTS + MAX_BUSSES + MAX_MATRIX + 2   // + 2 => Special + Sub; values used only during runtime
+#define MAX_EQ_CHANNELS    (MAX_FPGA_TO_DSP1_CHANNELS + MAX_FX_SLOTS + MAX_BUSSES + MAX_MATRIX + 2)   // + 2 => Special + Sub; values used only during runtime
 
 #define MAX_MATRIX 6
 #define MAX_BUSSES 16
 
 #define MAX_ARTNET_CHANNELS 512
+
+#define OSC_MAX_PACKETS_PER_TICK 64 // maximum number of OSC-packets we are processing every 10ms
 
 // (uint32_t)(pow(2, 31) * pow(10, _DBFS / 20.0))
 #define VUTRESH_10_DBFS 6790939565

@@ -5,7 +5,7 @@ namespace OMC
 
 SurfaceControllerWing::SurfaceControllerWing(X32BaseParameter* basepar) : SurfaceController(basepar)
 {
-    memset(&parser, 0, sizeof(parser));
+    memset(&parsers[0], 0, sizeof(parsers));
 
     uart_csc = new Uart(basepar);
     uart_pnlc = new Uart(basepar);
@@ -74,13 +74,15 @@ void SurfaceControllerWing::ProcessUartData()
     char buf[256];
     int n = uart_csc->Rx(buf, sizeof(buf));
     if (n > 0) {
-        char hex[3 * 256 + 1];
-        int pos = 0;
-        for (int i = 0; i < n && i < 256; ++i) {
-            pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x ", (uint8_t)buf[i]);
+        if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
+            char hex[3 * 256 + 1];
+            int pos = 0;
+            for (int i = 0; i < n && i < 256; ++i) {
+                pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x ", (uint8_t)buf[i]);
+            }
+            hex[pos] = '\0';
+            helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "CSC RX %d bytes: %s", n, hex);
         }
-        hex[pos] = '\0';
-        helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "CSC RX %d bytes: %s", n, hex);
         for (int i = 0; i < n; ++i) {
             WingParserFeed(false, (uint8_t)buf[i]);
         }
@@ -89,13 +91,15 @@ void SurfaceControllerWing::ProcessUartData()
     char buf_pnlc[256];
     int n_pnlc = uart_pnlc->Rx(buf_pnlc, sizeof(buf_pnlc));
     if (n_pnlc > 0) {
-        char hex[3 * 256 + 1];
-        int pos = 0;
-        for (int i = 0; i < n_pnlc && i < 256; ++i) {
-            pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x ", (uint8_t)buf_pnlc[i]);
+        if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
+            char hex[3 * 256 + 1];
+            int pos = 0;
+            for (int i = 0; i < n_pnlc && i < 256; ++i) {
+                pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x ", (uint8_t)buf_pnlc[i]);
+            }
+            hex[pos] = '\0';
+            helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "PNLC RX %d bytes: %s", n_pnlc, hex);
         }
-        hex[pos] = '\0';
-        helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "PNLC RX %d bytes: %s", n_pnlc, hex);
         for (int i = 0; i < n_pnlc; ++i) {
             WingParserFeed(true, (uint8_t)buf_pnlc[i]);
         }
@@ -103,6 +107,8 @@ void SurfaceControllerWing::ProcessUartData()
 }
 
 void SurfaceControllerWing::WingParserFeed(bool pnlc, uint8_t byte) {
+    WingFrameParser& parser = parsers[pnlc ? 1 : 0];
+
     if (!parser.in_frame) {
         if (byte == 0x2a) {
             parser.in_frame = 1;
@@ -154,7 +160,7 @@ void SurfaceControllerWing::WingHandleParsedFrame(bool pnlc, uint8_t cmd, const 
 {
     helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "SurfaceControllerWing parsed frame cmd=%c len=%zu", cmd, len);
 
-    if (len > 0)
+    if (len > 0 && helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE))
     {
         char hex[3 * 256 + 1];
         int pos = 0;
@@ -419,7 +425,7 @@ const uint8_t* SurfaceControllerWing::getCSCLedStripBuffer() const
 // Setzt den Zustand einer einzelnen LED (0 bis 8)
 void SurfaceControllerWing::setPnlcLedRaw(int ledIndex, LedState state)
 {
-    if (ledIndex < 0 || ledIndex >= 8) {
+    if (ledIndex < 0 || ledIndex > 8) {
         return; // Index außerhalb des gültigen Bereichs
     }
 
@@ -511,13 +517,14 @@ void SurfaceControllerWing::SetLed(SurfaceElementId buttonOrLed, bool ledOn, boo
 
     LedState state = LedState::AUS;
 
-    if (ledOn)
-    {
-        state = LedState::LED_AN;
-    }
-    else if (blink)
+    // blink has priority, as syncSurface() sets ledOn and blink together
+    if (blink)
     {
         state = LedState::BLINKEN;
+    }
+    else if (ledOn)
+    {
+        state = LedState::LED_AN;
     }
     else
     {
@@ -600,6 +607,10 @@ void SurfaceControllerWing::SetLcd(LcdData* p_data, uint p_textCount)
         }
 
         String text = p_data->texts[textsourceindex].text;
+        if (text.length() > WING_LCD_MAX_TEXT_LENGTH)
+        {
+            text = text.substring(0, WING_LCD_MAX_TEXT_LENGTH);
+        }
         
         uint textlength  = text.length(); 
         if (textindex == 1)
@@ -637,7 +648,8 @@ void SurfaceControllerWing::SetUserLcd(LcdData* p_data, uint p_textCount)
     }
     
     // 1. Text
-    String text = p_data->texts[0].text;
+    // names can be set via OSC with any length, so limit them to the size of payload[]
+    String text = p_data->texts[0].text.substring(0, WING_LCD_MAX_TEXT_LENGTH);
     payload[p++] = text.length();
 
     for (uint c = 0; c < text.length(); c++)
@@ -651,7 +663,7 @@ void SurfaceControllerWing::SetUserLcd(LcdData* p_data, uint p_textCount)
         payload[p++] = 0x00; // 0x02 - Picture
         payload[p++] = 0x00; // Pictureindex
 
-        String text = p_data->texts[1].text;
+        String text = p_data->texts[1].text.substring(0, WING_LCD_MAX_TEXT_LENGTH);
         payload[p++] = text.length();
 
         for (uint c = 0; c < text.length(); c++)

@@ -43,7 +43,7 @@ Fpga::Fpga(X32BaseParameter* basepar): X32Base(basepar) {
 
 	// configData -> at the moment all bits are unused
 	configData = 0b00000000;
-	if (!config->IsModelAnyWing())
+	if (!(state->bodyless || config->IsModelAnyWing()))
 	{
 		SendConfig();
 	}
@@ -341,8 +341,8 @@ void Fpga::SendRoutingToFpga(int channel) {
 		return;
 	}
 
-	uint8_t txData[2];
-	uint8_t rxData[2];
+	uint8_t txData[2] = {0, 0};
+	uint8_t rxData[2] = {0, 0};
 
 	// FPGA expects data in this format:
 	// 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1 0
@@ -356,10 +356,14 @@ void Fpga::SendRoutingToFpga(int channel) {
 		txData[0] = fixInputRoutingForDifferentProductTypes(signalSource);
 		txData[1] = fixOutputRoutingForDifferentProductTypes(channel);
 
-		helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL, "SendRoutingToFpga() %s -> %s",
-			config->GetParameter(ROUTING_FPGA)->GetFormatedValue(channel).c_str(),
-			GetOutputNameByIndex(channel+1).c_str()
-		);
+		// create the names only if they are really printed
+		if (helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL))
+		{
+			helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL, "SendRoutingToFpga() %s -> %s",
+				config->GetParameter(ROUTING_FPGA)->GetFormatedValue(channel).c_str(),
+				GetOutputNameByIndex(channel+1).c_str()
+			);
+		}
 
 		spi->SendFpgaData(&txData[0], &rxData[0], 2);
 
@@ -411,8 +415,8 @@ void Fpga::SetConfigBit(uint8_t bitNumber, bool value) {
 }
 
 void Fpga::SendConfig() {
-	uint8_t txData[2];
-	uint8_t rxData[2];
+	uint8_t txData[2] = {0, 0};
+	uint8_t rxData[2] = {0, 0};
 	txData[0] = configData;
 	txData[1] = 255; // address
 	spi->SendFpgaData(&txData[0], &rxData[0], 2);
@@ -444,10 +448,8 @@ void Fpga::AES50SetHeadampGain(uint8_t aes50Port, uint8_t channel, float gain) {
 		return;
 	}
 
-	if (gain < -2.0f || gain > 45.5f) {
-		helper->Error("AES50SetHeadampGain: Gain value out of range (%.2f). Must be between -2.0dB and 45.5dB!", (double)gain);
-		return;
-	}
+	// CHANNEL_GAIN allows additional digital trim, but the headamp is limited to -2.0dB ... 45.5dB
+	gain = helper->Saturate(gain, -2.0f, 45.5f);
 
 	AES50HeadampGains[aes50Port][channel - 1] = gain; // store the headamp gain in the local array
 
@@ -459,11 +461,12 @@ void Fpga::AES50SetHeadampGain(uint8_t aes50Port, uint8_t channel, float gain) {
 
 void Fpga::AES50Receive()
 {
-	uint readBytes = uart->Rx(&fpgaRxBufferUart[0], sizeof(fpgaRxBufferUart));
+	int readBytes = uart->Rx(&fpgaRxBufferUart[0], sizeof(fpgaRxBufferUart)); // returns -1 on error
 
 	// check the checksum of the read message
-	if ((readBytes > 2) && (readBytes >= (fpgaRxBufferUart[1] * 4))) {
-		//if (AES50CalcChecksum(&fpgaRxBufferUart[0], false)) {
+	// (the first 8 bytes contain ID, length, checksum and the device-characters)
+	if ((readBytes >= 8) && (readBytes >= ((uint8_t)fpgaRxBufferUart[1] * 4))) {
+		if (AES50CalcChecksum(&fpgaRxBufferUart[0], false)) {
 			// checksum is valid -> process message
 
 			switch (fpgaRxBufferUart[0]) {
@@ -474,7 +477,16 @@ void Fpga::AES50Receive()
 				case 0x05:
 					// device-type and properties-message
 					// Display like this "AES50A: S16 | SD8 | WING | P24"
-					config->Set(AES50A_DEVICE_NAME, GetAES50DeviceName(fpgaRxBufferUart[7]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[6]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[5]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[4]));
+					{
+						String deviceNames = GetAES50DeviceName(fpgaRxBufferUart[7]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[6]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[5]) + " | " + GetAES50DeviceName(fpgaRxBufferUart[4]);
+
+						// this message is received periodically, but a changed Mixerparameter triggers a
+						// sync of the whole system -> only set it if there is something new
+						if (deviceNames != config->GetString(AES50A_DEVICE_NAME))
+						{
+							config->Set(AES50A_DEVICE_NAME, deviceNames);
+						}
+					}
 
 					break;
 				case 0x10:
@@ -495,10 +507,10 @@ void Fpga::AES50Receive()
 					//config->Set(AES50A_DEVICE_NAME, "Unknown Message");
 					break;
 			}
-		//}else{
+		}else{
 			// checksum failed
-		//	config->Set(AES50A_DEVICE_NAME, "Checksum Error");
-		//}
+			//config->Set(AES50A_DEVICE_NAME, "Checksum Error");
+		}
 	}else{
 		// unsufficient data
 		//config->Set(AES50A_DEVICE_NAME, "BufUnderflow");
@@ -689,11 +701,13 @@ bool Fpga::AES50CalcChecksum(char* buf, bool insertChecksum)
 	uint32_t ids4 = (uint32_t)deviceChar << 24;
 	uint16_t cks = (uint16_t)(ids4 >> 16) ^ (uint16_t)(ids4 & 0xFFFF);
 
-	uint32_t* dataWords = (uint32_t*)&buf[8];
 
 	if (len > 2) {
 		for (int i = 0; i <= (len - 3); i++) {
-			uint32_t currentWord = dataWords[i];
+			// buf is not aligned to 4 bytes. The ARM926 does not support unaligned 32-bit access
+			// and returns wrong data in this case -> copy the bytes
+			uint32_t currentWord;
+			memcpy(&currentWord, &buf[8 + (i * 4)], sizeof(currentWord));
 			cks -= (uint16_t)(currentWord >> 16) ^ (uint16_t)(currentWord & 0xFFFF);
 		}
 	}
@@ -838,7 +852,11 @@ uint8_t Fpga::fixOutputRoutingForDifferentProductTypes(uint8_t signalSink)
 String Fpga::GetAES50DeviceName(uint8_t deviceChar)
 {
 	switch (deviceChar) {
-		case 32:
+		case 0:
+			// no device connected
+			return "n/a";
+			break;
+		case 32: // 0x20
 			// no device connected
 			return "n/a";
 			break;
@@ -942,7 +960,7 @@ String Fpga::GetAES50DeviceName(uint8_t deviceChar)
 			return "P24 Hub";
 			break;
 		default:
-			return "???";
+			return "0x" + String(deviceChar, HEX);
 			break;
 	}
 }

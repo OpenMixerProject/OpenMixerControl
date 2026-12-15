@@ -10,7 +10,7 @@
 
 namespace OMC
 {
-    void init10msTimer_NonGUI();
+    void run10msLoop_NonGUI();
 
     void timer50msCallbackLvgl(_lv_timer_t* lv_timer);
     void timer10msCallbackLvgl(_lv_timer_t* lv_timer);

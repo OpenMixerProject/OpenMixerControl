@@ -138,11 +138,14 @@ void FxMath::RecalcFilterCoefficients_PEQ(sPEQ* peq) {
 
 float FxMath::CalcFrequencyResponse_LC(float f, float fc, float fs) {
   float numerator = f / fc;
-  return 10.0f * log10( numerator / sqrt(1 + numerator * numerator) );
+  // amplitude -> 20 * log10(): -3dB at f = fc
+  return 20.0f * log10f( numerator / sqrtf(1.0f + numerator * numerator) );
 }
 
 float FxMath::CalcFrequencyResponse_HC(float f, float fc, float fs) {
-  return 10.0f * log10( 1.0f/sqrt( 1.0f + pow(f/fc, 2.0f) ) );
+  // amplitude -> 20 * log10(): -3dB at f = fc
+  float ratio = f / fc;
+  return 20.0f * log10f( 1.0f / sqrtf(1.0f + ratio * ratio) );
 }
 
 float FxMath::CalcFrequencyResponse_PEQ(float a0, float a1, float a2,  float b1, float b2, float f, float fs) {
@@ -172,6 +175,50 @@ float FxMath::CalcFrequencyResponse_PEQ(float a0, float a1, float a2,  float b1,
 	return ( 10.0f * log10( pow(a0+a1+a2,2.0f) - 4.0f*(a0*a1 + 4.0f*a0*a2 + a1*a2) * phi + 16.0f*a0*a2*pow(phi,2.0f) ) - 10.0f * log10( pow(b0+b1+b2, 2.0f) - 4.0f*(b0*b1 + 4.0f*b0*b2 + b1*b2)*phi + 16.0f*b0*b2*pow(phi, 2.0f) ) );
 	//return 20*Math.log((Math.sqrt(square(a0*square(Math.cos(w))-a0*square(Math.sin(w))+a1*Math.cos(w)+a2)+square(2*a0*Math.cos(w)*Math.sin(w)+a1*(Math.sin(w)))) / Math.sqrt(square(square(Math.cos(w))-   square(Math.sin(w))+b1*Math.cos(w)+b2)+square(2*   Math.cos(w)*Math.sin(w)+b1*(Math.sin(w))))))
 */
+}
+
+// Frequency response for a single frequency, optimized for several filters in series.
+//
+// CalcFrequencyResponse_PEQ() and CalcPhaseResponse_PEQ() need log10(), atan2(), sin() and cos() for each filter.
+// These functions are very slow on a CPU without FPU. But they are necessary only once per frequency:
+//   - sin/cos depend only on the frequency  -> calculated by the caller, identical for all filters
+//   - sum of dB-values = product of magnitudes -> one log10() at the end
+//   - sum of phases    = product of complex numbers -> one atan2() at the end
+//
+// phi = sin^2(omega/2), magnitudeSquared, real and imag will be multiplied with the response of this filter
+void FxMath::CalcResponse_PEQ(const sPEQ* peq, float phi, float cosOmega, float sinOmega, float* magnitudeSquared, float* real, float* imag) {
+  const float a0 = peq->a[0], a1 = peq->a[1], a2 = peq->a[2];
+  const float b1 = peq->b[1], b2 = peq->b[2]; // b0 = 1
+
+  // magnitude: same equation as in CalcFrequencyResponse_PEQ()
+  float numSum = a0 + a1 + a2;
+  float denSum = 1.0f + b1 + b2;
+  float numerator = (numSum * numSum) - 4.0f * phi * ((a0*a1 + 4.0f*a0*a2 + a1*a2) - 4.0f * a0*a2 * phi);
+  float denominator = (denSum * denSum) - 4.0f * phi * ((b1 + 4.0f*b2 + b1*b2) - 4.0f * b2 * phi);
+  *magnitudeSquared *= numerator / denominator;
+
+  // phase: same equation as in CalcPhaseResponse_PEQ()
+  float cos2 = cosOmega * cosOmega - sinOmega * sinOmega;
+  float sin2 = 2.0f * cosOmega * sinOmega;
+  float numReal = a0 + a1 * cosOmega + a2 * cos2;
+  float numImag = a1 * sinOmega + a2 * sin2;
+  float denReal = 1.0f + b1 * cosOmega + b2 * cos2;
+  float denImag = b1 * sinOmega + b2 * sin2;
+
+  // num / den has the same phase as num * conj(den)
+  float hReal = numReal * denReal + numImag * denImag;
+  float hImag = numImag * denReal - numReal * denImag;
+
+  // we need only the phase, so normalize the value roughly to prevent an underflow of the product
+  float scale = fabsf(hReal) + fabsf(hImag);
+  if (scale > 0.0f) {
+    hReal /= scale;
+    hImag /= scale;
+  }
+
+  float r = *real;
+  *real = r * hReal - *imag * hImag;
+  *imag = r * hImag + *imag * hReal;
 }
 
 float FxMath::CalcPhaseResponse_LC(float f, float fc) {
@@ -280,7 +327,7 @@ void FxMath::fxCalcParameters_Chorus(float data[], float depth[2], float delayMs
   data[4] = phase[0];
   data[5] = phase[1];
   data[6] = (2.0f * PI * freq[0]) / samplerate;
-  data[7] = (2.0f * PI * freq[0]) / samplerate;
+  data[7] = (2.0f * PI * freq[1]) / samplerate;
   data[8] = mix;
 }
 
@@ -316,7 +363,7 @@ void FxMath::fxCalcParameters_Delay(float data[], float delayMs[2]) {
 }
 
 void FxMath::fxCalcParameters_MultibandCompressor(float data[], int channel, int band, float threshold, float ratio, float attack, float hold, float release, float makeup) {
-  float samplerate = (float)config->GetUint(MP_ID::SAMPLERATE) / 16.0f;
+  float samplerate = (float)config->GetUint(MP_ID::SAMPLERATE) / (float)DSP_SAMPLES_IN_BUFFER; // DSP calculates once per buffer
 
   data[0] = channel;
   data[1] = band;
@@ -382,7 +429,7 @@ void FxMath::fxCalcParameters_MultibandCompressorFreq(float data[], int channel,
   }
 
   // Band 5: calculate coeffs for low-cut (high-pass)
-  peq.type = 6;
+  peq.type = 7;
   peq.fc = freq[3];
   RecalcFilterCoefficients_PEQ(&peq);
   data[36] = peq.a[0];
@@ -410,6 +457,9 @@ void FxMath::fxCalcParameters_DynamicEQ(float data[], int band, int type, float 
 			// here the control-filter has to be a high-pass
 			data[2] = 7;
 			break;
+		default:
+			data[2] = 4; // dont send an uninitialized value for all other types
+			break;
 	}
 
 	data[3] = frequency;
@@ -419,7 +469,7 @@ void FxMath::fxCalcParameters_DynamicEQ(float data[], int band, int type, float 
   data[7] = threshold;
   data[8] = ratio;
 
-  float fs = (float)config->GetUint(MP_ID::SAMPLERATE)/(16.0f); // 16 samples per buffer
+  float fs = (float)config->GetUint(MP_ID::SAMPLERATE) / (float)DSP_SAMPLES_IN_BUFFER; // DSP calculates once per buffer
   data[9] = 1.0f - exp(-1000.0f / (fs * attack)); // convert ms to coeff
   data[10] = 1.0f - exp(-1000.0f / (fs * release)); // convert ms to coeff
 }
