@@ -212,8 +212,8 @@ class PageRoutingChannels: public Page
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_UP) + String("\nSelect\n") + LV_SYMBOL_DOWN);
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, String(LV_SYMBOL_UP) + String("\nSelect (8)\n") + LV_SYMBOL_DOWN);
 
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, String(LV_SYMBOL_REFRESH) + String("\nSource"));
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource (8)"));
+            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource"));
+            //config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource (8)"));
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, String(LV_SYMBOL_REFRESH) + String("\nTAP"));
 	 	}
 
@@ -264,9 +264,10 @@ class PageRoutingChannels: public Page
 					}
                     UpdateRowSelection();
                     break;
-                case SurfaceElementId::DISPLAY_ENCODER_3:
+                case SurfaceElementId::DISPLAY_ENCODER_4:
 					config->Change(ROUTING_DSP_INPUT, amount, gui_selected_item);
                     break;
+                /*
                 case SurfaceElementId::DISPLAY_ENCODER_4:
 					int8_t absoluteChange;
 					if (amount < 0) {
@@ -278,6 +279,7 @@ class PageRoutingChannels: public Page
 						config->Change(ROUTING_DSP_INPUT, absoluteChange, i);
 					}
                     break;
+                */
                 case SurfaceElementId::DISPLAY_ENCODER_5:
 					config->Change(ROUTING_DSP_INPUT_TAPPOINT, amount, gui_selected_item);
                     break;

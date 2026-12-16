@@ -232,13 +232,13 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                             result += String("DSP Out ") + (chan - FPGA_INPUT_IDX_DSP_RETURN + 1);
                             break;
                         case FPGA_INPUT_IDX_DSP_RETURN + 32 ... (FPGA_INPUT_IDX_AES50A - 1):
-                            result += String("DSP AuxOut ") + (chan - (FPGA_INPUT_IDX_DSP_RETURN + 32) + 1);
+                            result += String("DSP Aux ") + (chan - (FPGA_INPUT_IDX_DSP_RETURN + 32) + 1);
                             break;
                         case FPGA_INPUT_IDX_AES50A ... (FPGA_INPUT_IDX_AES50B - 1):
-                            result += String("AES50A In ") + (chan - FPGA_INPUT_IDX_AES50A + 1);
+                            result += String("A In ") + (chan - FPGA_INPUT_IDX_AES50A + 1);
                             break;
                         case FPGA_INPUT_IDX_AES50B ... (FPGA_INPUT_IDX_AES50B + 48 - 1):
-                            result += String("AES50B In ") + (chan - FPGA_INPUT_IDX_AES50B + 1);
+                            result += String("B In ") + (chan - FPGA_INPUT_IDX_AES50B + 1);
                             break;
                         default:
                             result += "???";

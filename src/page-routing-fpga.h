@@ -38,7 +38,8 @@ class PageRoutingFpga: public Page
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_SHUFFLE) + String("\nSection"));
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, String(LV_SYMBOL_REFRESH) + String("\nSelect"));
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, String(LV_SYMBOL_UP) + String("\nSelect\n") + LV_SYMBOL_DOWN);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, String(LV_SYMBOL_REFRESH) + String("\nSource"));
+            // Encoder 5 will be set below
+            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, String(LV_SYMBOL_REFRESH) + String("\nSource"));
 
             LoadMatrix();
         }
@@ -75,7 +76,7 @@ class PageRoutingFpga: public Page
                     }
                     LoadMatrix();
                     break;
-                case SurfaceElementId::DISPLAY_ENCODER_5:
+                case SurfaceElementId::DISPLAY_ENCODER_6:
                     {
                         selection_source = helper->CheckBoundaries(selection_source, amount, 0, 5);
                         lv_roller_set_selected(objects.routing_fpga_source, selection_source, LV_ANIM_OFF);
@@ -200,7 +201,7 @@ class PageRoutingFpga: public Page
                 if (i == selection_index)
                 {
                     lv_obj_set_state(routing_tile_lbl_header, LV_STATE_FOCUSED, true);
-                    config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, ROUTING_FPGA, i + targetblockoffset);
+                    config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE, ROUTING_FPGA, i + targetblockoffset);
 
                     // Update source block
                     switch (config->GetUint(ROUTING_FPGA, i + targetblockoffset))
