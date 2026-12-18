@@ -44,6 +44,7 @@ namespace OMC
             case FPGA_ROUTING:
             case DSP_ROUTING:
             case CHANNEL_LCD_MODE:
+            case DSP2_PROGRAM:
             case CARD_NUMBER_OF_CHANNELS:
             case CARD_SDCARD_STATE:
             case CARD_AUDIO_SOURCE:
@@ -192,8 +193,11 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                         case (uint)FX_TYPE::DEFEEDBACK:
                             result += "DeFeedBack";
                             break;
-                        case (uint)FX_TYPE::MATRIXUPMIXER:
-                            result += "Matrix Upmixer";
+                        case (uint)FX_TYPE::SURROUNDUPMIXER:
+                            result += "Surround-Upmixer";
+                            break;
+                        case (uint)FX_TYPE::GUITARAMP:
+                            result += "Guitar Amp";
                             break;
                         default:
                             result += String("Unknown FX: ") + String(value[index]);
@@ -228,13 +232,13 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                             result += String("DSP Out ") + (chan - FPGA_INPUT_IDX_DSP_RETURN + 1);
                             break;
                         case FPGA_INPUT_IDX_DSP_RETURN + 32 ... (FPGA_INPUT_IDX_AES50A - 1):
-                            result += String("DSP AuxOut ") + (chan - (FPGA_INPUT_IDX_DSP_RETURN + 32) + 1);
+                            result += String("DSP Aux ") + (chan - (FPGA_INPUT_IDX_DSP_RETURN + 32) + 1);
                             break;
                         case FPGA_INPUT_IDX_AES50A ... (FPGA_INPUT_IDX_AES50B - 1):
-                            result += String("AES50A In ") + (chan - FPGA_INPUT_IDX_AES50A + 1);
+                            result += String("A In ") + (chan - FPGA_INPUT_IDX_AES50A + 1);
                             break;
                         case FPGA_INPUT_IDX_AES50B ... (FPGA_INPUT_IDX_AES50B + 48 - 1):
-                            result += String("AES50B In ") + (chan - FPGA_INPUT_IDX_AES50B + 1);
+                            result += String("B In ") + (chan - FPGA_INPUT_IDX_AES50B + 1);
                             break;
                         default:
                             result += "???";
@@ -342,6 +346,17 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                         break;
                     case 1:
                         result += "Detail";
+                        break;
+                }
+                break;
+            case DSP2_PROGRAM:
+                switch((uint) (isResetLabel ? value_standard : value[index]))
+                {
+                    case 0:
+                        result += "Standard";
+                        break;
+                    case 1:
+                        result += "DeFeedback\nUpmixer";
                         break;
                 }
                 break;
@@ -546,6 +561,37 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
         }
     }
 
+
+    TEST_CASE("Mixerparameter - strings and numeric values must not be mixed up")
+    {
+        Mixerparameter text(MP_ID::CHANNEL_NAME, MP_CAT::CHANNEL, "Name", 2);
+        text.DefStandard_String("Kanal");
+
+        // const char* must be stored as String and not be converted to bool
+        const char* newName = "Kick";
+        text.Set(newName, 1);
+        CHECK(text.GetString(1) == "Kick");
+        CHECK_THROWS(text.Set(1.0f, 0));
+
+        // Reset() has to use the same numbering as the initialization
+        text.Reset(1);
+        CHECK(text.GetString(1) == "Kanal2");
+
+        Mixerparameter number(MP_ID::CHANNEL_VOLUME, MP_CAT::CHANNEL, "Vol", 2);
+        number.DefMinMaxStandard_Float(0, 100, 60);
+        CHECK_THROWS(number.Set("abc", 0));
+        CHECK(number.IsChangeable(1));
+        CHECK_FALSE(number.IsChangeable(2));
+    }
+
+    TEST_CASE("Mixerparameter - MP_ID::NONE has no value")
+    {
+        Mixerparameter none(MP_ID::NONE, MP_CAT::NONE, "None", 1);
+        CHECK(none.GetFloat(0) == 0.0f);
+        CHECK_FALSE(none.GetBool(0));
+        CHECK_FALSE(none.IsChangeable(0));
+        CHECK(none.GetFormatedValue(0) == "");
+    }
 
     TEST_CASE("Mixerparameter - Set and Get uint8_t (like Meterdata)")
     {

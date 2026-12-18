@@ -24,11 +24,37 @@
 */
 
 #include "osc-client.h"
+#include <cmath>
+#include <poll.h>
 #include "../lib_ext/small-osc/small-osc.h"
 #include "mixerparameter.h"
 
 namespace OMC
 {
+
+// checks if the packet contains a 0-terminated address followed by a 0-terminated format-string and all
+// announced numeric values. SmallOSC relies on this and would read behind the end of the buffer otherwise
+static bool IsValidOscMessage(const char* data, size_t len)
+{
+    if (len < 8 || data[0] != '/') { return false; }
+
+    const char* end = data + len;
+    const char* addressEnd = (const char*)memchr(data, '\0', len);
+    if (!addressEnd) { return false; }
+
+    const char* format = (const char*)memchr(addressEnd, ',', end - addressEnd);
+    if (!format) { return false; }
+
+    const char* formatEnd = (const char*)memchr(format, '\0', end - format);
+    if (!formatEnd) { return false; }
+
+    size_t values = ((formatEnd - data) + 4) & ~0x3;
+    for (const char* f = format + 1; f < formatEnd; f++)
+    {
+        if (*f == 'f' || *f == 'i') { values += 4; }
+    }
+    return values <= len;
+}
 
     OscClient::OscClient(X32BaseParameter* basepar) : X32Base(basepar) 
     {
@@ -58,6 +84,7 @@ namespace OMC
         {
             helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on binding UDP-socket!");
             close(UdpHandle);
+            UdpHandle = -1;
             return -1;
         }
 
@@ -71,31 +98,57 @@ namespace OMC
 
     void OscClient::UdpHandleCommunication() 
     {
-        char rxData[500];
-        int bytes_available = 0;
-        
-        // check for bytes in UDP-buffer
-        ioctl(UdpHandle, FIONREAD, &bytes_available);
-        
-        if (bytes_available > 0)
+        // the socket is only opened in client-mode
+        if (UdpHandle < 0)
         {
-            socklen_t serverAddrLen = sizeof(ServerAddr);
+            return;
+        }
+
+        // process all waiting packets: the server sends one packet for every changed Mixerparameter, which
+        // are several thousands after loading a scene. The limit keeps the GUI responsive
+        for (uint i = 0; i < OSC_MAX_PACKETS_PER_TICK && UdpHandlePacket(); i++);
+    }
+
+    // returns false if there was nothing to read
+    bool OscClient::UdpHandlePacket()
+    {
+        char rxData[500];
         
-            size_t len = recvfrom(UdpHandle, rxData, bytes_available, MSG_WAITALL, (struct sockaddr *) &ServerAddr, &serverAddrLen);
+        // check for packets in UDP-buffer
+        struct pollfd pfd = { UdpHandle, POLLIN, 0 };
+        if (poll(&pfd, 1, 0) <= 0)
+        {
+            return false;
+        }
+
+        {
+            // never read more than the size of our buffer, longer packets will be truncated by the kernel.
+            // Dont overwrite ServerAddr with the sender, as any other device could redirect our commands
+            struct sockaddr_in senderAddr;
+            socklen_t senderAddrLen = sizeof(senderAddr);
+
+            ssize_t len = recvfrom(UdpHandle, rxData, sizeof(rxData) - 1, 0, (struct sockaddr *) &senderAddr, &senderAddrLen);
+            if (len < 0)
+            {
+                return false;
+            }
+            rxData[len] = '\0';
 
             tosc_message osc;
-            if (!tosc_parseMessage(&osc, rxData, len))
+            if (IsValidOscMessage(rxData, len) && !tosc_parseMessage(&osc, rxData, len))
             {
                 // Server has send data
 
                 char str[INET_ADDRSTRLEN];
-                inet_ntop(AF_INET, &(ServerAddr.sin_addr), str, INET_ADDRSTRLEN);
+                inet_ntop(AF_INET, &(senderAddr.sin_addr), str, INET_ADDRSTRLEN);
 
-                helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Received OSC-Message from Server: %s Port: %d", str, ntohs(ServerAddr.sin_port));
+                helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Received OSC-Message from Server: %s Port: %d", str, ntohs(senderAddr.sin_port));
 
                 string adrPath = string(tosc_getAddress(&osc));
                 vector<string> address = helper->split(adrPath, "/");
                 address.erase(address.begin()); // delete empty element
+
+                if (address.size() != 3) { return true; }
 
                 String osc_format = String(tosc_getFormat(&osc));
 
@@ -107,13 +160,22 @@ namespace OMC
                 {
                     Mixerparameter* parameter = config->GetParameter(oscPaths->at(String(address[1].c_str())));
 
+                    // the index starts with 1. Set(), Change(), ... are throwing exceptions on a wrong index or
+                    // data type. This must not happen here, as any UDP-packet could terminate the whole mixer
+                    int index = atoi(address[2].c_str()) - 1;
+                    if (index < 0 || !parameter->IsChangeable(index))
+                    {
+                        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: invalid index or Mixerparameter: >>%s<<", adrPath.c_str());
+                        return true;
+                    }
+
                     if (address[0] == "set")
                     {
                         // Set
                         if (osc_format == "s")
                         {
-                            int index = stoi(address[2].c_str()) - 1;
                             const char* str = tosc_getNextString(&osc);
+                            if (str == nullptr || parameter->GetType() != MP_VALUE_TYPE::STRING) { return true; }
 
                             helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Value: %s", index, str);
 
@@ -122,8 +184,8 @@ namespace OMC
                         }
                         else if (osc_format == "f")
                         {
-                            int index = stoi(address[2].c_str()) - 1;
                             float value = tosc_getNextFloat(&osc);
+                            if (!std::isfinite(value) || parameter->GetType() == MP_VALUE_TYPE::STRING) { return true; }
 
                             helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Value: %f", index, value);
 
@@ -140,8 +202,9 @@ namespace OMC
                         // Change
                         if (osc_format == "f")
                         {
-                            int index = stoi(address[2].c_str()) - 1;
-                            int amount = tosc_getNextFloat(&osc);
+                            float amountFloat = tosc_getNextFloat(&osc);
+                            if (!std::isfinite(amountFloat)) { return true; }
+                            int amount = helper->Saturate(amountFloat, -10000.0f, 10000.0f);
 
                             helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Amount: %d", index, amount);
 
@@ -156,8 +219,6 @@ namespace OMC
                     else if (address[0] == "toggle")
                     {
                         // Toggle (format is ignored)
-                        int index = stoi(address[2].c_str()) - 1;
-
                         helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d", index);
 
                         parameter->Toggle(index);
@@ -166,8 +227,6 @@ namespace OMC
                     else if (address[0] == "reset")
                     {
                         // Change (format is ignored)
-                        int index = stoi(address[2].c_str()) - 1;
-
                         helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d", index);
 
                         parameter->Reset(index);
@@ -188,6 +247,8 @@ namespace OMC
                 helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Could not parse OSC-Message");
             }
         }
+
+        return true;
     }
 
     void OscClient::UdpSendToServerSet(MP_ID parameterId, WString::String strValue, float floatValue, uint index)
@@ -218,7 +279,7 @@ namespace OMC
         Mixerparameter* parameter = config->GetParameter(parameterId);
         
         int len = tosc_writeMessage(TxMessage, 450, (String("/change/") + parameter->GetOSC() + "/" + String(index + 1)).c_str(), "f", (float)amount);
-        SendUdpPacket(TxMessage, len);
+        if (len > 0) { SendUdpPacket(TxMessage, len); }
     }
 
     void OscClient::UdpSendToServerToogle(MP_ID parameterId, uint index)
@@ -244,6 +305,11 @@ namespace OMC
 
     void OscClient::SendUdpPacket(char* buffer, uint16_t size)
     {
+        if (UdpHandle < 0)
+        {
+            return;
+        }
+
         helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "OSC-Message (raw): %s", buffer);
 
         sendto(

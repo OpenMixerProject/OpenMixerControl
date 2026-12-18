@@ -95,14 +95,14 @@ class PageRoutingDsp: public Page
                     // draw all cells center-aligned
                     lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
                     if(label_draw_dsc) {
-	 				label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
+	 				    label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
                 }else{
                     // draw all cells center-aligned
                     lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
                     if(label_draw_dsc) {
-	 				label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
+	 				    label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
                 }
@@ -203,8 +203,8 @@ class PageRoutingDsp: public Page
 	 	{
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_UP) + String("\nSelect\n") + LV_SYMBOL_DOWN);
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, String(LV_SYMBOL_UP) + String("\nSelect (8)\n") + LV_SYMBOL_DOWN);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, String(LV_SYMBOL_REFRESH) + String("\nSource"));
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource (8)"));
+            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource"));
+            //config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource (8)"));
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, String(LV_SYMBOL_REFRESH) + String("\nTAP"));
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, String(LV_SYMBOL_REFRESH) + String("\nDelay"));
 	 	}
@@ -215,21 +215,32 @@ class PageRoutingDsp: public Page
             
 	 		if(config->HasParametersChanged({ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT, DELAY_DSP_OUTPUT}) || force)
 	 		{
-	 			for(auto const& index : config->GetChangedParameterIndexes({ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT, DELAY_DSP_OUTPUT}))
+	 			// changes are not displayed while another page is active -> update all rows on force
+	 			vector<uint> rows;
+	 			if (force)
+	 			{
+	 				for (uint i = 0; i < (MAX_DSP1_TO_FPGA_CHANNELS + MAX_DSP1_TO_DSP2_CHANNELS); i++) { rows.push_back(i); }
+	 			}
+	 			else
+	 			{
+	 				rows = config->GetChangedParameterIndexes({ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT, DELAY_DSP_OUTPUT});
+	 			}
+
+	 			for(auto const& index : rows)
                 {
 	 				if ((config->GetUint(ROUTING_DSP_OUTPUT, index) >= 1) && (config->GetUint(ROUTING_DSP_OUTPUT, index) <= 40)) {
 	 					// external signal from FPGA
-	 					lv_table_set_cell_value(objects.table_routing_dsp_output, index, 0, (config->GetParameter(ROUTING_FPGA)->GetFormatedValue(FPGA_OUTPUT_IDX_DSP - 1 + config->GetUint(ROUTING_DSP_OUTPUT, index) - 1) + " -> " + config->GetParameter(ROUTING_DSP_OUTPUT)->GetFormatedValue(index)).c_str());
+	 					SetTableCellIfChanged(objects.table_routing_dsp_output, index, 0, (config->GetParameter(ROUTING_FPGA)->GetFormatedValue(FPGA_OUTPUT_IDX_DSP - 1 + config->GetUint(ROUTING_DSP_OUTPUT, index) - 1) + " -> " + config->GetParameter(ROUTING_DSP_OUTPUT)->GetFormatedValue(index)).c_str());
 	 				}else{
 	 					// internal signal within DSP
-	 					lv_table_set_cell_value(objects.table_routing_dsp_output, index, 0, config->GetParameter(ROUTING_DSP_OUTPUT)->GetFormatedValue(index).c_str());
+	 					SetTableCellIfChanged(objects.table_routing_dsp_output, index, 0, config->GetParameter(ROUTING_DSP_OUTPUT)->GetFormatedValue(index).c_str());
 	 				}
-	 				lv_table_set_cell_value(objects.table_routing_dsp_output, index, 2, config->GetParameter(ROUTING_DSP_OUTPUT_TAPPOINT)->GetFormatedValue(index).c_str());
+	 				SetTableCellIfChanged(objects.table_routing_dsp_output, index, 2, config->GetParameter(ROUTING_DSP_OUTPUT_TAPPOINT)->GetFormatedValue(index).c_str());
 
                     if (index < MAX_DSP1_TO_FPGA_CHANNELS) {
-                        lv_table_set_cell_value(objects.table_routing_dsp_output, index, 5, config->GetParameter(DELAY_DSP_OUTPUT)->GetFormatedValue(index).c_str());
+                        SetTableCellIfChanged(objects.table_routing_dsp_output, index, 5, config->GetParameter(DELAY_DSP_OUTPUT)->GetFormatedValue(index).c_str());
                     }else{
-                        lv_table_set_cell_value(objects.table_routing_dsp_output, index, 5, "-");
+                        SetTableCellIfChanged(objects.table_routing_dsp_output, index, 5, "-");
                     }
                 }
 	 		}
@@ -251,9 +262,10 @@ class PageRoutingDsp: public Page
 					}
                     UpdateRowSelection();
                     break;
-                case SurfaceElementId::DISPLAY_ENCODER_3:
+                case SurfaceElementId::DISPLAY_ENCODER_4:
 					config->Change(ROUTING_DSP_OUTPUT, amount, gui_selected_item);
                     break;
+                /*
                 case SurfaceElementId::DISPLAY_ENCODER_4:
 					int8_t absoluteChange;
 					if (amount < 0) {
@@ -261,10 +273,11 @@ class PageRoutingDsp: public Page
 					}else{
 						absoluteChange = 8;
 					}
-					for (uint8_t i = (gui_selected_item); i < (gui_selected_item + 8); i++) {
+					for (int i = gui_selected_item; (i < (gui_selected_item + 8)) && (i < (MAX_DSP1_TO_FPGA_CHANNELS + MAX_DSP1_TO_DSP2_CHANNELS)); i++) {
 						config->Change(ROUTING_DSP_OUTPUT, absoluteChange, i);
 					}
                     break;
+                */
                 case SurfaceElementId::DISPLAY_ENCODER_5:
 					config->Change(ROUTING_DSP_OUTPUT_TAPPOINT, amount, gui_selected_item);
                     break;

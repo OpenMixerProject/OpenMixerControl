@@ -23,6 +23,7 @@
 */
 
 #include "../lib_ext/doctest/doctest/doctest.h"
+#include <errno.h>
 #include "uart.h"
 #include "base-parameter.h"
 
@@ -50,7 +51,7 @@ int Uart::Open(const char* ttydev, uint32_t baudrate, bool raw) {
 
     if (tcgetattr(fd, &tty) != 0) {
         helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "Error reading serial-port-attributes!");
-        close(fd);
+        Close();
         return 1;
     }
 
@@ -121,21 +122,33 @@ int Uart::Open(const char* ttydev, uint32_t baudrate, bool raw) {
         cfsetospeed(&tty, B4000000);
     } else {
         helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "Error: unsupported baudrate!");
+        Close();
         return 1;
     }
 
     if (tcsetattr(fd, TCSANOW, &tty) != 0) {
         helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "Error setting serial-port-attributes!");
-        close(fd);
+        Close();
         return 1;
     }
 
     return 0;
 }
 
+// close the serial port and mark it as "not connected". Without resetting fd we would
+// continue to read/write on a file-descriptor that may already belong to another device
+void Uart::Close()
+{
+    if (fd >= 0) {
+        close(fd);
+    }
+    fd = -1;
+    txPending.clear();
+}
+
 int Uart::Tx(MessageBase* message)
 {
-    if (fd < 1) {
+    if (fd < 0) {
         helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "serial port not opened");
         return -1;
     }
@@ -143,11 +156,11 @@ int Uart::Tx(MessageBase* message)
 	if (helper->DEBUG_UART(DEBUGLEVEL_TRACE)) {
 		printf("DEBUG_UART: fd=%d TransmitRaw: ", fd);
     	printf("hex: ");
-        for (uint8_t i=0; i < message->current_length; i++){
+        for (size_t i=0; i < message->current_length; i++){
         	printf("%.2X ", message->buffer[i]);
     	}
         printf("| char: ");
-        for (uint8_t i=0; i < message->current_length; i++){
+        for (size_t i=0; i < message->current_length; i++){
         	printf("%c", message->buffer[i]);
     	}
     	
@@ -160,13 +173,54 @@ int Uart::Tx(MessageBase* message)
         return 0;
     }
 
-    if (fd != 0)
+    if (txPending.size() + message->current_length > UART_MAX_TX_PENDING)
     {
-        int bytes_written = write(fd, message->buffer, message->current_length);
-        return bytes_written;
+        // nobody takes our data -> reject complete message instead of sending fragments
+        helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "TX-buffer is full -> message rejected");
+        return -1;
     }
 
-    return 0;
+    // keep the order: first the bytes that are already waiting, then the new message
+    FlushTxBuffer();
+
+    size_t bytes_written = 0;
+    if (txPending.empty())
+    {
+        ssize_t result = write(fd, message->buffer, message->current_length);
+        if (result > 0)
+        {
+            bytes_written = result;
+        }
+        else if (result < 0 && errno != EAGAIN && errno != EINTR)
+        {
+            helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "Error writing to serial-port");
+            return -1;
+        }
+    }
+
+    // the port is opened in non-blocking mode, so write() is allowed to take only a part
+    // of the message -> keep the rest for later, otherwise the receiver gets broken messages
+    if (bytes_written < message->current_length)
+    {
+        txPending.append(&message->buffer[bytes_written], message->current_length - bytes_written);
+    }
+
+    return message->current_length;
+}
+
+// try to send the bytes that did not fit into the TX-buffer of the kernel
+void Uart::FlushTxBuffer()
+{
+    if (fd < 0 || txPending.empty())
+    {
+        return;
+    }
+
+    ssize_t result = write(fd, txPending.data(), txPending.size());
+    if (result > 0)
+    {
+        txPending.erase(0, result);
+    }
 }
 
 int Uart::Rx(char* buf, uint16_t bufLen) {
@@ -174,15 +228,18 @@ int Uart::Rx(char* buf, uint16_t bufLen) {
     int bytesAvailable;
     int bytesToRead;
 
-    if (fd < 1) {
+    if (fd < 0) {
         helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "serial port not opened");
         return -1;
     }
 
+    // Rx() is called periodically, so use it to send pending bytes as well
+    FlushTxBuffer();
+
 	if (ioctl(fd, FIONREAD, &bytesAvailable) == -1) {
 		helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "Error on ioctl FIONREAD");
-		close(fd);
-		return 1;
+		Close();
+		return -1;
 	}
 
 	if (bytesAvailable > 0) {
@@ -197,8 +254,11 @@ int Uart::Rx(char* buf, uint16_t bufLen) {
         bytesRead = read(fd, buf, bytesToRead);
 
 		if (bytesRead < 0) {
+			if (errno == EAGAIN || errno == EINTR) {
+				return 0; // nothing to read at the moment, but port is still fine
+			}
 			helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "Error reading from serial-port");
-			close(fd);
+			Close();
 			return -1;
 		}
 
@@ -206,11 +266,11 @@ int Uart::Rx(char* buf, uint16_t bufLen) {
         if (helper->DEBUG_UART(DEBUGLEVEL_TRACE)){
             printf("DEBUG_UART: fd=%d Receive: ", fd);
             printf("hex: ");
-            for (uint8_t i=0; i < bytesRead; i++){
+            for (int i=0; i < bytesRead; i++){
                 printf("%.2X ", buf[i]);
             }
             printf("| char: ");
-            for (uint8_t i=0; i < bytesRead; i++){
+            for (int i=0; i < bytesRead; i++){
                 printf("%c", buf[i]);
             }
             
@@ -223,8 +283,8 @@ int Uart::Rx(char* buf, uint16_t bufLen) {
 }
 
 void Uart::FlushRxBuffer() {
-    char buf;
-	while (Rx(&buf, 1) > 0);
+    char buf[64];
+	while (Rx(&buf[0], sizeof(buf)) > 0);
 }
 
 // ######## ########  ######  ########  ######  

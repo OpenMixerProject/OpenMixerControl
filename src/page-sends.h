@@ -47,6 +47,21 @@ class PageSends : public Page
             }
         }
 
+        void OnChange(bool force_update) override
+        {
+            if (config->HasParameterChanged(DISPLAY_UP))
+            {
+                bankingSends = helper->CheckBoundaries(bankingSends, -1, 0, 7);
+                UpdateBinding();
+            }
+
+            if (config->HasParameterChanged(DISPLAY_DOWN))
+            {
+                bankingSends = helper->CheckBoundaries(bankingSends, 1, 0, 7);
+                UpdateBinding();
+            }
+        }
+
         void UpdateBinding()
         {
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2));

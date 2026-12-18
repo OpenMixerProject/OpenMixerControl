@@ -43,13 +43,13 @@ typedef enum {
 
 typedef struct {
 	uint32_t buffer[SPI_RX_BUFFER_SIZE];
-  int head;
-  int tail;
+  int head = 0;
+  int tail = 0;
 
   spiParserState state = LOOKING_FOR_START_MARKER;
   uint32_t payload[SPI_MAX_RX_PAYLOAD_SIZE];
-  int payloadIdx;
-  int payloadLength;
+  int payloadIdx = 0;
+  int payloadLength = 0;
 } sSpiRxRingBuffer;
 
 typedef struct {
@@ -81,15 +81,16 @@ class SPI : public X32Base {
   */
 
   private:
-    bool connected; // SPI ist ready to use
+    bool connected = false; // SPI ist ready to use
 
-    uint32_t dataToRead[2];
+    uint32_t dataToRead[2] = {0, 0};
     const unsigned int SPI_START_MARKER = 0x0000002A; // '*'
     const unsigned int SPI_END_MARKER = 0x00000023; // '#'
     sSpiRxRingBuffer spiRxRingBuffer[2]; // for both DSPs
     sSpiTxRingBuffer spiTxRingBuffer[2]; // for both DSPs
-    int spiDspHandle[2];
-    int spiFpgaHandle;
+    int spiDspHandle[2] = {-1, -1};
+    int spiFpgaHandle = -1;
+    int fpgaChipSelectHandle = -1; // stays open, as we need the ChipSelect for every single FPGA-message
     std::deque<SpiEvent> eventBuffer;
 
     void toggleFpgaProgramnPin(uint32_t assertTime, uint32_t waitTime);
@@ -109,8 +110,8 @@ class SPI : public X32Base {
     // functions for configuring FPGA and DSPs
     int UploadBitstreamFpgaXilinx();
     int UploadBitstreamFpgaLattice();
-    int UploadBitstreamDsps(bool useCli);
-
+    int UploadBitstreamDsps(bool useCli, uint dsp1 = 0, uint dsp2 = 0);
+    
     // functions for general communication
     bool OpenConnectionFpga();
     bool CloseConnectionFpga();

@@ -156,84 +156,6 @@ void CtrlServer::Tick100ms()
 	// send AES50-data to FPGA
 	// DeviceTypeAndProperty every 2 seconds, Headamp-Message every 2 seconds (Names every 10 seconds)
 	mixer->fpga->AES50Tick();
-
-	// if (startupCounter < 100)
-	// {
-	// 	startupCounter++;
-
-	// 	// 	// if (startupCounter == 10)
-	// 	// 	// {
-	// 	// 	// 	// the gate, the dynamics and the EQ-settings are not loaded correctly on first load, so load it again after a short time
-	// 	// 	// 	config->Load(0);
-
-	// 	// 	// 	// in the following lines the default configuration is set so that the users of the beta-version
-	// 	// 	// 	// can start with a working system
-
-	// 	// 	// 	// route channel 1-4 to effects using post-fader tapping
-	// 	// 	// 	for (uint8_t i = 0; i < 8; i++)
-	// 	// 	// 	{
-	// 	// 	// 		config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_DSPCHANNEL + (i / 2), 40 + i);
-	// 	// 	// 		config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 40 + i);
-	// 	// 	// 	}
-
-	// 	// 	// 	// set AUX7/8 to MONITOR L/R
-	// 	// 	// 	config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MONLEFT, 38);
-	// 	// 	// 	config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MONRIGHT, 39);
-	// 	// 	// 	config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 38);
-	// 	// 	// 	config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 39);
-
-	// 	// 	// 	// set volume of FX-return to 0dBfs
-	// 	// 	// 	// set volume of FX-return to -120dBfs
-	// 	// 	// 	for (int i = 0; i < 8; i++)
-	// 	// 	// 	{
-	// 	// 	// 		config->Set(CHANNEL_VOLUME, VOLUME_MIN, 40 + i);
-	// 	// 	// 	}
-
-	// 	// 	// 	// set default FXes in FX slots
-	// 	// 	// 	// mixer->dsp->DSP2_SetFx(0, FX_TYPE::REVERB, 2); // on first load this effect has a bug, so we have to disable it a bit later
-	// 	//     //     // mixer->dsp->DSP2_SetFx(1, FX_TYPE::CHORUS, 2);
-	// 	//     //     // mixer->dsp->DSP2_SetFx(2, FX_TYPE::DELAY, 2);
-	// 	// 	// 	mixer->dsp->DSP2_SetFx(0, FX_TYPE::NONE, 2);
-	// 	// 	// 	mixer->dsp->DSP2_SetFx(1, FX_TYPE::NONE, 2);
-	// 	// 	// 	mixer->dsp->DSP2_SetFx(2, FX_TYPE::NONE, 2);
-	// 	//     //     mixer->dsp->DSP2_SetFx(3, FX_TYPE::NONE, 2);
-	// 	//     //     mixer->dsp->DSP2_SetFx(4, FX_TYPE::NONE, 2);
-	// 	//     //     mixer->dsp->DSP2_SetFx(5, FX_TYPE::NONE, 2);
-	// 	//     //     mixer->dsp->DSP2_SetFx(6, FX_TYPE::NONE, 2);
-	// 	//     //     mixer->dsp->DSP2_SetFx(7, FX_TYPE::NONE, 2);
-
-	// 	// 	// 	// set FX-settings to wet on slot 1-4
-	// 	// 	// 	config->Set(FX_REVERB_DRY, 0, 0); // fx-slot 1
-	// 	// 	// 	config->Set(FX_REVERB_WET, 1, 0); // fx-slot 1
-	// 	// 	// 	config->Set(FX_CHORUS_MIX, 1, 1); // fx-slot 2		
-	// 	// 	// }
-
-	// 	// 	// if (startupCounter == 40) {
-	// 	// 	// 	// disable effect as on first start of the effect some parts in
-	// 	// 	// 	// the external memory gets corrupted. This needs more debugging
-	// 	// 	// 	// for now stop-restart is fine
-	// 	// 	// 	mixer->dsp->DSP2_SetFx(0, FX_TYPE::NONE, 2);
-	// 	// 	// 	mixer->dsp->DSP2_SetFx(2, FX_TYPE::NONE, 2);
-	// 	// 	// }
-
-	// 	// 	// if (startupCounter == 50) {
-	// 	// 	// 	// renable effect
-	// 	// 	// 	// mixer->dsp->DSP2_SetFx(0, FX_TYPE::REVERB, 2);
-	// 	// 	// 	// mixer->dsp->DSP2_SetFx(2, FX_TYPE::DELAY, 2);
-	// 	// 	// }
-
-	// 	// 	// if (startupCounter == 60) {
-				
-	// 	// 	// }
-
-	// 	// if (startupCounter == 30)
-	// 	// {
-	// 	// 	float value = 0;
-	// 	// 	mixer->dsp->spi->QueueDspData(0, 'a', 0, 0, 1, &value);
-
-	// 	// 	config->Set(CHANNEL_MUTE, 1, 35);
-	// 	// }
-	// }
 }
 
 void CtrlServer::Tick1000ms()
@@ -246,7 +168,14 @@ void CtrlServer::Tick1000ms()
     if (ipRefreshCounter >= 5)
     {
         ipRefreshCounter = 0;
-        config->Set(IP_ADDRESS, helper->getIpAddress());
+
+        // a changed Mixerparameter triggers a sync of the whole system and an autosave,
+        // so only set it if there is something new
+        String ipAddress = helper->getIpAddress();
+        if (ipAddress != config->GetString(IP_ADDRESS))
+        {
+            config->Set(IP_ADDRESS, ipAddress);
+        }
     }
 
 
@@ -260,6 +189,13 @@ void CtrlServer::Tick1000ms()
 
 void CtrlServer::AutoSave()
 {
+	// creating and writing the scene-file blocks the whole system (and wears out the flash)
+	// -> do it only if there is something to save
+	if (!config->HasUnsavedChanges())
+	{
+		return;
+	}
+
 	helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Autosave to Scene 0");
 
 	// TODO: do we need an Autosave indication?
@@ -277,9 +213,9 @@ void CtrlServer::ProcessUartDataAdda()
 	}
 
 	// read incoming data from adda-boards and expansion-card
-	String newCommand = mixer->adda->Receive();
-	
-	if (newCommand.length() > 0) {
+	// (several messages can be received at once)
+	String newCommand;
+	while ((newCommand = mixer->adda->Receive()).length() > 0) {
 		helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, "Received ADDA command: %s", newCommand.c_str());
 
 		if (newCommand.indexOf("*9") > -1) {
@@ -287,11 +223,11 @@ void CtrlServer::ProcessUartDataAdda()
 
 			// only add to debug-text when not sample-index-update
 			if (newCommand.indexOf("*9N22") == -1) {
-				mixer->debugText += mixer->debugText + "\n" + newCommand;
+				mixer->debugText += String("\n") + newCommand;
 				if (mixer->debugText.length() > 1000) {
 					mixer->debugText = "";
 				}
-				helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, mixer->debugText.c_str());
+				helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, "%s", mixer->debugText.c_str());
 			}
 
 			mixer->card->ProcessCommand(newCommand);
@@ -315,9 +251,9 @@ void CtrlServer::ProcessUartDataAES50() {
 // receive data from WSM client
 void CtrlServer::UdpHandleCommunication_WSM()
 {
-    char rxData[500];
+    char rxData[500] = {0};
     int bytes_available = 0;
-    struct sockaddr_in ClientAddr;
+    struct sockaddr_in ClientAddr = {};
     
     // check for bytes in UDP-buffer
     // int result = ioctl(wsm->UdpHandle, FIONREAD, &bytes_available);

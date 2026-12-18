@@ -212,8 +212,8 @@ class PageRoutingChannels: public Page
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_UP) + String("\nSelect\n") + LV_SYMBOL_DOWN);
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, String(LV_SYMBOL_UP) + String("\nSelect (8)\n") + LV_SYMBOL_DOWN);
 
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, String(LV_SYMBOL_REFRESH) + String("\nSource"));
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource (8)"));
+            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource"));
+            //config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\nSource (8)"));
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, String(LV_SYMBOL_REFRESH) + String("\nTAP"));
 	 	}
 
@@ -223,16 +223,27 @@ class PageRoutingChannels: public Page
 			
 	 		if(config->HasParametersChanged({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT}) || force)
 	 		{
-	 			for(auto const& index : config->GetChangedParameterIndexes({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT}))
+	 			// changes are not displayed while another page is active -> update all rows on force
+	 			vector<uint> rows;
+	 			if (force)
+	 			{
+	 				for (uint i = 0; i < MAX_FPGA_TO_DSP1_CHANNELS; i++) { rows.push_back(i); }
+	 			}
+	 			else
+	 			{
+	 				rows = config->GetChangedParameterIndexes({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT});
+	 			}
+
+	 			for(auto const& index : rows)
                  {
 	 				if ((config->GetUint(ROUTING_DSP_INPUT, index) >= 1) && (config->GetUint(ROUTING_DSP_INPUT, index) <= 40)) {
 	 					// external signal from FPGA
-	 					lv_table_set_cell_value(objects.table_routing_dsp_input, index, 0, (config->GetParameter(ROUTING_FPGA)->GetFormatedValue(FPGA_OUTPUT_IDX_DSP - 1 + index) + " -> " + config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index)).c_str());
+	 					SetTableCellIfChanged(objects.table_routing_dsp_input, index, 0, (config->GetParameter(ROUTING_FPGA)->GetFormatedValue(FPGA_OUTPUT_IDX_DSP - 1 + config->GetUint(ROUTING_DSP_INPUT, index) - 1) + " -> " + config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index)).c_str());
 	 				}else{
 	 					// internal signal within DSP
-	 					lv_table_set_cell_value(objects.table_routing_dsp_input, index, 0, config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index).c_str());
+	 					SetTableCellIfChanged(objects.table_routing_dsp_input, index, 0, config->GetParameter(ROUTING_DSP_INPUT)->GetFormatedValue(index).c_str());
 	 				}
-	 				lv_table_set_cell_value(objects.table_routing_dsp_input, index, 2, config->GetParameter(ROUTING_DSP_INPUT_TAPPOINT)->GetFormatedValue(index).c_str());
+	 				SetTableCellIfChanged(objects.table_routing_dsp_input, index, 2, config->GetParameter(ROUTING_DSP_INPUT_TAPPOINT)->GetFormatedValue(index).c_str());
 	 			}
 	 		}
 		}
@@ -253,9 +264,10 @@ class PageRoutingChannels: public Page
 					}
                     UpdateRowSelection();
                     break;
-                case SurfaceElementId::DISPLAY_ENCODER_3:
+                case SurfaceElementId::DISPLAY_ENCODER_4:
 					config->Change(ROUTING_DSP_INPUT, amount, gui_selected_item);
                     break;
+                /*
                 case SurfaceElementId::DISPLAY_ENCODER_4:
 					int8_t absoluteChange;
 					if (amount < 0) {
@@ -263,10 +275,11 @@ class PageRoutingChannels: public Page
 					}else{
 						absoluteChange = 8;
 					}
-					for (uint8_t i = (gui_selected_item); i < (gui_selected_item + 8); i++) {
+					for (int i = gui_selected_item; (i < (gui_selected_item + 8)) && (i < MAX_FPGA_TO_DSP1_CHANNELS); i++) {
 						config->Change(ROUTING_DSP_INPUT, absoluteChange, i);
 					}
                     break;
+                */
                 case SurfaceElementId::DISPLAY_ENCODER_5:
 					config->Change(ROUTING_DSP_INPUT_TAPPOINT, amount, gui_selected_item);
                     break;

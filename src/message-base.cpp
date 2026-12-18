@@ -51,7 +51,8 @@ int MessageBase::AddDataByte(char byte){
 
     // if added byte is 0xFE -> add 0xFF (byte-stuffing)
     // check if we have space left for byte-stuffing
-    if (byte == 0xFE) {
+    // (cast is necessary, as "char" is signed on x86 but unsigned on ARM)
+    if ((uint8_t)byte == 0xFE) {
         if (current_length >= MAX_MESSAGE_SIZE) {
             fprintf(stderr, "Error: Message buffer overflow during stuffing for 0xFE!\n");
             return -1;
@@ -62,52 +63,46 @@ int MessageBase::AddDataByte(char byte){
 }
 
 int MessageBase::AddString(const char* str){
-    // check if we have space left in message-buffer (max. 64 bytes for payload)
-    if (current_length >= MAX_MESSAGE_SIZE) {
+    size_t len = strlen(str);
+
+    // check if the whole string fits into the message-buffer
+    if (current_length + len > MAX_MESSAGE_SIZE) {
         fprintf(stderr, "Error: Message buffer overflow before adding data!\n");
         return -1;
     }
 
     // as we do not apply byte-stuffing for ASCII-characters, we can copy the data directly to the buffer
-    memcpy(&buffer[current_length], str, strlen(str)); // dst, src, size
-    current_length += strlen(str);
+    memcpy(&buffer[current_length], str, len); // dst, src, size
+    current_length += len;
     return 0;
 }
 
-int MessageBase::AddDataArray(const char* data, uint8_t len){
-    // check if we have space left in message-buffer (max. 64 bytes for payload)
-    if (current_length >= MAX_MESSAGE_SIZE) {
+int MessageBase::AddDataArray(const char* data, size_t len){
+    // check if we have space left in message-buffer
+    if (current_length + len > MAX_MESSAGE_SIZE) {
         fprintf(stderr, "Error: Message buffer overflow before adding data!\n");
         return -1;
     }
 
     // now step through the data, add it to the message and check if we have to do byte-stuffing
-    for (uint8_t i=0; i<len; i++) {
-        buffer[current_length++] = data[i];
-
-        // if added byte is 0xFE -> add 0xFF (byte-stuffing)
-        // check if we have space left for byte-stuffing
-        if (data[i] == 0xFE) {
-            if (current_length >= MAX_MESSAGE_SIZE) {
-                fprintf(stderr, "Error: Message buffer overflow during stuffing for 0xFE!\n");
-                return -1;
-            }
-            buffer[current_length++] = 0xFF;
+    for (size_t i=0; i<len; i++) {
+        // AddDataByte() takes care of byte-stuffing and checks the remaining space
+        if (AddDataByte(data[i]) != 0) {
+            return -1;
         }
     }
     return 0;
 }
 
-int MessageBase::AddRawDataArray(const char* data, uint8_t len){
-    // check if we have space left in message-buffer (max. 64 bytes for payload)
-    if (current_length >= MAX_MESSAGE_SIZE) {
+int MessageBase::AddRawDataArray(const char* data, size_t len){
+    // check if we have space left in message-buffer
+    if (current_length + len > MAX_MESSAGE_SIZE) {
         fprintf(stderr, "Error: Message buffer overflow before adding data!\n");
         return -1;
     }
 
-    for (uint8_t i=0; i<len; i++) {
-        buffer[current_length++] = data[i];
-    }
+    memcpy(&buffer[current_length], data, len);
+    current_length += len;
     
     return 0;
 }

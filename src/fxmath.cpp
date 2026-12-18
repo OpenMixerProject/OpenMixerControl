@@ -138,11 +138,14 @@ void FxMath::RecalcFilterCoefficients_PEQ(sPEQ* peq) {
 
 float FxMath::CalcFrequencyResponse_LC(float f, float fc, float fs) {
   float numerator = f / fc;
-  return 10.0f * log10( numerator / sqrt(1 + numerator * numerator) );
+  // amplitude -> 20 * log10(): -3dB at f = fc
+  return 20.0f * log10f( numerator / sqrtf(1.0f + numerator * numerator) );
 }
 
 float FxMath::CalcFrequencyResponse_HC(float f, float fc, float fs) {
-  return 10.0f * log10( 1.0f/sqrt( 1.0f + pow(f/fc, 2.0f) ) );
+  // amplitude -> 20 * log10(): -3dB at f = fc
+  float ratio = f / fc;
+  return 20.0f * log10f( 1.0f / sqrtf(1.0f + ratio * ratio) );
 }
 
 float FxMath::CalcFrequencyResponse_PEQ(float a0, float a1, float a2,  float b1, float b2, float f, float fs) {
@@ -172,6 +175,50 @@ float FxMath::CalcFrequencyResponse_PEQ(float a0, float a1, float a2,  float b1,
 	return ( 10.0f * log10( pow(a0+a1+a2,2.0f) - 4.0f*(a0*a1 + 4.0f*a0*a2 + a1*a2) * phi + 16.0f*a0*a2*pow(phi,2.0f) ) - 10.0f * log10( pow(b0+b1+b2, 2.0f) - 4.0f*(b0*b1 + 4.0f*b0*b2 + b1*b2)*phi + 16.0f*b0*b2*pow(phi, 2.0f) ) );
 	//return 20*Math.log((Math.sqrt(square(a0*square(Math.cos(w))-a0*square(Math.sin(w))+a1*Math.cos(w)+a2)+square(2*a0*Math.cos(w)*Math.sin(w)+a1*(Math.sin(w)))) / Math.sqrt(square(square(Math.cos(w))-   square(Math.sin(w))+b1*Math.cos(w)+b2)+square(2*   Math.cos(w)*Math.sin(w)+b1*(Math.sin(w))))))
 */
+}
+
+// Frequency response for a single frequency, optimized for several filters in series.
+//
+// CalcFrequencyResponse_PEQ() and CalcPhaseResponse_PEQ() need log10(), atan2(), sin() and cos() for each filter.
+// These functions are very slow on a CPU without FPU. But they are necessary only once per frequency:
+//   - sin/cos depend only on the frequency  -> calculated by the caller, identical for all filters
+//   - sum of dB-values = product of magnitudes -> one log10() at the end
+//   - sum of phases    = product of complex numbers -> one atan2() at the end
+//
+// phi = sin^2(omega/2), magnitudeSquared, real and imag will be multiplied with the response of this filter
+void FxMath::CalcResponse_PEQ(const sPEQ* peq, float phi, float cosOmega, float sinOmega, float* magnitudeSquared, float* real, float* imag) {
+  const float a0 = peq->a[0], a1 = peq->a[1], a2 = peq->a[2];
+  const float b1 = peq->b[1], b2 = peq->b[2]; // b0 = 1
+
+  // magnitude: same equation as in CalcFrequencyResponse_PEQ()
+  float numSum = a0 + a1 + a2;
+  float denSum = 1.0f + b1 + b2;
+  float numerator = (numSum * numSum) - 4.0f * phi * ((a0*a1 + 4.0f*a0*a2 + a1*a2) - 4.0f * a0*a2 * phi);
+  float denominator = (denSum * denSum) - 4.0f * phi * ((b1 + 4.0f*b2 + b1*b2) - 4.0f * b2 * phi);
+  *magnitudeSquared *= numerator / denominator;
+
+  // phase: same equation as in CalcPhaseResponse_PEQ()
+  float cos2 = cosOmega * cosOmega - sinOmega * sinOmega;
+  float sin2 = 2.0f * cosOmega * sinOmega;
+  float numReal = a0 + a1 * cosOmega + a2 * cos2;
+  float numImag = a1 * sinOmega + a2 * sin2;
+  float denReal = 1.0f + b1 * cosOmega + b2 * cos2;
+  float denImag = b1 * sinOmega + b2 * sin2;
+
+  // num / den has the same phase as num * conj(den)
+  float hReal = numReal * denReal + numImag * denImag;
+  float hImag = numImag * denReal - numReal * denImag;
+
+  // we need only the phase, so normalize the value roughly to prevent an underflow of the product
+  float scale = fabsf(hReal) + fabsf(hImag);
+  if (scale > 0.0f) {
+    hReal /= scale;
+    hImag /= scale;
+  }
+
+  float r = *real;
+  *real = r * hReal - *imag * hImag;
+  *imag = r * hImag + *imag * hReal;
 }
 
 float FxMath::CalcPhaseResponse_LC(float f, float fc) {
@@ -280,11 +327,11 @@ void FxMath::fxCalcParameters_Chorus(float data[], float depth[2], float delayMs
   data[4] = phase[0];
   data[5] = phase[1];
   data[6] = (2.0f * PI * freq[0]) / samplerate;
-  data[7] = (2.0f * PI * freq[0]) / samplerate;
+  data[7] = (2.0f * PI * freq[1]) / samplerate;
   data[8] = mix;
 }
 
-void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float tMediumMs, float tSlowMs, float attack, float sustain, float delayMs) {
+void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float tMediumMs, float tSlowMs, float attack, float sustain, float delayMs, bool stereoLink, float outputGain) {
   float samplerate = config->GetUint(MP_ID::SAMPLERATE);
 
 	data[0] = 1.0f - exp(-1.0f / (samplerate * (tFastMs / 1000.0f))); // attack-envelope: 0.05 = softer response, 0.2 = fast on steep edges
@@ -293,6 +340,8 @@ void FxMath::fxCalcParameters_TransientShaper(float data[], float tFastMs, float
 	data[3] = attack; // amount of the attack: <1 = less attack, 1 = Neutral, >1 = more attack
 	data[4] = sustain; // amount of the sustain: <1 = less sustain, 1 = Neutral, >1 = more sustain
   data[5] = (delayMs * samplerate / 1000.0f); // 1ms
+  data[6] = stereoLink;
+  data[7] = outputGain;
 }
 
 void FxMath::fxCalcParameters_Overdrive(float data[], float preGain, float Q, float bias, float hpfInputFreq, float lpfInputFreq, float lpfOutputFreq) {
@@ -314,7 +363,7 @@ void FxMath::fxCalcParameters_Delay(float data[], float delayMs[2]) {
 }
 
 void FxMath::fxCalcParameters_MultibandCompressor(float data[], int channel, int band, float threshold, float ratio, float attack, float hold, float release, float makeup) {
-  float samplerate = (float)config->GetUint(MP_ID::SAMPLERATE) / 16.0f;
+  float samplerate = (float)config->GetUint(MP_ID::SAMPLERATE) / (float)DSP_SAMPLES_IN_BUFFER; // DSP calculates once per buffer
 
   data[0] = channel;
   data[1] = band;
@@ -380,7 +429,7 @@ void FxMath::fxCalcParameters_MultibandCompressorFreq(float data[], int channel,
   }
 
   // Band 5: calculate coeffs for low-cut (high-pass)
-  peq.type = 6;
+  peq.type = 7;
   peq.fc = freq[3];
   RecalcFilterCoefficients_PEQ(&peq);
   data[36] = peq.a[0];
@@ -408,6 +457,9 @@ void FxMath::fxCalcParameters_DynamicEQ(float data[], int band, int type, float 
 			// here the control-filter has to be a high-pass
 			data[2] = 7;
 			break;
+		default:
+			data[2] = 4; // dont send an uninitialized value for all other types
+			break;
 	}
 
 	data[3] = frequency;
@@ -417,9 +469,52 @@ void FxMath::fxCalcParameters_DynamicEQ(float data[], int band, int type, float 
   data[7] = threshold;
   data[8] = ratio;
 
-  float fs = (float)config->GetUint(MP_ID::SAMPLERATE)/(16.0f); // 16 samples per buffer
+  float fs = (float)config->GetUint(MP_ID::SAMPLERATE) / (float)DSP_SAMPLES_IN_BUFFER; // DSP calculates once per buffer
   data[9] = 1.0f - exp(-1000.0f / (fs * attack)); // convert ms to coeff
   data[10] = 1.0f - exp(-1000.0f / (fs * release)); // convert ms to coeff
+}
+
+void FxMath::fxCalcParameters_GuitarAmp(float data[], float preAmp, float buzz, float punch, float crunch, float drive, float level, float even, float odd, bool cabinet) {
+  // for now we are sending only Gain-Parameters
+  data[0] = 0; // FX_GA_MSG_GAINS = 0
+  data[1] = 2; // channel: 0=left, 1=right, 2=both
+
+  data[2] = helper->db2lin((3.6f * preAmp) - 6.0f);  // 0..10 -> -6dB .. 30dB
+  data[3] = helper->db2lin((2.4f * buzz) - 12.0f);   // 0..10 -> -12 .. 12dB
+  data[4] = helper->db2lin((2.4f * punch) - 12.0f);  // 0..10 -> -12 .. 12dB
+  data[5] = helper->db2lin((2.4f * crunch) - 12.0f); // 0..10 -> -12 .. 12dB
+  data[6] = helper->db2lin((2.4f * drive) - 6.0f);   // 0..10 -> -6 .. 18dB
+  data[7] = (level <= 0.0f) ? 0.0f : helper->db2lin(4.0f * (level - 5.0f)); // off, -16 .. 20dB
+  data[8] = 0.04f * even; // 0..10 -> 0 .. 0.4
+  data[9] = 1.0f - (0.09f * odd); // 0..10 -> 0.1 .. 1.0
+  data[10] = cabinet ? 1.0f : 0.0f; // on / off
+}
+
+void FxMath::fxCalcParameters_DeFeedback(float data[], float sensitiviy, float maxDepth, float notchBandwidth, float numberOfFilters, float fixedFilters, float holdTime, float releaseRate, bool safetyGain) {
+  data[0] = sensitiviy;
+  data[1] = maxDepth;
+  data[2] = notchBandwidth;
+  data[3] = numberOfFilters;
+  data[4] = fixedFilters;
+  data[5] = holdTime;
+  data[6] = releaseRate;
+  data[7] = safetyGain ? 1.0f : 0.0f;
+}
+
+void FxMath::fxCalcParameters_SurroundUpmixer(float data[], float CenterAmount, float FrontWidth, float PrimaryGain, float FrontAmbience, float AntiPhasetoRear, float RearAmbience, float RearDirect, float RearDelay, float DecorrelationGain, float ReverbSend, float RT60, float ReverbRear, float ReverbFront) {
+  data[0] = CenterAmount;
+  data[1] = FrontWidth;
+  data[2] = PrimaryGain;
+  data[3] = FrontAmbience;
+  data[4] = AntiPhasetoRear;
+  data[5] = RearAmbience;
+  data[6] = RearDirect;
+  data[7] = RearDelay;
+  data[8] = DecorrelationGain;
+  data[9] = ReverbSend;
+  data[10] = RT60;
+  data[11] = ReverbRear;
+  data[12] = ReverbFront;
 }
 
 }

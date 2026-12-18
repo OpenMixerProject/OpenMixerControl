@@ -8,7 +8,7 @@ DEPFLAGS = -MMD -MP
 ifeq "$(BUILD_TARGET)" "TARGET_XM32"
 
 	DEBUG           = 0
-	COPTS           ?= -mcpu=arm926ej-s -Os -fno-caller-saves -pipe -funit-at-a-time -msoft-float -fno-plt -fno-unwind-tables -fno-asynchronous-unwind-tables
+	COPTS           ?= -mcpu=arm926ej-s -O2 -fno-caller-saves -pipe -funit-at-a-time -msoft-float -fno-plt -fno-unwind-tables -fno-asynchronous-unwind-tables
 	CC              = arm-linux-gnueabi-gcc
 	CXX             = arm-linux-gnueabi-g++
 	AR              = arm-linux-gnueabi-ar

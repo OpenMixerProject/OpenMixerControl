@@ -69,11 +69,11 @@ class PageDynamics: public Page {
         {
             // TODO: Metering
 
-            int32_t compValueAudioDbfs = -120;
+            int32_t compValueAudioDbfs = -12000; // -120 dBfs, chart is scaled by 100
 
             uint8_t selectedChannelIndex = config->GetUint(SELECTED_CHANNEL);
             if (selectedChannelIndex < 40) {
-                compValueAudioDbfs = helper->get_dbfs_from_peak_arm_opt(state->rChannel[selectedChannelIndex].meterDecay) * 100.0f;
+                compValueAudioDbfs = helper->get_dbfs_from_peak_arm_opt(state->rChannel[selectedChannelIndex].meterDecay) * 100;
             }
 
             // add new value to chart

@@ -62,6 +62,13 @@ class PageRta : public Page
         {
             uint dsp2_rta_input = MAX_DSP1_TO_FPGA_CHANNELS + MAX_DSP1_TO_DSP2_CHANNELS - 1;
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, ROUTING_DSP_OUTPUT, dsp2_rta_input);
+
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE, MONITOR_VOLUME);
+            
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE, OSC_FREQUENCY, 0);
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE, OSC_LEVEL, 0);
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE, OSC_FREQUENCY, 1);
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, OSC_LEVEL, 1);
         }
 
         void OnUpdateMeters() override

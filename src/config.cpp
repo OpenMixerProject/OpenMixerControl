@@ -242,6 +242,11 @@ namespace OMC
             }
         }
 
+        // everything we have loaded is already stored in a file
+        // But if it's not the file used by autosave (this is scene 0),
+        // it has to be written on next autosave
+        unsavedChanges = (scene != 0);
+
         helper->Log("Config loaded.\n");
         return true;
     }
@@ -311,7 +316,18 @@ namespace OMC
             remove(temporary.c_str());
             return false;
         }
+
+        if (scene == 0)
+        {
+            unsavedChanges = false;
+        }
         return true;
+    }
+
+    /// @brief Checks if a Mixerparameter that is part of the scene-file was changed since the last autosave (scene 0).
+    bool Config::HasUnsavedChanges()
+    {
+        return unsavedChanges;
     }
 
 
@@ -394,6 +410,10 @@ namespace OMC
         ->DefHideEncoderReset()
         ->DefMinMaxStandard_Uint(0, 1, 0)
         ->DefClientParameter();
+
+        DefParameter(DSP2_PROGRAM, cat, "DSP2-Program")
+        ->DefUOM(MP_UOM::DSP2_PROGRAM)
+        ->DefMinMaxStandard_Uint(0, 1, 0);
 
         DefParameter(CARD_TYPE, cat, "Card Type")
         ->DefMinMaxStandard_Uint(0, (uint)CARD::__ELEMENT_COUNTER_DO_NOT_MOVE -1, (uint)CARD::NONE)
@@ -594,6 +614,7 @@ namespace OMC
         DefParameter(MONITOR_VOLUME, cat, "Monitor Volume")
         ->DefNameShort("Mon")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1);
 
         DefParameter(MONITOR_TAPPOINT, cat, "Monitor Tappoint")
@@ -662,12 +683,14 @@ namespace OMC
         DefParameter(CHANNEL_VOLUME, cat, "Volume", MAX_VCHANNELS)
         ->DefNameShort("Vol")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1)
         ->DefOSC("fader");
 
         DefParameter(CHANNEL_VOLUME_SUB, cat, "Volume Sub", MAX_VCHANNELS)
         ->DefNameShort("Sub")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1)
         ->DefOSC("ch_send_sub_lvl");
         
@@ -715,6 +738,7 @@ namespace OMC
         {
             DefParameter(MpCalcId(CHANNEL_BUS_SEND01, i), cat, String("Bus Send ") + (i + 1), MAX_VCHANNELS)
             ->DefUOM(MP_UOM::DB)
+            ->DefStepsize(0.5f)
             ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1)
             ->DefOSC(String("ch_send") + String(i + 1) + String("_lvl"));
         }
@@ -737,11 +761,13 @@ namespace OMC
     
         DefParameter(CHANNEL_GATE_TRESHOLD, cat, "Threshold", MAX_VCHANNELS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(GATE_THRESHOLD_MIN, GATE_THRESHOLD_MAX, GATE_THRESHOLD_MIN, 0)
         ->DefOSC("ch_gate_thr");
         
         DefParameter(CHANNEL_GATE_RANGE, cat, "Range", MAX_VCHANNELS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(GATE_RANGE_MIN, GATE_RANGE_MAX, GATE_RANGE_MAX, 1)
         ->DefOSC("ch_gate_range");
         
@@ -771,6 +797,7 @@ namespace OMC
         DefParameter(CHANNEL_DYNAMICS_TRESHOLD, cat, "Threshold", MAX_VCHANNELS)
         ->DefNameShort("DyThr")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(DYNAMICS_THRESHOLD_MIN, DYNAMICS_THRESHOLD_MAX, DYNAMICS_THRESHOLD_MAX, 0)
         ->DefOSC("ch_dyn_thr");
         
@@ -784,6 +811,7 @@ namespace OMC
         DefParameter(CHANNEL_DYNAMICS_MAKEUP, cat, "Makeup", MAX_VCHANNELS)
         ->DefNameShort("DyMUp")
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(DYNAMICS_MAKEUP_MIN, DYNAMICS_MAKEUP_MAX, DYNAMICS_MAKEUP_MIN, 1)
         ->DefOSC("ch_dyn_gain");
         
@@ -848,6 +876,7 @@ namespace OMC
             DefParameter(MpCalcId(CHANNEL_EQ_GAIN1, i), cat, String("EQ Gain[") + String(i) + String("]"), MAX_VCHANNELS)
             ->DefNameShort(String("EQGa") + String(i))
             ->DefUOM(MP_UOM::DB)
+            ->DefStepsize(0.5f)
             ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1)
             ->DefOSC(String("ch_eq_") + String(i + 1) + String("g"));
     
@@ -1042,12 +1071,23 @@ namespace OMC
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(0.0f, 1000.0f, 1.0f);
 
+        // Stereolink
+        DefParameter(FX_TRANSIENTSHAPER_STEREOLINK, cat, "Stereolink", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
+        // OutputGain
+        DefParameter(FX_TRANSIENTSHAPER_OUTPUTGAIN, cat, "Output Gain", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(-24.0f, 24.0f, 0.0f, 1);
+
         // FX_TYPE_OVERDRIVE
         cat = MP_CAT::FX_PARAMETER_OVERDRIVE;
 
         DefParameter(FX_OVERDRIVE_PREGAIN, cat, "PreGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
-        ->DefMinMaxStandard_Float(0.0f, 24.0f, 10.0f);
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(0.0f, 24.0f, 10.0f, 1);
 
         DefParameter(FX_OVERDRIVE_Q, cat, "Q", MAX_FX_SLOTS)
         ->DefStepsize(0.025f)
@@ -1129,6 +1169,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND1_MAKEUP, cat, "[1L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND2_THRESHOLD, cat, "[2L] Threshold", MAX_FX_SLOTS)
@@ -1154,6 +1195,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND2_MAKEUP, cat, "[2L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND3_THRESHOLD, cat, "[3L] Threshold", MAX_FX_SLOTS)
@@ -1179,6 +1221,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND3_MAKEUP, cat, "[3L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND4_THRESHOLD, cat, "[4L] Threshold", MAX_FX_SLOTS)
@@ -1204,6 +1247,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND4_MAKEUP, cat, "[4L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND5_THRESHOLD, cat, "[5L] Threshold", MAX_FX_SLOTS)
@@ -1229,6 +1273,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_L_BAND5_MAKEUP, cat, "[5L] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_FREQ1, cat, "[1R] Frequency", MAX_FX_SLOTS)
@@ -1274,6 +1319,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND1_MAKEUP, cat, "[1R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND2_THRESHOLD, cat, "[2R] Threshold", MAX_FX_SLOTS)
@@ -1299,6 +1345,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND2_MAKEUP, cat, "[2R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND3_THRESHOLD, cat, "[3R] Threshold", MAX_FX_SLOTS)
@@ -1324,6 +1371,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND3_MAKEUP, cat, "[3R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND4_THRESHOLD, cat, "[4R] Threshold", MAX_FX_SLOTS)
@@ -1349,6 +1397,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND4_MAKEUP, cat, "[4R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND5_THRESHOLD, cat, "[5R] Threshold", MAX_FX_SLOTS)
@@ -1374,6 +1423,7 @@ namespace OMC
 
         DefParameter(FX_MULTIBANDCOMPRESOR_R_BAND5_MAKEUP, cat, "[5R] Makeup", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(0.0f, 24.0f, 0.0f, 1);
 
         // FX_TYPE_DYNAMICEQ            band type freq staticGain  maxDynGain  Q  thresh  ratio  attack  release
@@ -1391,10 +1441,12 @@ namespace OMC
 
         DefParameter(FX_DYNAMICEQ_BAND1_STATICGAIN, cat, "[1] StaticGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
         
         DefParameter(FX_DYNAMICEQ_BAND1_MAXDYNGAIN, cat, "[1] DynamicGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-25.0f, 25.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND1_Q, cat, "[1] Q", MAX_FX_SLOTS)
@@ -1429,10 +1481,12 @@ namespace OMC
 
         DefParameter(FX_DYNAMICEQ_BAND2_STATICGAIN, cat, "[2] StaticGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND2_MAXDYNGAIN, cat, "[2] DynamicGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-25.0f, 25.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND2_Q, cat, "[2] Q", MAX_FX_SLOTS)
@@ -1467,10 +1521,12 @@ namespace OMC
 
         DefParameter(FX_DYNAMICEQ_BAND3_STATICGAIN, cat, "[3] StaticGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND3_MAXDYNGAIN, cat, "[3] DynamicGain", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
         ->DefMinMaxStandard_Float(-25.0f, 25.0f, 0.0f, 1);
 
         DefParameter(FX_DYNAMICEQ_BAND3_Q, cat, "[3] Q", MAX_FX_SLOTS)
@@ -1492,6 +1548,154 @@ namespace OMC
         DefParameter(FX_DYNAMICEQ_BAND3_RELEASE, cat, "[3] Release", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(5.0f, 4000.0f, 300.0f);
+
+        // DeFeedback
+        cat = MP_CAT::FX_PARAMETER_DEFEEDBACK;
+
+        DefParameter(FX_DEFEEDBACK_SENSITIVITY, cat, "Sensitivity", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.5f, 1);
+
+        DefParameter(FX_DEFEEDBACK_MAXDEPTH, cat, "Max. Depth", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(-30.0f, -3.0f, -18.0f);
+
+        DefParameter(FX_DEFEEDBACK_NOTCHBANDWIDTH, cat, "Notch Bndw.", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.02f, 0.5f, 0.1f, 2);
+
+        DefParameter(FX_DEFEEDBACK_NUMBEROFFILTERS, cat, "No. Filters", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(1.0f, 8.0f, 8.0f);
+
+        DefParameter(FX_DEFEEDBACK_FIXEDFILTERS, cat, "Fixed Filters", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(0.0f, 8.0f, 0.0f);
+
+        DefParameter(FX_DEFEEDBACK_HOLDTIME, cat, "Hold Time", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::SECONDS)
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(1.0f, 600.0f, 5.0f);
+
+        DefParameter(FX_DEFEEDBACK_RELEASERATE, cat, "Release Rate", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.1f, 20.0f, 1.0f, 1);
+
+        DefParameter(FX_DEFEEDBACK_SAFETYGAIN, cat, "Safety Gain", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
+
+        // surround-upmixer
+        cat = MP_CAT::FX_PARAMETER_SURROUNDUPMIXER;
+
+        DefParameter(FX_SURROUNDUPMIXER_CENTERAMOUNT, cat, "Center", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.8f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_FRONTWIDTH, cat, "Front Width", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.3f, 1.0f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_PRIMARYGAIN, cat, "Primary Gain", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 1.0f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_FRONTAMBIENCE, cat, "Front Amb", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.7071f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_ANTIPHASETOREAR, cat, "APhase2R", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.8f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REARAMBIENCE, cat, "Rear Amb", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.7071f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REARDIRECT, cat, "Rear Direct", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.3f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REARDELAY, cat, "Rear Delay", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::MS)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(0.0f, 20.0f, 12.0f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_DECORRELATIONGAIN, cat, "Decor. Gain", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.5f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REVERBSEND, cat, "Reverb Send", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.5f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_RT60, cat, "RT60", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::SECONDS)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 3.0f, 0.8f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REVERBREAR, cat, "Reverb Rear", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.35f, 1);
+
+        DefParameter(FX_SURROUNDUPMIXER_REVERBFRONT, cat, "Reverb Front", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.1f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.1f, 1);
+
+        // FX_TYPE_GUITARAMP
+        cat = MP_CAT::FX_PARAMETER_GUITARAMP;
+
+        DefParameter(FX_GUITARAMP_PREAMP, cat, "PreAmp", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_BUZZ, cat, "Buzz", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_PUNCH, cat, "Punch", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_CRUNCH, cat, "Crunch", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_DRIVE, cat, "Drive", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_LEVEL, cat, "Level", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 5.0f);
+
+        DefParameter(FX_GUITARAMP_EVEN, cat, "Even", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 20.0f);
+
+        DefParameter(FX_GUITARAMP_ODD, cat, "Odd", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefMinMaxStandard_Float(0.0f, 10.0f, 20.0f);
+
+        DefParameter(FX_GUITARAMP_CABINET, cat, "Cabinet", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
 
         // ########
         // # DMX
@@ -1595,18 +1799,40 @@ namespace OMC
         return (MP_ID)(((uint)mp_id) + amount);
     }
 
-    vector<uint> Config::GetChangedParameterIndexes(vector<MP_CAT> parameter_cats)
+    vector<uint> Config::GetChangedParameterIndexes(const vector<MP_CAT>& parameter_cats)
     {
         vector<uint> changedIndexes;
 
         for (MP_CAT const& cat : parameter_cats)
         {
-            vector<uint> ret = GetChangedParameterIndexes(cat);
-
-            changedIndexes.insert(changedIndexes.end(), ret.begin(), ret.end());
+            for (uint index : GetChangedParameterIndexes(cat))
+            {
+                // each index only once, even if it has changes in multiple categories
+                if (std::find(changedIndexes.begin(), changedIndexes.end(), index) == changedIndexes.end())
+                {
+                    changedIndexes.push_back(index);
+                }
+            }
         }
 
         return changedIndexes;
+    }
+
+    /// @brief Checks if the Mixerparameter can be changed at this index. For example not all Mixerparameters
+    /// with an index for the channel are available for all channels: ROUTING_DSP_INPUT has only 40 instances,
+    /// but a bus or the main channel can be selected while the encoder is turned.
+    bool Config::IsChangeable(MP_ID mp, uint index)
+    {
+        if (GetParameter(mp)->IsChangeable(index))
+        {
+            return true;
+        }
+
+        if (helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL))
+        {
+            helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "Mixerparameter \"%s\" can not be changed on index %d", GetParameter(mp)->GetName().c_str(), index);
+        }
+        return false;
     }
 
     vector<uint> Config::GetChangedParameterIndexes(MP_CAT parameter_cat)
@@ -1630,7 +1856,7 @@ namespace OMC
         return changedIndexes;
     }
 
-    vector<uint> Config::GetChangedParameterIndexes(vector<MP_ID> filter_ids)
+    vector<uint> Config::GetChangedParameterIndexes(const vector<MP_ID>& filter_ids)
     {
         vector<uint> changedIndexes;
         
@@ -1657,11 +1883,24 @@ namespace OMC
     /// @param parameter_id The ids of the Mixerparameters to check.
     /// @param index The index of the Mixerparameters (usual the vchannel index or FX slot index).
     /// @return True if any data has changed.
-    bool Config::HasParametersChanged(vector<MP_ID> parameter_id)
+    bool Config::HasParametersChanged(const vector<MP_ID>& parameter_id)
     {
-        for(uint i = 0; i < parameter_id.size(); i++)
+        for (MP_ID id : parameter_id)
         {
-            if (mp_changedlist->contains(parameter_id.at(i)))
+            if (HasParameterChanged(id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool Config::HasParametersChanged(std::initializer_list<MP_ID> parameter_id)
+    {
+        for (MP_ID id : parameter_id)
+        {
+            if (HasParameterChanged(id))
             {
                 return true;
             }
@@ -1674,12 +1913,24 @@ namespace OMC
     /// @param parameter_id The ids of the Mixerparameters to check.
     /// @param index The index of the Mixerparameters (usual the vchannel index or FX slot index).
     /// @return True if any data has changed.
-    bool Config::HasParametersChanged(vector<MP_ID> parameter_id, uint index)
+    bool Config::HasParametersChanged(const vector<MP_ID>& parameter_id, uint index)
     {
-        for(uint i = 0; i < parameter_id.size(); i++)
+        for (MP_ID id : parameter_id)
         {
-            if (mp_changedlist->contains(parameter_id.at(i)) &&
-                mp_changedlist->at(parameter_id.at(i)).contains(index))
+            if (HasParameterChanged(id, index))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool Config::HasParametersChanged(std::initializer_list<MP_ID> parameter_id, uint index)
+    {
+        for (MP_ID id : parameter_id)
+        {
+            if (HasParameterChanged(id, index))
             {
                 return true;
             }
@@ -1737,8 +1988,8 @@ namespace OMC
     /// @return True if the data has changed.
     bool Config::HasParameterChanged(MP_ID parameter_id, uint index)
     {
-        return mp_changedlist->contains(parameter_id) &&
-            mp_changedlist->at(parameter_id).contains(index);
+        auto changed = mp_changedlist->find(parameter_id);
+        return changed != mp_changedlist->end() && changed->second.contains(index);
     }
 
 
@@ -1748,6 +1999,10 @@ namespace OMC
     bool Config::HasBoundParameterChanged(SurfaceElementId id)
     {
         SurfaceBindingParameter* binding = GetSurfaceBinding(id);    
+        if (binding == 0)
+        {
+            return false;
+        }
 
         MP_ID parameter_id = ParameterCalcId(binding);
         uint parameter_index = ParameterCalcIndex(binding);
@@ -1781,8 +2036,7 @@ namespace OMC
         // Copy changes since freeze
         if (mp_changedlist_temp->size() != 0)
         {
-            mp_changedlist->insert(mp_changedlist_temp->begin(), mp_changedlist_temp->end());
-            mp_changedlist_temp->clear();
+            mp_changedlist->swap(*mp_changedlist_temp); // mp_changedlist is empty at this point
         }
 
         // Unfreeze
@@ -1842,6 +2096,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Set(value, index);
             SetParameterChanged(mp, index);
         }
@@ -1860,6 +2115,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Set(value_string, index);
             SetParameterChanged(mp, index);
         }
@@ -1887,28 +2143,20 @@ namespace OMC
             return;
         }
 
+        // remember that the scene-file has to be written on next autosave
+        if (!GetParameter(mp)->IsNoConfig())
+        {
+            unsavedChanges = true;
+        }
+
         // Mixerparameter changelist is frozen, write changes to temporary list
         if (MixerParameterChangelistFreeze)
         {
-            if (mp_changedlist_temp->contains(mp))
-            {
-                mp_changedlist_temp->at(mp).insert(index);
-            }
-            else
-            {
-                mp_changedlist_temp->insert({mp, {index}});
-            }
+            (*mp_changedlist_temp)[mp].insert(index);
         }
         else // normal operation
         {
-            if (mp_changedlist->contains(mp))
-            {
-                mp_changedlist->at(mp).insert(index);
-            }
-            else
-            {
-                mp_changedlist->insert({mp, {index}});
-            }
+            (*mp_changedlist)[mp].insert(index);
         }
 
         if (helper->DEBUG_MIXER(DEBUGLEVEL_TRACE))
@@ -1941,6 +2189,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Change(amount, index);
             SetParameterChanged(mp, index);
         }
@@ -1959,6 +2208,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Toggle(index);
             SetParameterChanged(mp, index);
         }
@@ -1968,6 +2218,21 @@ namespace OMC
     void Config::Refresh(MP_ID mp, uint index)
     {
         SetParameterChanged(mp, index);
+    }
+
+    // sets all Mixerparameters that are stored in a scene to changed, like Load() does
+    void Config::RefreshAll()
+    {
+        for (uint i = 0; i < (uint)MP_ID::__ELEMENT_COUNTER_DO_NOT_MOVE; i++)
+        {
+            Mixerparameter* parameter = GetParameter((MP_ID)i);
+            if (parameter->GetId() == NONE || parameter->IsNoConfig()) { continue; }
+
+            for (uint index = 0; index < parameter->GetInstances(); index++)
+            {
+                Refresh((MP_ID)i, index);
+            }
+        }
     }
 
     void Config::Reset(MP_ID mp, uint index)
@@ -1983,6 +2248,7 @@ namespace OMC
         else
         {
             // Process Parameter localy
+            if (!IsChangeable(mp, index)) { return; }
             mpm[(uint)mp]->Reset(index);
             SetParameterChanged(mp, index);
         }
@@ -2204,6 +2470,15 @@ namespace OMC
         fx_parameters[FX_TYPE::OVERDRIVE].push_back(MP_ID::FX_OVERDRIVE_LPF_INPUTFREQ);
         fx_parameters[FX_TYPE::OVERDRIVE].push_back(MP_ID::FX_OVERDRIVE_LPF_OUTPUTFREQ);
 
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_PREAMP);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_BUZZ);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_PUNCH);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_CRUNCH);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_DRIVE);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_LEVEL);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_EVEN);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_ODD);
+        fx_parameters[FX_TYPE::GUITARAMP].push_back(MP_ID::FX_GUITARAMP_CABINET);
 
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_FAST);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_MEDIUM);
@@ -2211,6 +2486,31 @@ namespace OMC
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_ATTACK);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_SUSTAIN);
         fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_DELAY);
+        fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_STEREOLINK);
+        fx_parameters[FX_TYPE::TRANSIENTSHAPER].push_back(MP_ID::FX_TRANSIENTSHAPER_OUTPUTGAIN);
+
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_SENSITIVITY);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_MAXDEPTH);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_NOTCHBANDWIDTH);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_NUMBEROFFILTERS);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_FIXEDFILTERS);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_HOLDTIME);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_RELEASERATE);
+        fx_parameters[FX_TYPE::DEFEEDBACK].push_back(MP_ID::FX_DEFEEDBACK_SAFETYGAIN);
+
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_CENTERAMOUNT);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_FRONTWIDTH);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_PRIMARYGAIN);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_FRONTAMBIENCE);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_ANTIPHASETOREAR);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REARAMBIENCE);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REARDIRECT);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REARDELAY);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_DECORRELATIONGAIN);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBSEND);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_RT60);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBREAR);
+        fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBFRONT);
     }
 
     int Config::GetFxParameterCountFromType(enum FX_TYPE fxType)
@@ -3677,6 +3977,10 @@ namespace OMC
             surface_binding->erase(surfaceelement_id);
         }
         owned_surface_bindings.erase(surfaceelement_id);
+
+        // syncSurface() processes only existing bindings. Without removing the element here it
+        // stays in the list forever and triggers a full surface-sync every 10ms
+        surface_binding_changed.erase(surfaceelement_id);
     }
 
     void Config::SurfaceBindCustom(SurfaceElementId surfaceelement_id, String labeltext)

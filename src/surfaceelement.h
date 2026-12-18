@@ -17,17 +17,17 @@ class SurfaceElement
         String _name;
         
         // Button-ID, LED-ID or Fader-Index
-        uint element_index;
+        uint element_index = 0;
 
-        uint encoder_backlight;
+        uint encoder_backlight = 0;
 
         bool no_led = false;
 
-        OMC_BOARD board_id;
+        OMC_BOARD board_id = (OMC_BOARD)0xFF; // no board, until one of the Def*-functions is called
 
     public:
 
-        SurfaceElementType element_type;
+        SurfaceElementType element_type = SurfaceElementType::NONE;
 
 
         SurfaceElement(SurfaceElementId se, String name)

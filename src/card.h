@@ -25,9 +25,9 @@ class Card : X32Base
     public:
         Card(X32BaseParameter* basepar, Adda* _adda);
 
-        uint currentSongNumberChannels; // number of channels (e.g. 16 or 32)
-        uint currentSongTotalSeconds;
-        uint currentSongPositionSeconds;
+        uint currentSongNumberChannels = 0; // number of channels (e.g. 16 or 32)
+        uint currentSongTotalSeconds = 0;
+        uint currentSongPositionSeconds = 0;
 
         bool XLIVE_Playing = false;
         bool XLIVE_Recording = false;

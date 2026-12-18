@@ -130,6 +130,22 @@ void Mixer::Sync()
         helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "syncing %d changed Mixerparameters to hardware", changedParameterCount);
     }
 
+    // DSP2 PROGRAM
+    if (config->HasParameterChanged(DSP2_PROGRAM) && config->GetUint(DSP2_PROGRAM) != loadedDsp2Program)
+    {
+        loadedDsp2Program = config->GetUint(DSP2_PROGRAM);
+
+        if (!state->bodyless && !state->raspi && !config->IsModelAnyWing())
+        {
+            dsp->spi->CloseConnectionDsps();
+            dsp->spi->UploadBitstreamDsps(false, 0, loadedDsp2Program);
+            dsp->spi->OpenConnectionDsps();
+
+            // both DSPs are starting with default values -> send everything again
+            config->RefreshAll();
+        }
+    }
+
     vector<MP_ID> filter;
 
     // Mute Groups - check if mute group has changed
@@ -450,7 +466,10 @@ void Mixer::Sync()
         MP_CAT::FX_PARAMETER_TRANSIENTSHAPER,
         MP_CAT::FX_PARAMETER_OVERDRIVE,
         MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR,
-        MP_CAT::FX_PARAMETER_DYNAMICEQ
+        MP_CAT::FX_PARAMETER_DYNAMICEQ,
+        MP_CAT::FX_PARAMETER_DEFEEDBACK,
+        MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
+        MP_CAT::FX_PARAMETER_GUITARAMP
     };
     vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter_cat);
     for (auto const& fxSlot : changedIndexes)

@@ -277,7 +277,7 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
         if (surface_binding_encoder->mp_action == MixerparameterAction::CUSTOM)
         {
             // set label
-            lv_label_set_text(lvgl_encoder_widget->Label, surface_binding_encoder->custom_label.c_str());
+            SetLabelTextIfChanged(lvgl_encoder_widget->Label, surface_binding_encoder->custom_label.c_str());
 
             // hide slider
             lv_obj_set_flag(lvgl_encoder_widget->Slider, LV_OBJ_FLAG_HIDDEN, true);
@@ -297,7 +297,7 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
                 { 
                     Mixerparameter* parameter = config->GetParameter(id);
 
-                    lv_label_set_text(lvgl_encoder_widget->Label, parameter->GetLabelAndValue(index).c_str());
+                    SetLabelTextIfChanged(lvgl_encoder_widget->Label, parameter->GetLabelAndValue(index).c_str());
 
                     // Hide or Show Slider 
                     if (parameter->GetHideEncoderSlider())
@@ -346,7 +346,7 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
                 {
                     text = parameter_button->GetName();
                 }
-                lv_label_set_text(lvgl_encoder_widget->ButtonLabel, text.c_str());
+                SetLabelTextIfChanged(lvgl_encoder_widget->ButtonLabel, text.c_str());
 
                 // Button Highlight
                 if (parameter_button->GetBool(index))
@@ -364,13 +364,13 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
 
 void Page::ClearEncoder(LVGLEncoderWidget *binding)
 {
-    lv_label_set_text(binding->Label, "");
+    SetLabelTextIfChanged(binding->Label, "");
     lv_obj_set_flag(binding->Slider, LV_OBJ_FLAG_HIDDEN, true);
 }
 
 void Page::ClearEncoderButton(LVGLEncoderWidget *binding)
 {
-    lv_label_set_text(binding->ButtonLabel, "");
+    SetLabelTextIfChanged(binding->ButtonLabel, "");
     remove_style_label_bg_yellow(binding->ButtonLabel);
 }
 

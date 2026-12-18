@@ -32,7 +32,7 @@ class PageScenes: public Page
             switch (surface_element_id)
             {
                 case SurfaceElementId::DISPLAY_ENCODER_1:
-                    configindex += amount;
+                    configindex = helper->CheckBoundaries(configindex, amount, 0, 99);
                     break;
                 default:
                     break;

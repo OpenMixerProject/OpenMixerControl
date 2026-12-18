@@ -52,6 +52,9 @@ class CtrlClient : public X32Base
 		time_t timestamp;
 		struct tm datetime;
 
+        // last event of the surface for the debug-text in the header
+        struct { bool changed = false; uint board = 0; char command = ' '; uint8_t index = 0; uint16_t value = 0; } surfaceDebug;
+
         static void OnSurfaceCallback(void* arg, OMC_BOARD board, char command, uint8_t index, uint16_t value);
         void ProcessSurface(OMC_BOARD board, char command, uint8_t index, uint16_t value);
 

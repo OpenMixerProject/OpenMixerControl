@@ -51,7 +51,7 @@ class PageEq: public Page {
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, BANKING_EQ);
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_EQ_ENABLE);
 
-            DrawEq();
+            // don't draw EQ here as it is drawn in OnChange event afterwards
         }
 
         void OnChange(bool force_update) override
@@ -72,8 +72,31 @@ class PageEq: public Page {
         lv_chart_series_t* chartSeriesEQPhase;
         FxMath* fxmath;
 
-        void DrawEq() {
+        // values for each pixel that depend only on the samplerate (200 points between 20 Hz and 20 kHz)
+        static constexpr uint EQ_POINTS = 200;
+        uint tableSamplerate = 0;
+        float tableFreq[EQ_POINTS];
+        float tablePhi[EQ_POINTS]; // sin^2(omega / 2)
+        float tableCos[EQ_POINTS];
+        float tableSin[EQ_POINTS];
 
+        void CalcTables(uint samplerate) {
+            if (samplerate == tableSamplerate) {
+                return;
+            }
+
+            for (uint pixel = 0; pixel < EQ_POINTS; pixel++) {
+                tableFreq[pixel] = 20.0f * powf(1000.0f, ((float)pixel/(float)(EQ_POINTS - 1)));
+                float omega = (2.0f * PI * tableFreq[pixel]) / (float)samplerate;
+                float sinHalf = sinf(omega * 0.5f);
+                tablePhi[pixel] = sinHalf * sinHalf;
+                tableCos[pixel] = cosf(omega);
+                tableSin[pixel] = sinf(omega);
+            }
+            tableSamplerate = samplerate;
+        }
+
+        void DrawEq() {
             uint selectedChannelIndex = config->GetUint(SELECTED_CHANNEL);
 
             // Draw EQ only for normal and aux channels
@@ -83,86 +106,61 @@ class PageEq: public Page {
 
             bool lowCutEnabled = config->GetBool(CHANNEL_LOWCUT_ENABLE, selectedChannelIndex);
             bool eqEnabled = config->GetBool(CHANNEL_EQ_ENABLE, selectedChannelIndex);
+            float lowCutFreq = config->GetFloat(CHANNEL_LOWCUT_FREQ, selectedChannelIndex);
 
-            // calculate the filter-response between 20 Hz and 20 kHz for all 4 PEQs
-            float eqValue[200];
-            float freq;
+            CalcTables(config->GetUint(SAMPLERATE));
 
-            memset(&eqValue[0], 0, sizeof(eqValue));
-
-            // draw the amplitude response over frequency
-            int32_t* chartSeriesEqPoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQ);
-            
-            for (uint16_t pixel = 0; pixel < 200; pixel++) {
-                freq = 20.0f * powf(1000.0f, ((float)pixel/199.0f));
-
-                // LowCut
-                if (lowCutEnabled)
+            // the filter-coefficients are the same for all pixels, so calculate them only once
+            sPEQ peq[MAX_CHAN_EQS] = {};
+            if (eqEnabled)
+            {
+                for (uint i_peq = 0; i_peq < MAX_CHAN_EQS; i_peq++)
                 {
-                    eqValue[pixel] += fxmath->CalcFrequencyResponse_LC(freq, config->GetFloat(CHANNEL_LOWCUT_FREQ, selectedChannelIndex), config->GetUint(SAMPLERATE));
+                    peq[i_peq].type = config->GetUint(config->MpCalcId(CHANNEL_EQ_TYPE1, i_peq), selectedChannelIndex);
+                    peq[i_peq].fc = config->GetFloat(config->MpCalcId(CHANNEL_EQ_FREQ1, i_peq), selectedChannelIndex);
+                    peq[i_peq].Q = config->GetFloat(config->MpCalcId(CHANNEL_EQ_Q1, i_peq), selectedChannelIndex);
+                    peq[i_peq].gain = config->GetFloat(config->MpCalcId(CHANNEL_EQ_GAIN1, i_peq), selectedChannelIndex);
+                    fxmath->RecalcFilterCoefficients_PEQ(&peq[i_peq]);
                 }
-
-                if (eqEnabled)
-                {
-                    // PEQ
-                    for (uint8_t i_peq = 0; i_peq < MAX_CHAN_EQS; i_peq++)
-                    {
-                        sPEQ* peq = &state->rChannel[selectedChannelIndex].peq[i_peq];
-
-                        fxmath->RecalcFilterCoefficients_PEQ(peq);
-
-                        eqValue[pixel] += fxmath->CalcFrequencyResponse_PEQ(
-                            peq->a[0],
-                            peq->a[1],
-                            peq->a[2],
-                            peq->b[1],
-                            peq->b[2],
-                            freq,
-                            config->GetUint(SAMPLERATE)
-                        );
-                    }
-                }
-
-                // draw point
-                chartSeriesEqPoints[pixel] = eqValue[pixel] * 1000.0f; // convert to primary Y-axis range (+/-15 -> +/-15,000)
             }
 
-            // draw the phase response over frequency
+            // calculate the filter-response between 20 Hz and 20 kHz for LowCut and all 4 PEQs
+            int32_t* chartSeriesEqPoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQ);
             int32_t* chartSeriesEqPhasePoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQPhase);
-            for (uint16_t pixel = 0; pixel < 200; pixel++) {
-                freq = 20.0f * powf(1000.0f, ((float)pixel/199.0f));
-                float phase = 0.0f;
+
+            for (uint pixel = 0; pixel < EQ_POINTS; pixel++) {
+                float gain = 0.0f; // dB
+                float phase = 0.0f; // rad
 
                 // LowCut
                 if (lowCutEnabled)
                 {
-                    phase += fxmath->CalcPhaseResponse_LC(freq, config->GetFloat(CHANNEL_LOWCUT_FREQ, selectedChannelIndex));
+                    gain += fxmath->CalcFrequencyResponse_LC(tableFreq[pixel], lowCutFreq, tableSamplerate);
+                    phase += fxmath->CalcPhaseResponse_LC(tableFreq[pixel], lowCutFreq);
                 }
 
+                // PEQ
                 if (eqEnabled)
                 {
-                    // PEQ  
-                    for (uint8_t i_peq = 0; i_peq < MAX_CHAN_EQS; i_peq++)
+                    float magnitudeSquared = 1.0f;
+                    float real = 1.0f;
+                    float imag = 0.0f;
+                    for (uint i_peq = 0; i_peq < MAX_CHAN_EQS; i_peq++)
                     {
-                        sPEQ* peq = &state->rChannel[selectedChannelIndex].peq[i_peq];
-
-                        phase += fxmath->CalcPhaseResponse_PEQ(
-                            peq->a[0],
-                            peq->a[1],
-                            peq->a[2],
-                            1.0f,
-                            peq->b[1],
-                            peq->b[2],
-                            freq,
-                            config->GetUint(SAMPLERATE));
+                        fxmath->CalcResponse_PEQ(&peq[i_peq], tablePhi[pixel], tableCos[pixel], tableSin[pixel], &magnitudeSquared, &real, &imag);
                     }
+
+                    // limit to -100dB, as log10(0) is not defined (e.g. center of a notch)
+                    gain += 10.0f * log10f(max(magnitudeSquared, 1e-10f));
+                    phase += atan2f(imag, real);
                 }
 
                 // limit phase to +/- PI
                 while (phase > PI)  phase -= 2.0f * PI;
                 while (phase < -PI) phase += 2.0f * PI;
 
-                // draw point
+                // draw points
+                chartSeriesEqPoints[pixel] = gain * 1000.0f; // convert to primary Y-axis range (+/-15 -> +/-15,000)
                 chartSeriesEqPhasePoints[pixel] = phase * (-15000.0f / PI); // convert to secondary Y-axis range (+/-PI -> +/-15,000)
             }
 

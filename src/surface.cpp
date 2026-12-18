@@ -553,7 +553,8 @@ void Surface::LoadBank(OMCBankTarget target, OMCBankId id)
 		}
 	}
 
-    bankloaded.insert({target, id});
+    // insert() would keep the first bank forever
+    bankloaded.insert_or_assign(target, id);
 }
 
 void Surface::LoadAssignBank(X32AssignBankId bankId)
@@ -592,7 +593,10 @@ X32FaderBank* Surface::GetBank(OMCBankId id)
 // reset the banks to default blank
 void Surface::ResetBank(OMCBankId id)
 {
-    banks[(uint)id]->Reset();
+    if (banks[(uint)id] != 0)
+    {
+        banks[(uint)id]->Reset();
+    }
 }
 
 // bit 0=CCW, bit 6=center, bit 12 = CW, bit 15=encoder-backlight
@@ -1065,6 +1069,8 @@ void Surface::SetEncoderRing(uint8_t boardId, uint8_t index, uint8_t ledMode, ui
             leds = CalcEncoderRingLedDirect(ledPct);
             break;
         case 6: // direct position of led (max 13)
+            if (ledPct < 1) { ledPct = 1; }
+            if (ledPct > 13) { ledPct = 13; }
             leds = (1U << (ledPct-1));
             break;
     }

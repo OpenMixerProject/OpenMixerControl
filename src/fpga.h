@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdint.h>
+#include <chrono>
 #include "../lib/WString.h"
 #include "base.h"
 #include "uart.h"
@@ -18,6 +19,8 @@
 #define FPGA_IDX_ROUTING   0    // reserve 200 slots
 #define FPGA_IDX_CH_VOL    200  // here we need 40 values here
 #define FPGA_UART_BUFFER_SIZE  450 // slightly more than the longest message (408 bytes)
+#define FPGA_UART_RX_BUFFER_SIZE  2048 // must be bigger than the longest possible message (255 * 4 = 1020 bytes)
+#define FPGA_UART_RX_TIMEOUT_MS  30 // discard incomplete message if no more data is received within this time
 
 namespace OMC
 {
@@ -63,18 +66,24 @@ class Fpga : public X32Base
 
     private:
         Uart* uart;
-        char fpgaRxBufferUart[FPGA_UART_BUFFER_SIZE];
-        char fpgaTxBufferUart[FPGA_UART_BUFFER_SIZE];
-        uint8_t configData;
-        uint8_t AES50Counter;
-        bool AES50PhantomPowerState[2][48]; // [AES50A/B][Channel1-48]
-        float AES50HeadampGains[2][48]; // [AES50A/B][Channel1-48]
+        char fpgaRxBufferUart[FPGA_UART_RX_BUFFER_SIZE] = {};
+        uint fpgaRxBufferLength = 0; // number of received bytes that are not processed yet
+        std::chrono::steady_clock::time_point fpgaRxLastDataTime;
+        char fpgaTxBufferUart[FPGA_UART_BUFFER_SIZE] = {};
+        uint8_t configData = 0;
+        uint8_t AES50Counter = 0;
+        bool AES50PhantomPowerState[2][48] = {}; // [AES50A/B][Channel1-48]
+        float AES50HeadampGains[2][48] = {}; // [AES50A/B][Channel1-48]
         
       	uint8_t AES50Device;
+        void AES50ProcessRxBuffer(bool discardIncomplete);
+        void AES50ProcessMessage(const char* message);
         bool AES50CalcChecksum(char* buf, bool insertChecksum);
         int wrapRingBufferIndex(int index, int bufLen);
         uint8_t fixInputRoutingForDifferentProductTypes(uint8_t signalSource);
         uint8_t fixOutputRoutingForDifferentProductTypes(uint8_t signalSink);
+
+        String GetAES50DeviceName(uint8_t deviceChar);
 };
 
 }

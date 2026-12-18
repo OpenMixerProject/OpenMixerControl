@@ -18,15 +18,28 @@ class SurfaceControllerXM32 : public SurfaceController
 
         Uart* uart;
 
-        int surfacePacketCurrentIndex = 0;
-        int surfacePacketCurrent = 0;
-        uint8_t surfacePacketBuffer[SURFACE_MAX_PACKET_LENGTH][6];
+        // state-machine for received data
+        enum class SurfaceParserState { Package, BoardId, Checksum, Resync };
+        SurfaceParserState surfaceParserState = SurfaceParserState::Package;
+        uint8_t surfacePacketBuffer[SURFACE_MAX_PACKET_DATA]; // class, index, value (1 or 2 bytes)
+        uint8_t surfacePacketLength = 0;
+        uint8_t surfaceExpectedChecksum = 0;
+        void ProcessSurfaceByte(uint8_t data);
+        void ProcessSurfacePackage();
+
         char surfaceBufferUart[256]; // buffer for UART-readings
         uint8_t receivedBoardId = 0; // BoardID from last received surface event, needed for short messages!
 
         uint blinkwait = 0;
         bool blinkstate = false;
         set<SurfaceElementId> blinklist;
+
+        // last sent state of the meter-LEDs. Sending all meters every 50ms would use more than
+        // one third of the bandwidth of the serial port, so only changed values are sent
+        static constexpr uint8_t METER_BOARDS = 9; // highest BoardId + 1
+        static constexpr uint8_t METER_INDEXES = 9;
+        uint8_t meterLeds[METER_BOARDS][METER_INDEXES] = {};
+        uint8_t meterRefresh[METER_BOARDS][METER_INDEXES] = {}; // 0 = send in any case
 
         SurfaceFader faders[XM32_MAX_FADERS];
 

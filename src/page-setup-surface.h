@@ -29,8 +29,8 @@ class PageSetupSurface: public Page
         vector<MixerparameterAction> actions;
         vector<MP_ID> mixerparameters;
 
-        OMCAssignBank* bank;
-        SurfaceBindingParameter* binding_parameter;
+        OMCAssignBank* bank = nullptr;
+        SurfaceBindingParameter* binding_parameter = nullptr;
 
         void FillGroups()
         {
@@ -128,6 +128,11 @@ class PageSetupSurface: public Page
                     {
                         break;
                     }
+                }
+                if (action_index >= actions.size())
+                {
+                    // action is not available for this control, e.g. NONE on a LCD
+                    action_index = 0;
                 }
                 selected_action = action_index;
                 UpdateAction();
@@ -227,13 +232,14 @@ class PageSetupSurface: public Page
         void UpdateMixerparameterIndex()
         {
             String roller_target_items;
-            MP_ID mixerparameterId = mixerparameters.at(selected_mixerparameter);
+            // some groups have no (numeric) Mixerparameter at all
+            MP_ID mixerparameterId = (selected_mixerparameter < mixerparameters.size()) ? mixerparameters.at(selected_mixerparameter) : NONE;
             Mixerparameter* mixerparameter = config->GetParameter(mixerparameterId);
             uint instances = mixerparameter->GetInstances();
 
             if (actions[selected_action] == MixerparameterAction::LCD_Channel)
             {
-                selected_mixerparameter_index_upper_bound = MAX_VCHANNELS;
+                selected_mixerparameter_index_upper_bound = MAX_VCHANNELS - 1;
 
                 for(uint i = 0; i < MAX_VCHANNELS; i++)
                 {
@@ -254,7 +260,7 @@ class PageSetupSurface: public Page
             }
             else if (actions[selected_action] == MixerparameterAction::LCD_Artnet)
             {
-                selected_mixerparameter_index_upper_bound = MAX_ARTNET_CHANNELS;
+                selected_mixerparameter_index_upper_bound = MAX_ARTNET_CHANNELS - 1;
 
                 for(uint i = 0; i < MAX_ARTNET_CHANNELS; i++)
                 {
@@ -274,6 +280,11 @@ class PageSetupSurface: public Page
             else
             {
                 selected_mixerparameter_index_upper_bound = mixerparameter->GetInstances()-1;
+                if (selected_mixerparameter_index > selected_mixerparameter_index_upper_bound)
+                {
+                    selected_mixerparameter_index = selected_mixerparameter_index_upper_bound;
+                }
+
 
                 for(uint i = 0; i < instances; i++)
                 {
@@ -402,7 +413,7 @@ class PageSetupSurface: public Page
                     UpdateGroup();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_4:
-                    selected_mixerparameter = helper->CheckBoundaries(selected_mixerparameter, amount, 0, mixerparameters.size()-1);
+                    selected_mixerparameter = mixerparameters.empty() ? 0 : helper->CheckBoundaries(selected_mixerparameter, amount, 0, mixerparameters.size()-1);
                     UpdateMixerparameter();    
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_5:
@@ -412,8 +423,7 @@ class PageSetupSurface: public Page
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_6:
                     {
-                        Mixerparameter* parameter = config->GetParameter(mixerparameters.at(selected_mixerparameter));
-                        if (parameter)
+                        if (selected_mixerparameter < mixerparameters.size())
                         {
                             selected_mixerparameter_index = helper->CheckBoundaries(selected_mixerparameter_index, amount, 0, selected_mixerparameter_index_upper_bound);                           
                         }
@@ -438,6 +448,11 @@ class PageSetupSurface: public Page
                 case SurfaceElementId::DISPLAY_ENCODER_BUTTON_5:
                 case SurfaceElementId::DISPLAY_ENCODER_BUTTON_6:
                     {
+                        if (selected_mixerparameter >= mixerparameters.size() || selected_action >= actions.size())
+                        {
+                            break;
+                        }
+
                         // Apply Binding
                         SurfaceBindingParameter* par = bank->bindingMap->at(controls.at(selected_control));
                         par->FillBindingParameter(actions[selected_action], mixerparameters[selected_mixerparameter], selected_mixerparameter_index);

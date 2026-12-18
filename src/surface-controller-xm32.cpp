@@ -53,220 +53,135 @@ SurfaceControllerXM32::SurfaceControllerXM32(X32BaseParameter* basepar) : Surfac
     }
 }
 
+/*
+    Data from the surface:
+
+        FE 88                   BoardId (0x80 + id), valid for all following packages
+        66 01 FB 00 FE 12       long package:  class, index, value (LSB), value (MSB), 0xFE, checksum
+        62 00 98 FE 33          short package: class, index, value, 0xFE, checksum
+
+    The packages can be split at any position over several UART-readings, for example:
+
+        this run         66 01 FB 00 FE 12 | 66 02
+        next run         46 02 FE 44 | 66 03 D6 02 FE 33
+
+    So every byte is put into a small state-machine, which keeps its state until the next reading.
+
+    Caution: the value itself can be 0xFE as well (e.g. an encoder turned two steps to the left or the
+    LSB of a fader). There is no package without a value, so a 0xFE at the third position is always data.
+*/
 void SurfaceControllerXM32::ProcessUartData()
 {
-    uint8_t receivedClass = 0;
-    uint8_t receivedIndex = 0;
-    uint16_t receivedValue = 0;
-    bool lastPackageIncomplete = false;
-
     int bytesToProcess = uart->Rx(&surfaceBufferUart[0], sizeof(surfaceBufferUart));
 
     if (bytesToProcess <= 0) {
         return;
     }
 
-    // first init package buffer with 0x00s
-    for (uint8_t package=0; package<SURFACE_MAX_PACKET_LENGTH;package++){
-        // start at surfacePacketCurrentIndex to not overwrite saved data from last incomplete package
-        for (int i = surfacePacketCurrentIndex; i < 6; i++) {
-            surfacePacketBuffer[package][i]=0x00;
-        }
-        surfacePacketCurrentIndex=0;
-    }
-
     if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
         printf("DEBUG_SURFACE: ");
-
-        // print received values on one row
-        bool divide_after_next_dbg = false;
         for (int i = 0; i < bytesToProcess; i++) {
-            if (divide_after_next_dbg && ((uint8_t)surfaceBufferUart[i] == 0xFE)) {
-                printf("| ");
-                divide_after_next_dbg = false;
-            }
             printf("%02X ", (uint8_t)surfaceBufferUart[i]); // empfangene Bytes als HEX-Wert ausgeben
-            if (divide_after_next_dbg){
-                printf("| ");
-                divide_after_next_dbg = false;
-            } 
-            if ((uint8_t)surfaceBufferUart[i] == 0xFE) {
-                divide_after_next_dbg=true;
-            }
         }
         printf("\n");
     }
 
-    // break up received data into packages
-    bool divide_after_next = false;
     for (int i = 0; i < bytesToProcess; i++) {
-
-        if (divide_after_next && ((uint8_t)surfaceBufferUart[i] == 0xFE)) {
-            // previous package had no checksum
-            surfacePacketCurrent++;
-            surfacePacketCurrentIndex=0;
-            divide_after_next = false;
-        }
-
-        surfacePacketBuffer[surfacePacketCurrent][surfacePacketCurrentIndex++] = (uint8_t)surfaceBufferUart[i];
-
-        if (divide_after_next) {
-            surfacePacketCurrent++;
-            surfacePacketCurrentIndex=0;
-            divide_after_next = false;
-        }
-
-        // use 0xFE as package divider
-        if (((uint8_t)surfaceBufferUart[i] == 0xFE))
-        {
-            divide_after_next = true;
-        }
+        ProcessSurfaceByte((uint8_t)surfaceBufferUart[i]);
     }
+}
 
-    if (divide_after_next){
-        // divide_after_next got no usage, because the uartBuffer was emptied out -> reason: no checksum was send
-        // clean up this situation
-        surfacePacketCurrent++;
-        while (surfacePacketCurrentIndex < 6){  
-            // fill with zero - maybe not needed
-            surfacePacketBuffer[surfacePacketCurrent][surfacePacketCurrentIndex++]=0x00;
-        }
-        surfacePacketCurrentIndex=0;
-    }
-
-    if (
-        (surfacePacketCurrentIndex!=0) &&
-        !((surfacePacketBuffer[surfacePacketCurrent][3]==0xFE) | (surfacePacketBuffer[surfacePacketCurrent][4]==0xFE))
-    ){
-        // last package was incomplete, save it for next run
-        /*
-            Example1:                                  _____ incomplete, has no 0xFE (and is too short)
-                                                    /  
-            this run         66 01 FB 00 FE 12 | 66 02
-
-            next run         46 02 FE 44 | 66 03 D6 02 FE 33 | 66 04 73 02 FE 15 | 66 05 4E 03 FE 38 | 66 06 21 02 FE 65 |
-                            \
-                            \____ take the bytes from the last incomplete package and glue it together
-
-
-            Example2:                                        _____ incomplete, has no 0xFE
-                                                            / 
-            this run         66 05 EF 0E FE 0C | 66 06 52 0D
-
-            next run         FE 29 | 66 07 C2 0C FE 39
-                            \
-                            \____ take the bytes from the last incomplete package and glue it together
-            
-        */
-
-        helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "surfacePacketCurrent=%d seems incomplete? surfacePacketCurrentIndex=%d", surfacePacketCurrent, surfacePacketCurrentIndex);
-        lastPackageIncomplete = true;
-    }
-
-
-    if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
-        printf("DEBUG_SURFACE: ");
-        
-        // print packages, one in a row    
-        uint8_t packagesToPrint = surfacePacketCurrent;
-        if (lastPackageIncomplete){
-            packagesToPrint++;
-        }
-        printf("surfacePacketCurrent=%d\n", surfacePacketCurrent);
-
-        for (int package=0; package < packagesToPrint; package++) {
-            printf("surfaceProcessUartData(): Package %d: ", package);
-            for (uint8_t i = 0; i<6; i++){
-                printf("%02X ", (uint8_t)surfacePacketBuffer[package][i]);
-            }
-            if (surfacePacketBuffer[package][0] == 0xFE){
-                printf("  <--- Board %d", surfacePacketBuffer[package][1] & 0x7F);
-            } else if (lastPackageIncomplete){
-                printf("  <--- incomplete, saved for next run");
-            }
-            printf("\n");
-        } 
-    }   
-
-
-    for (int8_t package=0; package < surfacePacketCurrent;package++){
-
-        if (surfacePacketBuffer[package][0] == 0xFE){
-            // received BoardId
-            uint8_t receivedBoardIdtemp = surfacePacketBuffer[package][1] & 0x7F;
-            switch(receivedBoardIdtemp){
+void SurfaceControllerXM32::ProcessSurfaceByte(uint8_t data)
+{
+    switch (surfaceParserState)
+    {
+        case SurfaceParserState::BoardId:
+            switch (data & 0x7F) {
                 case 0:
                 case 1:
                 case 4:
                 case 5:
                 case 8:
-                    receivedBoardId = receivedBoardIdtemp;
+                    receivedBoardId = data & 0x7F;
                     break;
             }
-        } else
-        {   
-            receivedClass = surfacePacketBuffer[package][0];
-            receivedIndex = surfacePacketBuffer[package][1];
-            
-            if ((uint8_t)(surfacePacketBuffer[package][3]) == 0xFE)
-            {
-                // short package - uint8_t !!
-
-                receivedValue = (uint16_t)surfacePacketBuffer[package][2];
-                
-                // TODO: Check checksum
-                //receivedChecksum = surfacePacketBuffer[package][4];
+            if (data != 0xFE) {
+                surfaceParserState = SurfaceParserState::Package;
             }
-            else if ((uint8_t)(surfacePacketBuffer[package][4]) == 0xFE)
-            {
-                // long package - uint16_t !!
-                // for example: fader value
+            return;
 
-                receivedValue = ((uint16_t)surfacePacketBuffer[package][3] << 8) | (uint16_t)surfacePacketBuffer[package][2];
-                
-                // TODO: Check checksum
-                //receivedChecksum = surfacePacketBuffer[package][5];
+        case SurfaceParserState::Checksum:
+            surfaceParserState = SurfaceParserState::Package;
+            surfacePacketLength = 0;
+
+            // TODO: reject packages with wrong checksum
+            if ((data == surfaceExpectedChecksum) ||
+                ((data != 0xFE) && (data != 'f') && (data != 'b') && (data != 'e')))
+            {
+                return;
             }
-        
+            // this package had no checksum -> data is already the first byte of the next package
+            break;
 
-            // only process valid packages
-            bool valid = true;
+        case SurfaceParserState::Resync:
+            // more bytes than expected -> ignore everything until end of package
+            if (data == 0xFE) {
+                surfaceExpectedChecksum = 0;
+                surfaceParserState = SurfaceParserState::Checksum;
+            }
+            return;
 
-            switch (receivedClass){
-                case 'f':
-                case 'b':
-                case 'e':
-                    break;
-                default:
-                    valid = false;
-                    break;
-            }       
-
-            if (valid)
-            {
-                helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "Callback: BoardId 0x%02X, Class 0x%02X, Index 0x%02X, Value 0x%04X", receivedBoardId, receivedClass, receivedIndex, receivedValue);
-                surfaceCallback(callbackArg, (OMC_BOARD)receivedBoardId, (char)receivedClass, receivedIndex, receivedValue);
-            } 
-        }
+        case SurfaceParserState::Package:
+            break;
     }
 
-    // all packages are processed
-    // now clean up for next run
+    if ((data == 0xFE) && (surfacePacketLength == 0)) {
+        surfaceParserState = SurfaceParserState::BoardId;
+        return;
+    }
 
-    if (lastPackageIncomplete){
-        // copy last incomplete package to package0 for next run
-        for (uint8_t i=0; i < surfacePacketCurrentIndex; i++){
-            surfacePacketBuffer[0][i] = surfacePacketBuffer[surfacePacketCurrent][i];
-        }
+    if ((data == 0xFE) && (surfacePacketLength >= 3)) {
+        // end of package
+        ProcessSurfacePackage();
+        surfaceParserState = SurfaceParserState::Checksum;
+        return;
+    }
 
-        // reset index for next run
-        lastPackageIncomplete=false;
-        surfacePacketCurrent=0;
-        // do NOT touch surfacePacketCurrentIndex!
-    }else {
-        // reset index for next run
-        surfacePacketCurrent=0;
-        surfacePacketCurrentIndex=0;
+    if (surfacePacketLength >= SURFACE_MAX_PACKET_DATA) {
+        surfacePacketLength = 0;
+        surfaceParserState = SurfaceParserState::Resync;
+        return;
+    }
+
+    surfacePacketBuffer[surfacePacketLength++] = data;
+}
+
+void SurfaceControllerXM32::ProcessSurfacePackage()
+{
+    uint8_t receivedClass = surfacePacketBuffer[0];
+    uint8_t receivedIndex = surfacePacketBuffer[1];
+    uint16_t receivedValue = surfacePacketBuffer[2]; // short package - uint8_t
+
+    if (surfacePacketLength == 4) {
+        // long package - uint16_t, for example fader value
+        receivedValue |= (uint16_t)surfacePacketBuffer[3] << 8;
+    }
+
+    // same calculation as in calculateChecksum()
+    int32_t sum = 0xFE - receivedBoardId - (surfacePacketLength - 2);
+    for (uint8_t i = 0; i < surfacePacketLength; i++) {
+        sum -= surfacePacketBuffer[i];
+    }
+    surfaceExpectedChecksum = sum & 0x7F;
+
+    // only process valid packages
+    if ((receivedClass != 'f') && (receivedClass != 'b') && (receivedClass != 'e')) {
+        return;
+    }
+
+    helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "Callback: BoardId 0x%02X, Class 0x%02X, Index 0x%02X, Value 0x%04X", receivedBoardId, receivedClass, receivedIndex, receivedValue);
+    if (surfaceCallback) {
+        surfaceCallback(callbackArg, (OMC_BOARD)receivedBoardId, (char)receivedClass, receivedIndex, receivedValue);
     }
 }
 
@@ -298,8 +213,8 @@ void SurfaceControllerXM32::SendData(MessageBase* message, bool addChecksum)
 uint8_t SurfaceControllerXM32::calculateChecksum(const char* data, uint16_t len) {
   // a single message can contain up to max. 64 chars
   int32_t sum = 0xFE;
-  for (uint8_t i = 0; i < (len-1); i++) {
-    sum -= data[i];
+  for (uint16_t i = 0; i < (len-1); i++) {
+    sum -= (uint8_t)data[i];
   }
   sum -= (len - 3); // remove 2-byte HEADER (0xFE 0x8i) and 1-byte end (0xFE)
 
@@ -309,6 +224,9 @@ uint8_t SurfaceControllerXM32::calculateChecksum(const char* data, uint16_t len)
 
 
 void SurfaceControllerXM32::Reset() {
+    // surface lost its state -> send all meters again
+    memset(&meterRefresh[0][0], 0, sizeof(meterRefresh));
+
     FaderReset();
     FaderReset();
 }
@@ -322,6 +240,7 @@ void SurfaceControllerXM32::Blink()
         for(SurfaceElementId buttonId : blinklist)
         {
             SurfaceElement* button = config->GetSurfaceElement(buttonId);
+            if (button == 0) { continue; }
             SetLedRaw((uint)button->GetBoard(), (uint)button->GetIndex(), blinkstate);
         }
 
@@ -356,12 +275,14 @@ void SurfaceControllerXM32::FaderReset() {
 
 void SurfaceControllerXM32::SetFader(uint8_t boardId, uint8_t index, uint16_t position) {
     uint8_t faderindex = GetChannelstripIndex(boardId, index);
+    if (faderindex >= XM32_MAX_FADERS) { return; }
     helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE, "Want to move fader at index %d to %d", faderindex, position);
     faders[faderindex].position_wanted = position;
 }
 
 void SurfaceControllerXM32::FaderMoved(uint8_t boardId, uint8_t index, uint16_t value) {
     uint8_t faderindex = GetChannelstripIndex(boardId, index);
+    if (faderindex >= XM32_MAX_FADERS) { return; }
     helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE, "Fader at index %d moved to %d", faderindex, value);
     faders[faderindex].position_wanted = value;
     faders[faderindex].position_real = value;
@@ -492,6 +413,18 @@ void SurfaceControllerXM32::SetMeterLed(uint8_t boardId, uint8_t index, uint8_t 
     // index = 0 ... 8
     // leds = 8-bit bitwise (bit 0=-60dB ... 4=-6dB, 5=Clip, 6=Gate, 7=Comp)
 
+    // send only changed values (and a refresh from time to time)
+    if ((boardId < METER_BOARDS) && (index < METER_INDEXES))
+    {
+        if ((meterRefresh[boardId][index] > 0) && (meterLeds[boardId][index] == leds))
+        {
+            meterRefresh[boardId][index]--;
+            return;
+        }
+        meterLeds[boardId][index] = leds;
+        meterRefresh[boardId][index] = SURFACE_METER_REFRESH;
+    }
+
     // 0xFE, 0x8i, class, index, data[], 0xFE, chksum
     // 0x4C, index, leds.b[]
     SurfaceMessage message;
@@ -513,10 +446,12 @@ void SurfaceControllerXM32::SetLcd(LcdData* p_data, uint p_textCount)
     message.AddDataByte(p_data->icon.x);
     message.AddDataByte(p_data->icon.y);
     for (int i=0;i<p_textCount;i++){
-        message.AddDataByte(p_data->texts[i].size + strlen(p_data->texts[i].text.c_str())); // size + textLength
+        // size and length share one byte: 0x00 = small, 0x20 = large -> maximum of 31 characters
+        String text = p_data->texts[i].text.substring(0, 31);
+        message.AddDataByte(p_data->texts[i].size + text.length()); // size + textLength
         message.AddDataByte(p_data->texts[i].x);
         message.AddDataByte(p_data->texts[i].y);
-        message.AddString(p_data->texts[i].text.c_str()); // this is ASCII, so we can omit byte-stuffing  
+        message.AddString(text.c_str()); // this is ASCII, so we can omit byte-stuffing  
     }
     SendData(&message, true);
 }
@@ -540,6 +475,7 @@ void SurfaceControllerXM32::SetLcd(LcdData* p_data, uint p_textCount)
         }
 
         SurfaceElement *element = config->GetSurfaceElement(buttonOrLed);
+        if (element == 0) { return; }
         SetLedRaw((uint)element->GetBoard(), (uint)element->GetIndex(), ledOn);
     }
 }

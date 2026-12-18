@@ -68,7 +68,7 @@ RUN wget https://raw.githubusercontent.com/OpenMixerProject/OpenX32/refs/heads/m
 
 # download, compile and install libz into ${BUILD_DIR}/opt/cross
 RUN cd ${BUILD_DIR} \
-        && wget https://zlib.net/zlib-1.3.2.tar.gz \
+        && wget https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz \
         && tar -xf zlib-1.3.2.tar.gz \
         && rm zlib-1.3.2.tar.gz \
         && cd zlib-1.3.2 \

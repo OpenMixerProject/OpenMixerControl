@@ -24,7 +24,7 @@ class Mixerparameter
 
         MP_ID parameter_id;
         MP_CAT category;        // category of parameter, e.g. setting, channel, fx
-        MP_VALUE_TYPE value_type;
+        MP_VALUE_TYPE value_type = MP_VALUE_TYPE::FLOAT;
 
         // Mixerparameter is only used for the Client (don't need to be transmitted via OSC)
         bool clientParameter = false;
@@ -36,9 +36,9 @@ class Mixerparameter
 
         MP_UOM unitOfMeasurement = MP_UOM::NONE;
 
-        float value_min;
-        float value_max;
-        float value_standard;
+        float value_min = 0.0f;
+        float value_max = 0.0f;
+        float value_standard = 0.0f;
 
         String value_string_standard;
 
@@ -95,6 +95,23 @@ class Mixerparameter
             if (index >= instances)
             {
                 __throw_out_of_range((String("The index ") + String(index) + String(" is bigger than the specified instances of ") + String(instances) + String(" (zero based!) of the Mixerparameter ") + GetName() + String(".")).c_str());
+            }
+        }
+
+        /// @brief Checks if a numeric value is available for this index. MP_ID::NONE and
+        /// strings have no numeric values, even if the index is within the number of instances.
+        bool HasValue(uint index)
+        {
+            return index < instances && index < value.size();
+        }
+
+        /// @brief Checks that the Mixerparameter holds numeric values.
+        /// @throws std::logic_error
+        void CheckHasValue(uint index)
+        {
+            if (!HasValue(index))
+            {
+                __throw_logic_error((String("The Mixerparameter ") + GetName() + String(" has no numeric value.")).c_str());
             }
         }
 
@@ -412,10 +429,12 @@ class Mixerparameter
             
             if (value_type == MP_VALUE_TYPE::STRING)
             {
-                value_string[index] = value_string_standard + String(index);
+                // same numbering as in DefStandard_String()
+                value_string[index] = value_string_standard + String(value_string_autoincrement_zerobased ? index : index + 1);
             }
             else
             {
+                CheckHasValue(index);
                 value[index] = value_standard;
             }
         }
@@ -427,6 +446,7 @@ class Mixerparameter
         {
             CheckIndex(index);
             CheckNotReadonly();
+            CheckHasValue(index);
 
             if (newValue > value_max) {
                 newValue = value_max;
@@ -443,6 +463,7 @@ class Mixerparameter
         {
             CheckIndex(index);
             CheckNotReadonly();
+            CheckHasValue(index);
 
             if (newValue > value_max) {
                 newValue = value_max;
@@ -459,6 +480,7 @@ class Mixerparameter
         {
             CheckIndex(index);
             CheckNotReadonly();
+            CheckHasValue(index);
 
             if (newValue > value_max) {
                 newValue = value_max;
@@ -475,6 +497,7 @@ class Mixerparameter
         {
             CheckIndex(index);
             CheckNotReadonly();
+            CheckHasValue(index);
 
             if (newValue > value_max) {
                 newValue = value_max;
@@ -492,7 +515,18 @@ class Mixerparameter
             CheckIndex(index);
             CheckNotReadonly();
 
+            if (index >= value_string.size())
+            {
+                __throw_logic_error((String("The Mixerparameter ") + GetName() + String(" is not a string.")).c_str());
+            }
+
             value_string[index] = newValue;
+        }
+
+        // Without this overload the compiler converts a "const char*" to bool (!) and not to String
+        void Set(const char* newValue, uint index = 0)
+        {
+            Set(String(newValue), index);
         }
 
         float Get(uint index = 0)
@@ -502,7 +536,7 @@ class Mixerparameter
 
         float GetFloat(uint index = 0)
         {
-            if (index < instances)
+            if (HasValue(index))
             {
                 return value[index];
             }
@@ -512,7 +546,7 @@ class Mixerparameter
 
         int GetInt(uint index = 0)
         {
-            if (index < instances)
+            if (HasValue(index))
             {            
                 return (int)value[index];
             }
@@ -522,7 +556,7 @@ class Mixerparameter
 
         uint GetUint(uint index = 0)
         {
-            if (index < instances)
+            if (HasValue(index))
             {
                 return (uint)value[index];
             }
@@ -532,7 +566,7 @@ class Mixerparameter
 
         String GetString(uint index = 0)
         {
-            if (index < instances && value_type == MP_VALUE_TYPE::STRING)
+            if (index < value_string.size() && value_type == MP_VALUE_TYPE::STRING)
             {
                 return value_string[index];
             }
@@ -542,7 +576,7 @@ class Mixerparameter
 
         uint GetPercent(uint index = 0)
         {
-            if (index < instances)
+            if (HasValue(index) && value_max > value_min)
             {
                 float onehunderedpercent = value_max - value_min;
                 float value_normiert = value[index] - value_min;
@@ -555,7 +589,7 @@ class Mixerparameter
 
         bool GetBool(uint index = 0)
         {
-            if (index < instances && value_type == MP_VALUE_TYPE::BOOL)
+            if (HasValue(index) && value_type == MP_VALUE_TYPE::BOOL)
             {
                 return (bool)value[index];
             }
@@ -588,6 +622,8 @@ class Mixerparameter
             {
                 return;
             }
+
+            CheckHasValue(index);
 
             if (stepsize == 0)
             {
@@ -646,6 +682,11 @@ class Mixerparameter
         {
             CheckIndex(index);
             CheckNotReadonly();
+
+            if (value_type != MP_VALUE_TYPE::STRING)
+            {
+                CheckHasValue(index);
+            }
             
             if (value_type == MP_VALUE_TYPE::BOOL)
             {
@@ -733,9 +774,9 @@ class Mixerparameter
             {
                 if (value_type == MP_VALUE_TYPE::STRING)
                 {
-                    return value_string[index];
+                    return GetString(index);
                 }
-                else
+                else if (HasValue(index))
                 {
                     return FormatValue_Intern(value[index], index, false);
                 }
@@ -763,12 +804,15 @@ class Mixerparameter
                 category == MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR ||
                 category == MP_CAT::FX_PARAMETER_OVERDRIVE ||
                 category == MP_CAT::FX_PARAMETER_REVERB ||
-                category == MP_CAT::FX_PARAMETER_TRANSIENTSHAPER;
+                category == MP_CAT::FX_PARAMETER_TRANSIENTSHAPER ||
+                category == MP_CAT::FX_PARAMETER_DEFEEDBACK ||
+                category == MP_CAT::FX_PARAMETER_SURROUNDUPMIXER ||
+                category == MP_CAT::FX_PARAMETER_GUITARAMP;
         }
 
         MixerparameterAction GetPreferredAction()
         {
-            MixerparameterAction action;
+            MixerparameterAction action = MixerparameterAction::NONE;
 
             switch (value_type)
             {
@@ -793,6 +837,15 @@ class Mixerparameter
         bool IsNoConfig()
         {            
             return _no_config;
+        }
+
+        /// @brief Check if Set(), Change(), Toggle() and Reset() are allowed for this index. These
+        /// functions are throwing exceptions otherwise, which terminates the whole program.
+        bool IsChangeable(uint index)
+        {
+            return !readonly &&
+                index < instances &&
+                (value_type == MP_VALUE_TYPE::STRING ? index < value_string.size() : HasValue(index));
         }
 
         bool IsReadonly()

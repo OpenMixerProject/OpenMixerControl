@@ -25,10 +25,10 @@ namespace OMC
             //float GetValue(uint16_t channel);
 
         private:
-            artnet_node node;
-            uint8_t dmxOutput[MAX_ARTNET_CHANNELS];
-            float dmx[MAX_ARTNET_CHANNELS];
-            float dmxDest[MAX_ARTNET_CHANNELS];
-            float dmxStep[MAX_ARTNET_CHANNELS];
+            artnet_node node = nullptr;
+            uint8_t dmxOutput[MAX_ARTNET_CHANNELS] = {};
+            float dmx[MAX_ARTNET_CHANNELS] = {};
+            float dmxDest[MAX_ARTNET_CHANNELS] = {};
+            float dmxStep[MAX_ARTNET_CHANNELS] = {}; // has the sign of the fade (positive = fade in, negative = fade out)
     };
 }

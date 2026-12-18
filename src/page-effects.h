@@ -15,6 +15,9 @@ class PageEffects: public Page {
         uint banking = 0;
         uint bankingBefore = 0;
 
+        // number of rows in the table: 3 rows for the name, the remaining rows are for the parameters
+        static constexpr uint FX_TABLE_ROWS = 102;
+
         vector<MP_CAT> filter_cat_fx = {
             MP_CAT::FX_PARAMETER_REVERB,
             MP_CAT::FX_PARAMETER_CHORUS,
@@ -22,7 +25,10 @@ class PageEffects: public Page {
             MP_CAT::FX_PARAMETER_TRANSIENTSHAPER,
             MP_CAT::FX_PARAMETER_OVERDRIVE,
             MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR,
-            MP_CAT::FX_PARAMETER_DYNAMICEQ
+            MP_CAT::FX_PARAMETER_DYNAMICEQ,
+            MP_CAT::FX_PARAMETER_DEFEEDBACK,
+            MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
+            MP_CAT::FX_PARAMETER_GUITARAMP
         };
 
         bool HasFx(uint slot)
@@ -53,6 +59,7 @@ class PageEffects: public Page {
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_REFRESH) + "\nSelect FX");
             
             lv_table_set_column_count(objects.fxtable, 8);
+            lv_table_set_row_count(objects.fxtable, FX_TABLE_ROWS);
             for (uint8_t i = 0; i < MAX_FX_SLOTS; i++) {
                 lv_table_set_column_width(objects.fxtable, i, DISPLAY_RESOLUTION_X / 8);
             }
@@ -112,7 +119,8 @@ class PageEffects: public Page {
             }
 
 
-            bool parameterChanged = config->GetChangedParameterIndexes(filter_cat_fx).size() > 0;
+            vector<uint> changedSlots = config->GetChangedParameterIndexes(filter_cat_fx);
+            bool parameterChanged = changedSlots.size() > 0;
             bool selectionChanged = selectedFx != selectedFxBefore;
             bool bankingChanged = banking != bankingBefore;
 
@@ -168,11 +176,12 @@ class PageEffects: public Page {
                         }
                     }
                     
-                    if(parameterChanged || force_update)
+                    bool slotChanged = find(changedSlots.begin(), changedSlots.end(), slotIndex) != changedSlots.end();
+                    if(slotChanged || force_update)
                     {
                         // FX Name
                         String name = HasFx(slotIndex) ? config->GetParameter(FX_TYPE)->GetFormatedValue(slotIndex) : "No FX";
-                        lv_table_set_cell_value(objects.fxtable, 1, slotIndex * 2, name.c_str());
+                        SetTableCellIfChanged(objects.fxtable, 1, slotIndex * 2, name.c_str());
 
                         // FX Parameters
                         uint8_t p = 0;
@@ -180,13 +189,13 @@ class PageEffects: public Page {
                         {
                             MP_ID parameter_id = config->GetFxParameterFromType((enum FX_TYPE)config->GetUint(FX_TYPE, slotIndex), p);
                             Mixerparameter *parameter = config->GetParameter(parameter_id);
-                            lv_table_set_cell_value(objects.fxtable, p + 3, (slotIndex * 2), parameter->GetName().c_str());
-                            lv_table_set_cell_value(objects.fxtable, p + 3, (slotIndex * 2) + 1, parameter->GetFormatedValue(slotIndex).c_str());
+                            SetTableCellIfChanged(objects.fxtable, p + 3, (slotIndex * 2), parameter->GetName().c_str());
+                            SetTableCellIfChanged(objects.fxtable, p + 3, (slotIndex * 2) + 1, parameter->GetFormatedValue(slotIndex).c_str());
                         }
-                        // clear parameters until row 100
-                        for (; p < 100; p++){
-                            lv_table_set_cell_value(objects.fxtable, p + 2, (slotIndex * 2), "");
-                            lv_table_set_cell_value(objects.fxtable, p + 2, (slotIndex * 2) + 1, "");
+                        // clear all remaining rows behind the last valid element of current effect
+                        for (uint row = p + 3; row < FX_TABLE_ROWS; row++){
+                            SetTableCellIfChanged(objects.fxtable, row, (slotIndex * 2), "");
+                            SetTableCellIfChanged(objects.fxtable, row, (slotIndex * 2) + 1, "");
                         }
                     }
                 }

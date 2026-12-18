@@ -26,12 +26,18 @@ class Adda : public X32Base {
         Uart* uart;
 
         char addaBufferUart[256]; // buffer for UART-readings
-        int addaPacketBufLen;
+        int addaBufferUartLen = 0; // number of valid bytes in addaBufferUart
+        int addaBufferUartPos = 0; // next byte to process in addaBufferUart
+        int addaPacketBufLen = 0;
         char addaPacketBuffer[ADDA_MAX_PACKET_LENGTH];
 
         String addaBoards[10];
 
+        // last gain-command of each channel, to prevent sending the same hardware-gain again
+        String lastGainCommand[4][8];
+
         void Send(String cmd);
+        bool GetNextMessage(String* message);
 
     public:
         Adda(X32BaseParameter* basepar);
@@ -58,7 +64,7 @@ class Adda : public X32Base {
         String GetExpansion();
 
         void SetSamplerate(uint32_t samplerate);
-        String SetGain(uint8_t boardId, uint8_t channel, float gain, bool phantomPower);
+        void SetGain(uint8_t boardId, uint8_t channel, float gain, bool phantomPower);
 
         void SetMuteAll(bool muted);
         int8_t GetXlrInBoardId(uint8_t channel);

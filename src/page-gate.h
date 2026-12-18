@@ -68,11 +68,11 @@ class PageGate: public Page {
         {
             // TODO: Metering
 
-            int32_t gateValueAudioDbfs = -120;
+            int32_t gateValueAudioDbfs = -12000; // -120 dBfs, chart is scaled by 100
 
             uint8_t selectedChannelIndex = config->GetUint(MP_ID::SELECTED_CHANNEL);
             if (selectedChannelIndex < 40) {
-                gateValueAudioDbfs = helper->get_dbfs_from_peak_arm_opt(state->rChannel[selectedChannelIndex].meterDecay) * 100.0f;
+                gateValueAudioDbfs = helper->get_dbfs_from_peak_arm_opt(state->rChannel[selectedChannelIndex].meterDecay) * 100;
             }
             
             // add new value to chart
