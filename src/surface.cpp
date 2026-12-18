@@ -755,44 +755,26 @@ uint16_t Surface::CalcEncoderRingLedDbfs(float dbfs, bool onlyPosition) {
 }
 
 // bit 0=CCW, bit 6=center, bit 12 = CW, bit 15=encoder-backlight
-// CCW <- XXXXXX X XXXXXX -> CW
-uint16_t Surface::CalcEncoderRingLedBalance(uint8_t pct) {
+// full left <- XXXXXX X XXXXXX -> full right
+uint16_t Surface::CalcEncoderRingLedBalance(uint percent)
+{
     uint16_t led_mask = 0;
 
-    if (pct < 50) {
-        float scale = (float)pct / 50.0f; // Skaliert 0-49 auf 0-0.98
-        // (scale * 6) = Anzahl der LEDs, die an sind.
-        uint8_t num_on_left_side = (uint8_t)roundf(scale * 6.5f);
+    if (percent <= 6) led_mask |= 1U;
+    if (percent <= 15) led_mask |= 1U << 1;
+    if (percent <= 24) led_mask |= 1U << 2;
+    if (percent <= 30) led_mask |= 1U << 3;
+    if (percent <= 36) led_mask |= 1U << 4;
+    if (percent <= 46) led_mask |= 1U << 5;
 
-        // Sicherstellen, dass mindestens Bit 6 an ist, wenn pct < 50
-        if (num_on_left_side < 1) num_on_left_side = 1;
+    led_mask |= 1U << 6; // Center always on
 
-        // Setze die Bits von Bit 0 bis zum berechneten Index
-        for (int i = 0; i < num_on_left_side; ++i) {
-            if (i <= 6) { // Sicherstellen, dass wir im Bereich Bits 0-6 bleiben
-                led_mask |= (1U << i);
-            }
-        }
-
-        // invert LED-mask
-        led_mask ^= 0xFFFF;
-        led_mask &= 0b0000000001111111;
-
-    } else { // pct >= 50
-        // Skaliere (pct - 50) von 1-50 auf die Anzahl der LEDs, die von Bit 6 nach rechts zusätzlich an sein sollen.
-        float scale = (float)(pct - 50) / 50.0f; // Skaliert 51-100 auf 0.02-1
-        uint8_t num_on_right_side = (uint8_t)roundf(1.0f + (scale * 6.5f)); // 1 für Bit 6, plus 6 weitere LEDs
-
-        // Sicherstellen, dass mindestens Bit 6 an ist, wenn pct > 50
-        if (num_on_right_side < 1) num_on_right_side = 1;
-
-        // Setze die Bits von Bit 6 bis zum berechneten Index
-        for (int i = 0; i < num_on_right_side; ++i) {
-            if ((6 + i) <= 12) { // Sicherstellen, dass wir im Bereich Bits 6-12 bleiben
-                led_mask |= (1U << (6 + i));
-            }
-        }
-    }
+    if (percent >= 54) led_mask |= 1U << 7;
+    if (percent >= 64) led_mask |= 1U << 8;
+    if (percent >= 70) led_mask |= 1U << 9;
+    if (percent >= 76) led_mask |= 1U << 10;
+    if (percent >= 85) led_mask |= 1U << 11;
+    if (percent >= 94) led_mask |= 1U << 12;
 
     return led_mask;
 }
