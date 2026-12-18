@@ -182,7 +182,7 @@ namespace OMC
 
 		// DSP1
 
-		for (uint8_t i = 0; i < 40; i++)
+		for (uint8_t i = 0; i < 38; i++)
 		{
 			// DSP1 Routing Sources
 			//
@@ -201,10 +201,16 @@ namespace OMC
 			// 68:      TalkBack
 			// 69..92:  DSP2 Return 1-24 (from DSP2)
 
-			// connect FPGA2DSP-Source 1-40 to all 40 Mixing Channels (1-32 + AUX 1-8)
+			// connect FPGA2DSP-Source 1-38 to all 38 Mixing Channels (1-32 + AUX 1-6)
 			config->Set(ROUTING_DSP_INPUT, DSP_BUF_IDX_DSPCHANNEL + i, i);
 			config->Set(ROUTING_DSP_INPUT_TAPPOINT, int(DSP_TAP::INPUT), i);
 		}
+
+		// connect Linux L/R to AUX 7/8)
+		config->Set(ROUTING_DSP_INPUT, DSP_BUF_IDX_DSP2_AUX, 38);  // Linux Audio L von DSP2
+		config->Set(ROUTING_DSP_INPUT_TAPPOINT, int(DSP_TAP::INPUT), 38);
+		config->Set(ROUTING_DSP_INPUT, DSP_BUF_IDX_DSP2_AUX + 1, 39);  // Linux Audio R von DSP2
+		config->Set(ROUTING_DSP_INPUT_TAPPOINT, int(DSP_TAP::INPUT), 39);
 
 		// connect MainLeft on even and MainRight on odd channels as PostFader
 		for (uint8_t i = 0; i < 40; i++)
@@ -245,7 +251,18 @@ namespace OMC
 		{
 			uint8_t index = (uint)X32_VCHANNEL_BLOCK::AUX + i;
 
-			config->Set(CHANNEL_NAME, String("AUX") + String(i+1), index);
+			if (i<=5)
+			{
+				config->Set(CHANNEL_NAME, String("AUX") + String(i+1), index);
+			}
+			else if (i==6)
+			{
+				config->Set(CHANNEL_NAME, String("Linux L"), index);
+			}
+			else if (i==7)
+			{
+				config->Set(CHANNEL_NAME, String("Linux R"), index);
+			}
 			config->Set(CHANNEL_COLOR, SURFACE_COLOR_GREEN, index);
 		}
 
