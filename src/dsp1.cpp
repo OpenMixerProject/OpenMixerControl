@@ -1027,10 +1027,10 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
         case FX_TYPE::ROOMCAL:
             fxmath->fxCalcParameters_RoomCal(&values[0],
                 config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), // NoOfPEQs
-                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx), // CalibrationActive
-                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), // ResetParameters
+                config->GetBool(config->GetFxParameterFromType(fxType, 1), slotIdx),  // CalibrationActive
+                config->GetBool(config->GetFxParameterFromType(fxType, 2), slotIdx),  // ResetParameters
                 config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), // NumberOfMicrophones
-                config->GetBool(config->GetFxParameterFromType(fxType, 4), slotIdx)   // Maximum Frequency
+                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx)  // Maximum Frequency
             );
             valueCount = 5;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
