@@ -1697,6 +1697,29 @@ namespace OMC
         DefParameter(FX_GUITARAMP_CABINET, cat, "Cabinet", MAX_FX_SLOTS)
         ->DefStandard_Bool(true);
 
+        // FX_TYPE_ROOMCAL
+        cat = MP_CAT::FX_PARAMETER_ROOMCAL;
+
+        DefParameter(FX_ROOMCAL_NUMBEROFPEQS, cat, "No. of PEQs", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefMinMaxStandard_Int(4, 12, 8);
+
+        DefParameter(FX_ROOMCAL_PERFORMCALIBRATION, cat, "Calibrate", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
+        DefParameter(FX_ROOMCAL_RESETPARAMETERS, cat, "Reset", MAX_FX_SLOTS)
+        ->DefStandard_Bool(true);
+
+        DefParameter(FX_ROOMCAL_NUMBEROFMICS, cat, "No. of Mics", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefMinMaxStandard_Int(1, 2, 1.0f);
+
+        DefParameter(FX_ROOMCAL_MAXFREQUENCY, cat, "Max. Frequency", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::HZ)
+        ->DefStepmode(1) // frequency mode
+        ->DefStepsize(1)
+        ->DefMinMaxStandard_Float(1000.0f, 20000.0f, 16000.0f);
+
         // ########
         // # DMX
         // ########
@@ -2518,6 +2541,12 @@ namespace OMC
         fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_RT60);
         fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBREAR);
         fx_parameters[FX_TYPE::SURROUNDUPMIXER].push_back(MP_ID::FX_SURROUNDUPMIXER_REVERBFRONT);
+
+        fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_NUMBEROFPEQS);
+        fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_PERFORMCALIBRATION);
+        fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_RESETPARAMETERS);
+        fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_NUMBEROFMICS);
+        fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_MAXFREQUENCY);
     }
 
     int Config::GetFxParameterCountFromType(enum FX_TYPE fxType)

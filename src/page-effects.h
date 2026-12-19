@@ -28,7 +28,8 @@ class PageEffects: public Page {
             MP_CAT::FX_PARAMETER_DYNAMICEQ,
             MP_CAT::FX_PARAMETER_DEFEEDBACK,
             MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
-            MP_CAT::FX_PARAMETER_GUITARAMP
+            MP_CAT::FX_PARAMETER_GUITARAMP,
+            MP_CAT::FX_PARAMETER_ROOMCAL
         };
 
         bool HasFx(uint slot)

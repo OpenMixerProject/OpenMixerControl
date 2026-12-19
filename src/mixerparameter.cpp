@@ -199,6 +199,9 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                         case (uint)FX_TYPE::GUITARAMP:
                             result += "Guitar Amp";
                             break;
+                        case (uint)FX_TYPE::ROOMCAL:
+                            result += "RoomCalibration";
+                            break;
                         default:
                             result += String("Unknown FX: ") + String(value[index]);
                             break;
