@@ -1688,11 +1688,11 @@ namespace OMC
 
         DefParameter(FX_GUITARAMP_EVEN, cat, "Even", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::NONE)
-        ->DefMinMaxStandard_Float(0.0f, 10.0f, 20.0f);
+        ->DefMinMaxStandard_Float(0.0f, 20.0f, 10.0f);
 
         DefParameter(FX_GUITARAMP_ODD, cat, "Odd", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::NONE)
-        ->DefMinMaxStandard_Float(0.0f, 10.0f, 20.0f);
+        ->DefMinMaxStandard_Float(0.0f, 20.0f, 10.0f);
 
         DefParameter(FX_GUITARAMP_CABINET, cat, "Cabinet", MAX_FX_SLOTS)
         ->DefStandard_Bool(true);
