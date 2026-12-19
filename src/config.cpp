@@ -1705,14 +1705,14 @@ namespace OMC
         ->DefMinMaxStandard_Int(4, 12, 8);
 
         DefParameter(FX_ROOMCAL_PERFORMCALIBRATION, cat, "Calibrate", MAX_FX_SLOTS)
-        ->DefStandard_Bool(true);
+        ->DefStandard_Bool(false);
 
         DefParameter(FX_ROOMCAL_RESETPARAMETERS, cat, "Reset", MAX_FX_SLOTS)
-        ->DefStandard_Bool(true);
+        ->DefStandard_Bool(false);
 
         DefParameter(FX_ROOMCAL_NUMBEROFMICS, cat, "No. of Mics", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::NONE)
-        ->DefMinMaxStandard_Int(1, 2, 1.0f);
+        ->DefMinMaxStandard_Int(1, 2, 1);
 
         DefParameter(FX_ROOMCAL_MAXFREQUENCY, cat, "Max. Frequency", MAX_FX_SLOTS)
         ->DefUOM(MP_UOM::HZ)
