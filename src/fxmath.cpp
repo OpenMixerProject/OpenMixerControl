@@ -517,4 +517,12 @@ void FxMath::fxCalcParameters_SurroundUpmixer(float data[], float CenterAmount, 
   data[12] = ReverbFront;
 }
 
+void FxMath::fxCalcParameters_RoomCal(float data[], int numberOfPEQs, bool performCalibration, bool resetParameters, int numberOfMics, float maximumFrequency) {
+  data[0] = numberOfPEQs;
+  data[1] = performCalibration ? 1.0f : 0.0f;
+  data[2] = resetParameters ? 1.0f : 0.0f;
+  data[3] = numberOfMics;
+  data[4] = maximumFrequency;
+}
+
 }

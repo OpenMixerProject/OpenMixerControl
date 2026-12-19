@@ -469,7 +469,8 @@ void Mixer::Sync()
         MP_CAT::FX_PARAMETER_DYNAMICEQ,
         MP_CAT::FX_PARAMETER_DEFEEDBACK,
         MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
-        MP_CAT::FX_PARAMETER_GUITARAMP
+        MP_CAT::FX_PARAMETER_GUITARAMP,
+        MP_CAT::FX_PARAMETER_ROOMCAL
     };
     vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter_cat);
     for (auto const& fxSlot : changedIndexes)
