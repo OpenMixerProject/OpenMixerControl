@@ -42,7 +42,7 @@ class Surface : public X32Base
         uint16_t CalcEncoderRingLedDecrement(uint8_t pct);
         uint16_t CalcEncoderRingLedPosition(uint8_t pct);
         uint16_t CalcEncoderRingLedDbfs(float dbfs, bool onlyPosition);
-        uint16_t CalcEncoderRingLedBalance(uint8_t pct);
+        uint16_t CalcEncoderRingLedBalance(uint percent);
         uint16_t CalcEncoderRingLedWidth(uint8_t pct);
 
 
