@@ -747,7 +747,7 @@ namespace OMC
         {
             DefParameter(MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, i), cat, String("Bus Send ")  + (i + 1) + " Tap", MAX_VCHANNELS)
             ->DefUOM(MP_UOM::TAPPOINT)
-            ->DefMinMaxStandard_Uint(0, 4, (uint)DSP_TAP::INPUT)
+            ->DefMinMaxStandard_Uint(0, 4, (uint)DSP_TAP::POST_FADER)
             ->DefOSC(String("ch_send") + String(i + 1) + String("_tap"));
         }    
 
@@ -2159,18 +2159,25 @@ namespace OMC
             (*mp_changedlist)[mp].insert(index);
         }
 
-        if (helper->DEBUG_MIXER(DEBUGLEVEL_TRACE))
+        if (helper->DEBUG_MIXER(DEBUGLEVEL_VERBOSE))
         {
             Mixerparameter* parameter = GetParameter(mp);
 
-            String message = "DEBUG_MIXER: Mixerparameter \"" + parameter->GetName() + "\" ";
+            String message = "DEBUG_MIXER: Mixerparameter \"" + parameter->GetName() + "\"";
             
             if (parameter->GetInstances() > 1)
             {
-                message += String(index) + " ";
+                message += " (at Index " + String(index) + ")";
             }
             
-            message += "has changed to " + parameter->GetFormatedValue(index) + "\n";
+            message += " has changed to " + parameter->GetFormatedValue(index);
+
+            if (parameter->GetType() != MP_VALUE_TYPE::STRING )
+            {
+                message += " (raw: " + String(parameter->GetFloat(index)) + ")";
+            }
+
+            message += "\n";
 
             helper->Log(message.c_str());
         }

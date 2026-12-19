@@ -149,13 +149,17 @@ namespace OMC
 	{
 		// FPGA	
 
-		// XLR-inputs 1-32 -> DSP-inputs 1-32
+		// XLR-inputs 1-32 -> Channel 1-31 (DSP-inputs 1-32)
 		for (uint8_t ch = 0; ch < 32; ch++) {
-			config->Set(ROUTING_FPGA, ch + 1, ch + 72);
+			config->Set(ROUTING_FPGA, 1 + ch, 72 + ch);
 		}
-		// AUX-inputs 1-8 -> DSP-inputs 33-40
-		for (uint8_t ch = 0; ch < 8; ch++) {
-			config->Set(ROUTING_FPGA, ch + 65, ch + 104);
+		// AUX-inputs 1-6 -> Aux-Channel 1-6 (DSP-inputs 33-38)
+		for (uint8_t ch = 0; ch < 6; ch++) {
+			config->Set(ROUTING_FPGA, 65 + ch, 104 + ch);
+		}
+		// Talkback Internal/External -> DSP-inputs 39-40
+		for (uint8_t ch = 0; ch < 2; ch++) {
+			config->Set(ROUTING_FPGA, 71 + ch, 110 + ch);
 		}
 
 		// ---------------------------------------------
@@ -219,11 +223,19 @@ namespace OMC
 			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MAINLEFT + (i % 2), i);
 			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), i);
 		}
-		// connect mixbus-channels 1-8 to DSP2-FX-Channels 1-8 as PostFader
-		for (uint8_t i = 0; i < 8; i++)
+
+		// connect mixbus-channels 13-16 to DSP2-FX-Channels 1-8 as PostFader (Bus Mono to L/R -> 13 to 1/2, 14 to 3/4, ...)
+		for (uint i = 0; i < 4; i++)
 		{
-			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + i, 40 + i);
-			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 40 + i);
+			uint destIdx = (i*2);
+
+			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + (13-1) + i, 40 + destIdx);
+			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
+
+			destIdx = (i*2) + 1;
+
+			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + (13-1) + i, 40 + destIdx);
+			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
 		}
 
 		// connect MainLeft to RTA
@@ -267,21 +279,52 @@ namespace OMC
 		}
 
 		// FX Returns 1-8
+		uint pair_number = 0;
 		for (uint i=0; i<=7;i++)
 		{
 			uint8_t index = (uint)X32_VCHANNEL_BLOCK::FXRET + i;
 			
-			config->Set(CHANNEL_NAME, String("FX RET") + String(i+1), index);
+			String name = String("FXR ");
+			if (i % 2 == 0)
+			{
+				pair_number++; // first channelpair starts with "1"
+				name += String(pair_number) + "L";
+				config->Set(CHANNEL_PANORAMA, -100.0, index);
+			}
+			else
+			{
+				name += String(pair_number) + "R";
+				config->Set(CHANNEL_PANORAMA, +100.0, index);
+			}
+
+			config->Set(CHANNEL_NAME, name, index);
 			config->Set(CHANNEL_COLOR, SURFACE_COLOR_BLUE, index);
+			config->Set(CHANNEL_VOLUME, 0.0, index); // FX Ret 1-8 to 0.0dB
 		}
 
 		// Bus 1-16
+		uint fx_number = 0;
 		for (uint8_t i=0; i<=15;i++)
 		{
-			uint8_t index = (uint)X32_VCHANNEL_BLOCK::BUS + i;
-		
-			config->Set(CHANNEL_NAME, String("BUS") + String(i+1), index);
-			config->Set(CHANNEL_COLOR, SURFACE_COLOR_CYAN, index);
+			uint index = (uint)X32_VCHANNEL_BLOCK::BUS + i;
+
+			// Bus 13-16 as FX Sends
+			if (i>11)
+			{
+				fx_number++;
+				config->Set(CHANNEL_NAME, String("FX") + String(fx_number), index);
+
+				// Color Pink
+				config->Set(CHANNEL_COLOR, SURFACE_COLOR_PINK, index);
+
+				// Turn off Send to LR-Bus
+				config->Set(CHANNEL_SEND_LR, false, index); 
+			}
+			else
+			{
+				config->Set(CHANNEL_NAME, String("BUS") + String(i+1), index);
+				config->Set(CHANNEL_COLOR, SURFACE_COLOR_CYAN, index);
+			}
 		}
 
 		// Matrix 1-6 / Special / SUB
@@ -322,6 +365,26 @@ namespace OMC
 		}
 	}
 
+	void LoadEffects(Config* config)
+	{
+		// Install Effects
+		// ================================================
+		config->Set(FX_TYPE, int(FX_TYPE::REVERB), 0);
+		config->Set(FX_TYPE, int(FX_TYPE::CHORUS), 1);
+		config->Set(FX_TYPE, int(FX_TYPE::DELAY), 2);
+		config->Set(FX_TYPE, int(FX_TYPE::TRANSIENTSHAPER), 3);
+		config->Set(FX_TYPE, int(FX_TYPE::NONE), 4);
+		config->Set(FX_TYPE, int(FX_TYPE::NONE), 5);
+		config->Set(FX_TYPE, int(FX_TYPE::NONE), 6);
+		config->Set(FX_TYPE, int(FX_TYPE::NONE), 7);
+
+		// Configure Effects
+		// ================================================
+		config->Set(FX_REVERB_ROOMSIZE, 80.0, 0); // fx-slot 1
+		config->Set(FX_REVERB_DRY, 0.0, 0); // fx-slot 1
+		config->Set(FX_REVERB_WET, 1.0, 0); // fx-slot 1
+		config->Set(FX_CHORUS_MIX, 1.0, 1); // fx-slot 2
+	}
 
 
 	int startup(int argc, char* argv[])
@@ -538,6 +601,9 @@ namespace OMC
 
 			helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Load Default Channel Layout");
 			LoadVChannelLayout(config);
+
+			helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Load Default FX");
+			LoadEffects(config);
 
 			helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Load Default Banks");
 			// Input
