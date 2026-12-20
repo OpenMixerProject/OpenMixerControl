@@ -348,13 +348,11 @@ void DSP1::SendMonitorVolume() {
 
 void DSP1::SendMainVolume(uint chanIndex)
 {
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMainVolume()");
-
     uint mainChannelIndex = 80;
     uint subChannelIndex = 71;
     float volumeLeft_pu = (helper->Saturate(100.0f - config->GetFloat(CHANNEL_PANORAMA, mainChannelIndex), 0.0f, 100.0f) / 100.0f) * pow(10.0f, config->GetFloat(CHANNEL_VOLUME, mainChannelIndex)/20.0f);
     float volumeRight_pu = (helper->Saturate(config->GetFloat(CHANNEL_PANORAMA, mainChannelIndex) + 100.0f, 0.0f, 100.0f) / 100.0f) * pow(10.0f, config->GetFloat(CHANNEL_VOLUME, mainChannelIndex)/20.0f);
-    float volumeSub_pu = pow(10.0f, config->GetFloat(CHANNEL_VOLUME_SUB, subChannelIndex)/20.0f);
+    float volumeSub_pu = pow(10.0f, config->GetFloat(CHANNEL_VOLUME, subChannelIndex)/20.0f);
 
     if (config->GetBool(CHANNEL_MUTE, mainChannelIndex))
     {
@@ -397,6 +395,8 @@ void DSP1::SendMainVolume(uint chanIndex)
     values[0] = volumeLeft_pu;
     values[1] = volumeRight_pu;
     values[2] = volumeSub_pu;
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMainVolume() values %f: %f, %f", values[0], values[1], values[2]);
 
     spi->QueueDspData(0, 'v', 0, 3, 3, &values[0]);
 }
