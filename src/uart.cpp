@@ -149,7 +149,7 @@ void Uart::Close()
 int Uart::Tx(MessageBase* message)
 {
     if (fd < 0) {
-        helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "serial port not opened");
+        helper->DEBUG_UART(DEBUGLEVEL_TRACE, "serial port not opened");
         return -1;
     }
 
@@ -229,7 +229,7 @@ int Uart::Rx(char* buf, uint16_t bufLen) {
     int bytesToRead;
 
     if (fd < 0) {
-        helper->DEBUG_UART(DEBUGLEVEL_NORMAL, "serial port not opened");
+        helper->DEBUG_UART(DEBUGLEVEL_TRACE, "serial port not opened");
         return -1;
     }
 
