@@ -347,10 +347,7 @@ void Mixer::Sync()
             }
             else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MATRIX))
             {
-                // there is an offset for the matrix-blocks between OMC and DSP
-                // DSP: Matrix 1..6 = index 76..81
-                // OMC: Matrix 1..6 = index 64..69
-                //dsp->SendChannelInsertMatrix(changedIndex);
+                dsp->SendChannelInsertMatrix(changedIndex);
             }
             else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::DCA))
             {
@@ -358,12 +355,11 @@ void Mixer::Sync()
             }
             else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAINSUB))
             {
-                //dsp->SendChannelInsertMain(changedIndex);
+                dsp->SendChannelInsertSub(changedIndex);
             }
             else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAIN))
             {
-                // special case: send changes two times for MainL and MainR
-                //dsp->SendChannelInsertMainLR();
+                dsp->SendChannelInsertMain(changedIndex);
             }  
         }
     }

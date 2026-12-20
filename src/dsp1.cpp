@@ -184,6 +184,39 @@ void DSP1::SendChannelInsert(uint chanIndex)
     spi->QueueDspData(0, 'i', chanIndex, 0, 1, (float*)&values[0]);
 }
 
+void DSP1::SendChannelInsertMatrix(uint chanIndex)
+{
+    uint32_t values[1];
+
+    values[0] = config->GetUint(CHANNEL_INSERT_SOURCE, chanIndex);
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
+
+    // there is an offset for the matrix-blocks between OMC and DSP
+    // DSP: Matrix 1..6 = index 76..81
+    // OMC: Matrix 1..6 = index 64..69
+    spi->QueueDspData(0, 'i', chanIndex + 12, 0, 1, (float*)&values[0]);
+}
+
+void DSP1::SendChannelInsertSub(uint chanIndex)
+{
+    uint32_t values[1];
+
+    values[0] = config->GetUint(CHANNEL_INSERT_SOURCE, chanIndex);
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
+
+    // there is an offset for the matrix-blocks between OMC and DSP
+    // DSP: Sub = index 75
+    // OMC: Sub = index ?
+    spi->QueueDspData(0, 'i', chanIndex + 0, 0, 1, (float*)&values[0]); // TODO: insert the right amount of offset-compensation
+}
+
+void DSP1::SendChannelInsertMain(uint chanIndex)
+{
+    // TODO: implement logic to make sure that always two signals from the FX-return is mapped to insert
+}
+
 // send BusSends
 void DSP1::SendChannelSend(uint chanIndex)
 {

@@ -38,6 +38,9 @@ class DSP1 : X32Base {
         void SendChannelVolume(uint chanIndex);
         void SendChannelSolo(uint chanIndex);
         void SendChannelInsert(uint chanIndex);
+        void SendChannelInsertMatrix(uint chanIndex);
+        void SendChannelInsertSub(uint chanIndex);
+        void SendChannelInsertMain(uint chanIndex);
         void SendChannelSend(uint chanIndex);
         void SendMatrixVolume(uint chanIndex);
         void SendMatrixSolo(uint chanIndex);
