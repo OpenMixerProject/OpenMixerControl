@@ -239,15 +239,15 @@ void DSP1::SendChannelInsertMain(uint chanIndex)
         }
     }
 
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
-
     // there is an offset for the matrix-blocks between OMC and DSP
     // OMC: MainLR = index 80
     // DSP: MainLEFT = index 73
     // DSP: MainRIGHT = index 74
     values[0] = sourceLeft;
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: MainLeft channel insert source %u", chanIndex, values[0]);
     spi->QueueDspData(0, 'i', chanIndex - 7, 0, 1, (float*)&values[0]);
     values[0] = sourceRight;
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: MainRight channel insert source %u", chanIndex, values[0]);
     spi->QueueDspData(0, 'i', chanIndex - 6, 0, 1, (float*)&values[0]);
 }
 
