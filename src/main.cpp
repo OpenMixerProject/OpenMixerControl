@@ -238,6 +238,12 @@ namespace OMC
 			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
 		}
 
+		// Connect Main L/R PreFader -> Effect 8 
+		config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MAINLEFT, 54);
+		config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 54);
+		config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MAINRIGHT, 55);
+		config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 55);
+
 		// connect MainLeft to RTA
 		uint indexRTA = (MAX_DSP1_TO_FPGA_CHANNELS + MAX_DSP1_TO_DSP2_CHANNELS) - 1;
 		config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MAINLEFT, indexRTA) ;
@@ -362,6 +368,7 @@ namespace OMC
 		{
 			config->Set(CHANNEL_NAME, String("Main"),(uint)X32_VCHANNEL_BLOCK::MAIN);
 			config->Set(CHANNEL_COLOR, SURFACE_COLOR_WHITE, (uint)X32_VCHANNEL_BLOCK::MAIN);
+			config->Set(CHANNEL_INSERT_SOURCE, DSP_BUF_IDX_DSP2_FXINS + 6, (uint)X32_VCHANNEL_BLOCK::MAIN);
 		}
 	}
 
@@ -376,7 +383,7 @@ namespace OMC
 		config->Set(FX_TYPE, int(FX_TYPE::NONE), 4);
 		config->Set(FX_TYPE, int(FX_TYPE::NONE), 5);
 		config->Set(FX_TYPE, int(FX_TYPE::NONE), 6);
-		config->Set(FX_TYPE, int(FX_TYPE::NONE), 7);
+		config->Set(FX_TYPE, int(FX_TYPE::ROOMCAL), 7);
 
 		// Configure Effects
 		// ================================================
