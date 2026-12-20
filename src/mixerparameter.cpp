@@ -248,6 +248,79 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                     }
                 }
                 break;
+            case DSP_CHANNEL:
+                {
+                    uint chan = (uint) (isResetLabel ? value_standard : value[index]);
+                    switch (chan)
+                    {
+                        case DSP_BUF_IDX_OFF:
+                            result += "OFF";
+                            break;
+                        case DSP_BUF_IDX_DSPCHANNEL ... (DSP_BUF_IDX_AUX - 1):
+                            result += String("Ch ") + chan;
+                            break;
+                        case DSP_BUF_IDX_AUX ... (DSP_BUF_IDX_DSP2_FXRET - 1):
+                            result += String("Ch ") + chan;
+                            break;
+                        case DSP_BUF_IDX_DSP2_FXRET ... (DSP_BUF_IDX_MIXBUS - 1):
+                            result += String("FX Ret ") + (chan - DSP_BUF_IDX_DSP2_FXRET + 1);
+                            break;
+                        case DSP_BUF_IDX_MIXBUS ... (DSP_BUF_IDX_DSP2_FXINS - 1):
+                            result += String("Mixbus ") + (chan - DSP_BUF_IDX_MIXBUS + 1);
+                            break;
+                        case DSP_BUF_IDX_DSP2_FXINS ... (DSP_BUF_IDX_MAINLEFT - 1):
+                            result += String("FX Insert ") + (chan - DSP_BUF_IDX_DSP2_FXINS + 1);
+                            break;
+                        case DSP_BUF_IDX_MAINLEFT:
+                            result += String("Main L");
+                            break;
+                        case DSP_BUF_IDX_MAINRIGHT:
+                            result += String("Main R");
+                            break;
+                        case DSP_BUF_IDX_MAINSUB:
+                            result += String("Sub");
+                            break;
+                        case DSP_BUF_IDX_MATRIX ... (DSP_BUF_IDX_DSP2_AUX - 1):
+                            result += String("Matrix ") + (chan - DSP_BUF_IDX_MATRIX + 1);
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX:
+                            result += String("Linux Audio L");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 1:
+                            result += String("Linux Audio R");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 2:
+                            result += String("Surround Center");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 3:
+                            result += String("Surround BackLeft");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 4:
+                            result += String("Surround BackRight");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 5:
+                            result += String("Surround LFE");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 6:
+                            result += String("Oscillator 1");
+                            break;
+                        case DSP_BUF_IDX_DSP2_AUX + 7:
+                            result += String("Oscillator 2");
+                            break;
+                        case DSP_BUF_IDX_MONLEFT:
+                            result += String("Monitor L");
+                            break;
+                        case DSP_BUF_IDX_MONRIGHT:
+                            result += String("Monitor R");
+                            break;
+                        case DSP_BUF_IDX_TALKBACK:
+                            result += String("Talkback");
+                            break;
+                        default:
+                            result += "???";
+                    }
+                }
+                break;
             case DSP_ROUTING:
                 {
                     uint chan = (uint) (isResetLabel ? value_standard : value[index]);

@@ -700,6 +700,8 @@ namespace OMC
         
         DefParameter(CHANNEL_INSERT_SOURCE, cat, "Insert Source", MAX_VCHANNELS)
         ->DefNameShort("Insert")
+        ->DefUOM(MP_UOM::DSP_CHANNEL)
+        ->DefHideEncoderSlider()
         ->DefMinMaxStandard_Uint(DSP_BUF_IDX_OFF, DSP_BUF_IDX_TALKBACK, 0) // 0 = insert off = channel itself
         ->DefOSC("ch_insert");
 
