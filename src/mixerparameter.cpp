@@ -38,6 +38,11 @@ namespace OMC
 
         switch (unitOfMeasurement)
         {
+            /*
+
+                These return without the value!
+
+            */
             case TAPPOINT:
             case EQ_TYPE:
             case FX_TYPE:
@@ -48,7 +53,16 @@ namespace OMC
             case CARD_NUMBER_OF_CHANNELS:
             case CARD_SDCARD_STATE:
             case CARD_AUDIO_SOURCE:
+            case BANKING_EQ:
+            case DSP_CHANNEL:
                 return GetUnitOfMeasurement(false, index, isResetLabel);
+                break;
+
+            /*
+
+                These return with the value!
+
+            */
             case ZERO_BASED_INDEX__START_BY_ONE:
                 return String(value_float + 1, 0);
             case HZ:
@@ -73,9 +87,7 @@ namespace OMC
                 }else{
                     return "<C>";
                 }
-            case BANKING_EQ:
-                return GetUnitOfMeasurement(false, index, isResetLabel);
-                break;
+            
             default:
                 return String(value_float, decimal_places) + GetUnitOfMeasurement(false, index, isResetLabel);
         }            
