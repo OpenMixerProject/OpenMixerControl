@@ -193,8 +193,8 @@ void DSP1::SendChannelInsertMatrix(uint chanIndex)
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
 
     // there is an offset for the matrix-blocks between OMC and DSP
-    // DSP: Matrix 1..6 = index 76..81
     // OMC: Matrix 1..6 = index 64..69
+    // DSP: Matrix 1..6 = index 76..81
     spi->QueueDspData(0, 'i', chanIndex + 12, 0, 1, (float*)&values[0]);
 }
 
@@ -207,14 +207,48 @@ void DSP1::SendChannelInsertSub(uint chanIndex)
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
 
     // there is an offset for the matrix-blocks between OMC and DSP
+    // OMC: Sub = index 71
     // DSP: Sub = index 75
-    // OMC: Sub = index ?
-    spi->QueueDspData(0, 'i', chanIndex + 0, 0, 1, (float*)&values[0]); // TODO: insert the right amount of offset-compensation
+    spi->QueueDspData(0, 'i', chanIndex + 4, 0, 1, (float*)&values[0]);
 }
 
 void DSP1::SendChannelInsertMain(uint chanIndex)
 {
-    // TODO: implement logic to make sure that always two signals from the FX-return is mapped to insert
+    uint32_t values[1];
+
+    uint32_t insertSource = config->GetUint(CHANNEL_INSERT_SOURCE, chanIndex);
+    uint32_t sourceLeft;
+    uint32_t sourceRight;
+
+    if (insertSource == 0) {
+        // MainLR is connected to the MainLR-Channel directly
+        sourceLeft  = 0;
+        sourceRight = 0;
+    }else{
+        // MainLR is connected to the insert-source
+        
+        // now we have to check if this is a even or odd channel
+        if (insertSource % 2) {
+            // insert-source is odd -> left channel -> everything is OK
+            sourceLeft  = insertSource;
+            sourceRight = insertSource + 1;
+        }else{
+            // insert-source is even -> right channel
+            sourceLeft  = insertSource - 1;
+            sourceRight = insertSource;
+        }
+    }
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
+
+    // there is an offset for the matrix-blocks between OMC and DSP
+    // OMC: MainLR = index 80
+    // DSP: MainLEFT = index 73
+    // DSP: MainRIGHT = index 74
+    values[0] = sourceLeft;
+    spi->QueueDspData(0, 'i', chanIndex - 7, 0, 1, (float*)&values[0]);
+    values[0] = sourceRight;
+    spi->QueueDspData(0, 'i', chanIndex - 6, 0, 1, (float*)&values[0]);
 }
 
 // send BusSends
