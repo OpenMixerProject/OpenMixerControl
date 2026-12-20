@@ -337,7 +337,34 @@ void Mixer::Sync()
         vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter);
         for (auto const& changedIndex : changedIndexes)
         {
-            dsp->SendChannelInsert(changedIndex);
+            if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::NORMAL) ||
+                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::AUX) ||
+                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::FXRET) ||
+                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::BUS) )
+            {
+                // from channel 1 to mixbus 16 the DSP-buffer has some index-counting as OMC
+                dsp->SendChannelInsert(changedIndex);
+            }
+            else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MATRIX))
+            {
+                // there is an offset for the matrix-blocks between OMC and DSP
+                // DSP: Matrix 1..6 = index 76..81
+                // OMC: Matrix 1..6 = index 64..69
+                //dsp->SendChannelInsertMatrix(changedIndex);
+            }
+            else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::DCA))
+            {
+                // no support for DCA within DSP
+            }
+            else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAINSUB))
+            {
+                //dsp->SendChannelInsertMain(changedIndex);
+            }
+            else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAIN))
+            {
+                // special case: send changes two times for MainL and MainR
+                //dsp->SendChannelInsertMainLR();
+            }  
         }
     }
 

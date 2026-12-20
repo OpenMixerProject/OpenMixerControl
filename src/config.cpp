@@ -705,7 +705,6 @@ namespace OMC
         ->DefMinMaxStandard_Uint(DSP_BUF_IDX_OFF, DSP_BUF_IDX_TALKBACK, 0) // 0 = insert off = channel itself
         ->DefOSC("ch_insert");
 
-
         DefParameter(CHANNEL_MUTE, cat, "Mute", MAX_VCHANNELS)
         ->DefStandard_Bool(false)
         ->DefOSC("ch_mute");
