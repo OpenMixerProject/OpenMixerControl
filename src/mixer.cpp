@@ -330,6 +330,17 @@ void Mixer::Sync()
         }
     }
 
+    // Channel-Insert
+    filter = {CHANNEL_INSERT_SOURCE};
+    if (config->HasParametersChanged(filter))
+    {
+        vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter);
+        for (auto const& changedIndex : changedIndexes)
+        {
+            dsp->SendChannelInsert(changedIndex);
+        }
+    }
+
     // Sends
     if (config->HasParametersChanged(MP_CAT::CHANNEL_SENDS))
     { 

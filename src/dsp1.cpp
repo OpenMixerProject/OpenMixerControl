@@ -173,6 +173,17 @@ void DSP1::SendChannelSolo(uint chanIndex)
     spi->QueueDspData(0, 'v', chanIndex, 10, 2, (float*)&values[0]);
 }
 
+void DSP1::SendChannelInsert(uint chanIndex)
+{
+    uint32_t values[1];
+
+    values[0] = config->GetUint(CHANNEL_INSERT_SOURCE, chanIndex);
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
+
+    spi->QueueDspData(0, 'i', chanIndex, 0, 1, (float*)&values[0]);
+}
+
 // send BusSends
 void DSP1::SendChannelSend(uint chanIndex)
 {

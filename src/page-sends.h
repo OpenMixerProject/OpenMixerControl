@@ -28,10 +28,11 @@ class PageSends : public Page
 
         void OnShow()
         {
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_REFRESH));
+            //config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_REFRESH));
             UpdateBinding();
         }
 
+        /*
         void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
         {   
             switch (surface_element_id)
@@ -46,6 +47,7 @@ class PageSends : public Page
                     break;
             }
         }
+        */
 
         void OnChange(bool force_update) override
         {
@@ -64,10 +66,17 @@ class PageSends : public Page
 
         void UpdateBinding()
         {
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_INSERT_SOURCE);
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::RESET_SELECTED_CHANNEL, CHANNEL_INSERT_SOURCE);
+
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2));
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2));
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, bankingSends * 2));
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, bankingSends * 2));
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02, bankingSends * 2));
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02, bankingSends * 2));
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02_TAPPOINT, bankingSends * 2));
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02_TAPPOINT, bankingSends * 2));
         }
 };
 

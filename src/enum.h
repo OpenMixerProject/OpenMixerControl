@@ -283,6 +283,7 @@ enum class MP_ID {
     CHANNEL_SOLO = 81,
     CHANNEL_PHASE_INVERT = 82,
     CHANNEL_PHANTOM = 83,
+    CHANNEL_INSERT_SOURCE = 323,
 
     CHANNEL_LOWCUT_ENABLE = 84,
     CHANNEL_LOWCUT_FREQ = 85,
@@ -553,7 +554,7 @@ enum class MP_ID {
     AES50B_DEVICE_NAME = 284,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 323
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 324
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
