@@ -190,12 +190,10 @@ void DSP1::SendChannelInsertMatrix(uint chanIndex)
 
     values[0] = config->GetUint(CHANNEL_INSERT_SOURCE, chanIndex);
 
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsertMatrix() channelindex %d: channel insert source %u", chanIndex, values[0]);
 
     // there is an offset for the matrix-blocks between OMC and DSP
-    // OMC: Matrix 1..6 = index 64..69
-    // DSP: Matrix 1..6 = index 76..81
-    spi->QueueDspData(0, 'i', chanIndex + 12, 0, 1, (float*)&values[0]);
+    spi->QueueDspData(0, 'i', chanIndex + 11, 0, 1, (float*)&values[0]);
 }
 
 void DSP1::SendChannelInsertSub(uint chanIndex)
@@ -204,12 +202,10 @@ void DSP1::SendChannelInsertSub(uint chanIndex)
 
     values[0] = config->GetUint(CHANNEL_INSERT_SOURCE, chanIndex);
 
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: channel insert source %u", chanIndex, values[0]);
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsertSub() channelindex %d: channel insert source %u", chanIndex, values[0]);
 
-    // there is an offset for the matrix-blocks between OMC and DSP
-    // OMC: Sub = index 71
-    // DSP: Sub = index 75
-    spi->QueueDspData(0, 'i', chanIndex + 4, 0, 1, (float*)&values[0]);
+    // compensate the offset of the sub-channel between OMC and DSP
+    spi->QueueDspData(0, 'i', chanIndex + 3, 0, 1, (float*)&values[0]);
 }
 
 void DSP1::SendChannelInsertMain(uint chanIndex)
@@ -239,16 +235,13 @@ void DSP1::SendChannelInsertMain(uint chanIndex)
         }
     }
 
-    // there is an offset for the matrix-blocks between OMC and DSP
-    // OMC: MainLR = index 80
-    // DSP: MainLEFT = index 73
-    // DSP: MainRIGHT = index 74
+    // compensate the offset of the two main-channels between OMC and DSP
     values[0] = sourceLeft;
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: MainLeft channel insert source %u", chanIndex, values[0]);
-    spi->QueueDspData(0, 'i', chanIndex - 7, 0, 1, (float*)&values[0]);
+    spi->QueueDspData(0, 'i', chanIndex - 8, 0, 1, (float*)&values[0]);
     values[0] = sourceRight;
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelInsert() channelindex %d: MainRight channel insert source %u", chanIndex, values[0]);
-    spi->QueueDspData(0, 'i', chanIndex - 6, 0, 1, (float*)&values[0]);
+    spi->QueueDspData(0, 'i', chanIndex - 7, 0, 1, (float*)&values[0]);
 }
 
 // send BusSends
