@@ -251,7 +251,7 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefStandard_String(String standard, bool autoincrement_zerobased = false) {
+        Mixerparameter* DefStandard_String(String standard, bool autoincrement_zerobased = false, bool autofill_instancenumber = false) {
             value_type = MP_VALUE_TYPE::STRING;
             
             value_string_standard = standard;
@@ -260,9 +260,12 @@ class Mixerparameter
             hide_encoder_reset = true;
 
             // fill with default values
-            for (uint i = 0; i < instances; i++)
+            if (autofill_instancenumber)
             {
-                value_string.push_back(value_string_standard + String(autoincrement_zerobased ? i : i+1));
+                for (uint i = 0; i < instances; i++)
+                {
+                    value_string.push_back(value_string_standard + String(autoincrement_zerobased ? i : i+1));
+                }
             }
 
             return this;

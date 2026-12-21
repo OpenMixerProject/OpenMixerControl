@@ -580,14 +580,17 @@ namespace OMC
         ->DefClientParameter();
 
         DefParameter(IP_ADDRESS, cat, "IP-Address", 1)
+        ->DefNoConfig()
         ->DefStandard_String("0.0.0.0")
         ->DefOSC("ip_address");
 
         DefParameter(AES50A_DEVICE_NAME, cat, "AES50A Device Name", 1)
+        ->DefNoConfig()
         ->DefStandard_String("...")
         ->DefOSC("aes50a_device_name");
 
         DefParameter(AES50B_DEVICE_NAME, cat, "AES50B Device Name", 1)
+        ->DefNoConfig()
         ->DefStandard_String("...")
         ->DefOSC("aes50b_device_name");
 
@@ -647,11 +650,11 @@ namespace OMC
 
         DefParameter(CHANNEL_NAME_INTERN, cat, "Ch Name (intern)", MAX_VCHANNELS)
         ->DefNoConfig()
-        ->DefStandard_String("CH")
+        ->DefStandard_String("CH", false, true)
         ->DefReadonly();
         
         DefParameter(CHANNEL_NAME, cat, "Ch Name", MAX_VCHANNELS)
-        ->DefStandard_String("Kanal")
+        ->DefStandard_String("Kanal", false, true)
         ->DefOSC("ch_name");    
 
         DefParameter(CHANNEL_COLOR, cat, "Ch Color", MAX_VCHANNELS)
