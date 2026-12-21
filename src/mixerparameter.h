@@ -260,12 +260,16 @@ class Mixerparameter
             hide_encoder_reset = true;
 
             // fill with default values
-            if (autofill_instancenumber)
-            {
-                for (uint i = 0; i < instances; i++)
+            for (uint i = 0; i < instances; i++)
+            {                    
+                String s = value_string_standard;
+
+                if (autofill_instancenumber)
                 {
-                    value_string.push_back(value_string_standard + String(autoincrement_zerobased ? i : i+1));
+                    s += String(autoincrement_zerobased ? i : i+1);
                 }
+
+                value_string.push_back(s);
             }
 
             return this;
