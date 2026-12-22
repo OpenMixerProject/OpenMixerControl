@@ -99,6 +99,10 @@ void DSP1::SendChannelVolume(uint chanIndex)
     float balanceRight = helper->Saturate(config->GetFloat(CHANNEL_PANORAMA, chanIndex) + 100.0f, 0.0f, 100.0f) / 100.0f;
     float volumeSub = config->GetFloat(CHANNEL_VOLUME_SUB, chanIndex);
 
+
+    if (config->GetBool(CHANNEL_MUTE, chanIndex)) {
+        channel_volume = VOLUME_MIN; // dB
+    }
     if (!config->GetBool(CHANNEL_SEND_LR, chanIndex) || config->GetBool(CHANNEL_MUTE, chanIndex)) {
         balanceLeft = 0; // pu
         balanceRight = 0; // pu
