@@ -755,10 +755,8 @@ bool Fpga::AES50CalcChecksum(char* buf, bool insertChecksum)
 {
 	//uint8_t messageID = buf[0];
 	uint8_t len = buf[1];
-	uint8_t deviceChar = buf[7];
-
-	// initializing
-	uint32_t ids4 = (uint32_t)deviceChar << 24;
+	uint32_t ids4;
+	memcpy(&ids4, &buf[4], sizeof(ids4));
 	uint16_t cks = (uint16_t)(ids4 >> 16) ^ (uint16_t)(ids4 & 0xFFFF);
 
 
