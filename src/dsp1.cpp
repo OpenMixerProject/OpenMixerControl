@@ -94,13 +94,15 @@ float DSP1::CompensateGainAndVolume(float targetGainDb, float targetVolumeDb)
 // set the general volume of one of the 40 DSP-channels, 8 FX-Returns and all Mixbusses
 void DSP1::SendChannelVolume(uint chanIndex)
 {
+    float channel_volume = config->GetFloat(CHANNEL_VOLUME, chanIndex);
     float balanceLeft = helper->Saturate(100.0f - config->GetFloat(CHANNEL_PANORAMA, chanIndex), 0.0f, 100.0f) / 100.0f;
     float balanceRight = helper->Saturate(config->GetFloat(CHANNEL_PANORAMA, chanIndex) + 100.0f, 0.0f, 100.0f) / 100.0f;
-    float volumeLR = config->GetFloat(CHANNEL_VOLUME, chanIndex);
     float volumeSub = config->GetFloat(CHANNEL_VOLUME_SUB, chanIndex);
 
     if (!config->GetBool(CHANNEL_SEND_LR, chanIndex) || config->GetBool(CHANNEL_MUTE, chanIndex)) {
-        volumeLR = VOLUME_MIN; // dB
+        //channel_volume = VOLUME_MIN; // dB
+        balanceLeft = 0; // pu
+        balanceRight = 0; // pu
     }
     if (!config->GetBool(CHANNEL_SEND_SUB, chanIndex) || config->GetBool(CHANNEL_MUTE, chanIndex)) {
         volumeSub = VOLUME_MIN; // dB
@@ -114,7 +116,7 @@ void DSP1::SendChannelVolume(uint chanIndex)
     if (ChannelHasAdjustableGain(chanIndex))
     {
         // apply digital gain to increase gain-resolution as hardware supports 2.5dB-steps "only"
-        volumeLR = CompensateGainAndVolume(config->GetFloat(CHANNEL_GAIN, chanIndex), volumeLR);
+        channel_volume = CompensateGainAndVolume(config->GetFloat(CHANNEL_GAIN, chanIndex), channel_volume);
         volumeSub = CompensateGainAndVolume(config->GetFloat(CHANNEL_GAIN, chanIndex), volumeSub);
 
         // no TRIM
@@ -127,7 +129,7 @@ void DSP1::SendChannelVolume(uint chanIndex)
         trim_pu = pow(10.0f, trim/20.0f);
     }
 
-    float volumeLR_pu = pow(10.0f, volumeLR/20.0f);
+    float volumeLR_pu = pow(10.0f, channel_volume/20.0f);
     float volumeSub_pu = pow(10.0f, volumeSub/20.0f);
 
 
