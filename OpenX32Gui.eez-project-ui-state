@@ -84,7 +84,7 @@
           },
           {
             "type": "border",
-            "selected": 1,
+            "selected": 0,
             "size": 260.5,
             "location": "bottom",
             "children": [
@@ -132,13 +132,12 @@
             {
               "type": "row",
               "id": "#f78277aa-c701-481b-a0bb-9cf1b7e08a56",
-              "weight": 10.711106575578233,
+              "weight": 11.713293064663953,
               "children": [
                 {
                   "type": "tabset",
                   "id": "#79a3d779-12e8-44a9-9d8e-626528bd4ed3",
-                  "weight": 1.130175594598279,
-                  "selected": 1,
+                  "weight": 0.6628922418218985,
                   "enableClose": false,
                   "children": [
                     {
@@ -170,7 +169,7 @@
                 {
                   "type": "tabset",
                   "id": "#53535229-d14c-4d96-897c-ebfec499b8c9",
-                  "weight": 1.5421087552462498,
+                  "weight": 2.00939210802263,
                   "enableClose": false,
                   "children": [
                     {
@@ -202,50 +201,25 @@
               ]
             },
             {
-              "type": "row",
-              "id": "#02b08ad0-6b34-4b4d-8152-11e8cd2f4a95",
-              "weight": 29.90867580656051,
+              "type": "tabset",
+              "id": "EDITORS",
+              "weight": 28.906489317474783,
+              "enableDeleteWhenEmpty": false,
+              "enableClose": false,
               "children": [
                 {
-                  "type": "tabset",
-                  "id": "EDITORS",
-                  "weight": 76.91532258064517,
-                  "enableDeleteWhenEmpty": false,
-                  "enableClose": false,
-                  "children": [
-                    {
-                      "type": "tab",
-                      "id": "#dbab9156-9676-43a9-aac2-052835856f54",
-                      "name": "Main",
-                      "component": "editor",
-                      "config": {
-                        "objectPath": "[OpenX32Gui.eez-project]:/userPages/0",
-                        "permanent": true
-                      },
-                      "icon": "svg:page"
-                    }
-                  ]
-                },
-                {
-                  "type": "tabset",
-                  "id": "#16167897-8e81-4c70-98a0-008f88fa9394",
-                  "weight": 23.08467741935484,
-                  "children": [
-                    {
-                      "type": "tab",
-                      "id": "#76e4ed5b-a83d-48e3-984d-a583a10cec15",
-                      "name": "routing_element",
-                      "component": "editor",
-                      "config": {
-                        "objectPath": "[OpenX32Gui.eez-project]:/userWidgets/4",
-                        "permanent": false
-                      },
-                      "icon": "svg:user_widget"
-                    }
-                  ],
-                  "active": true
+                  "type": "tab",
+                  "id": "#dbab9156-9676-43a9-aac2-052835856f54",
+                  "name": "Main",
+                  "component": "editor",
+                  "config": {
+                    "objectPath": "[OpenX32Gui.eez-project]:/userPages/0",
+                    "permanent": true
+                  },
+                  "icon": "svg:page"
                 }
-              ]
+              ],
+              "active": true
             },
             {
               "type": "tabset",
@@ -1107,9 +1081,20 @@
           "2": {},
           "4": {},
           "5": {
-            "0": {
+            "0": {},
+            "3": {
               "0": {
-                "2": {}
+                "0": {},
+                "3": {
+                  "0": {
+                    "$selected": true
+                  },
+                  "1": {
+                    "$selected": true
+                  }
+                },
+                "4": {},
+                "5": {}
               }
             }
           },
