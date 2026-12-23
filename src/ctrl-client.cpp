@@ -907,9 +907,24 @@ void CtrlClient::syncSurface(bool fullSync)
 							}
 							break;
 						case 1:
-							if (config->HasParametersChanged({CHANNEL_PHASE_INVERT, CHANNEL_VOLUME, CHANNEL_PANORAMA, CHANNEL_GAIN,	CHANNEL_GATE_TRESHOLD,
-									CHANNEL_DYNAMICS_TRESHOLD, CHANNEL_PHANTOM, CHANNEL_NAME, CHANNEL_COLOR, CHANNEL_COLOR_INVERTED }, binding_parameter->mp_index) ||
+							if (config->HasParametersChanged(
+									{
+										CHANNEL_PHASE_INVERT,
+										CHANNEL_VOLUME,
+										CHANNEL_PANORAMA,
+										CHANNEL_GAIN,
+										CHANNEL_PHANTOM,
+										CHANNEL_NAME,
+										CHANNEL_COLOR,
+										CHANNEL_COLOR_INVERTED,
+										CHANNEL_LOWCUT_ENABLE,
+										CHANNEL_GATE_ENABLE,
+										CHANNEL_COMPRESSOR_ENABLE
+									},
+									binding_parameter->mp_index) ||
+
 								config->HasParametersChanged({MP_CAT::CHANNEL_EQ}, binding_parameter->mp_index) || 
+
 								config->HasParameterChanged(CHANNEL_LCD_MODE)
 							)
 							{
@@ -1346,7 +1361,8 @@ void CtrlClient::SetLcdFromChannel(uint8_t p_boardId, uint8_t lcdIndex, uint8_t 
 				data->icon.y = 0;
 
 				// Gain / Lowcut
-				data->texts[0].text = String(config->GetFloat(CHANNEL_GAIN, channelIndex), 1) + String("dB ") + String(config->GetFloat(CHANNEL_LOWCUT_FREQ, channelIndex), 0) + String("Hz");
+				data->texts[0].text = String(config->GetFloat(CHANNEL_GAIN, channelIndex), 1) + String("dB ") + 
+									  (config->GetFloat(CHANNEL_LOWCUT_ENABLE, channelIndex) ? String(config->GetFloat(CHANNEL_LOWCUT_FREQ, channelIndex), 0) + String("Hz") : "");
 				data->texts[0].size = 0;
 				data->texts[0].x = 3;
 				data->texts[0].y = 0;
@@ -1355,10 +1371,9 @@ void CtrlClient::SetLcdFromChannel(uint8_t p_boardId, uint8_t lcdIndex, uint8_t 
 				data->texts[1].text =
 					String(config->GetBool(CHANNEL_PHANTOM, channelIndex) ? "48V " : "    ") +
 					String(config->GetBool(CHANNEL_PHASE_INVERT, channelIndex) ? "@ " : "  ") +
-					String(config->GetFloat(CHANNEL_GATE_TRESHOLD, channelIndex) > -80.0f ? "G " : "  ") +
-					String(config->GetFloat(CHANNEL_DYNAMICS_TRESHOLD, channelIndex) < 0.0f ? "D " : "  ") +
-					// TODO String(mixer->GetEq(channelIndex) ? "E " : "  ");
-					String(true ? "E" : " ");
+					String(config->GetBool(CHANNEL_GATE_ENABLE, channelIndex) ? "G " : "  ") +
+					String(config->GetFloat(CHANNEL_COMPRESSOR_ENABLE, channelIndex) ? "D " : "  ") +
+					String(config->GetFloat(CHANNEL_EQ_ENABLE, channelIndex) ? "E" : " ");
 				data->texts[1].size = 0;
 				data->texts[1].x = 10;
 				data->texts[1].y = 15;
