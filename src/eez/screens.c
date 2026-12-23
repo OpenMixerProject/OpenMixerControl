@@ -2324,27 +2324,6 @@ void create_screen_main() {
                                             lv_label_set_text_static(obj, "BOARD VERSION INFO");
                                         }
                                         {
-                                            // current_channel_source_5
-                                            lv_obj_t *obj = lv_label_create(parent_obj);
-                                            objects.current_channel_source_5 = obj;
-                                            lv_obj_set_pos(obj, 277, 9);
-                                            lv_obj_set_size(obj, 218, LV_SIZE_CONTENT);
-                                            lv_obj_set_style_bg_color(obj, lv_color_hex(0x264056), LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_obj_set_style_bg_opa(obj, 64, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_obj_set_style_pad_top(obj, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_obj_set_style_pad_bottom(obj, 5, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_label_set_text_static(obj, "IP ADDRESS");
-                                        }
-                                        {
-                                            // setup_ipaddresstext
-                                            lv_obj_t *obj = lv_label_create(parent_obj);
-                                            objects.setup_ipaddresstext = obj;
-                                            lv_obj_set_pos(obj, 277, 48);
-                                            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                                            lv_label_set_text_static(obj, "...");
-                                        }
-                                        {
                                             // setup_versioninfotext
                                             lv_obj_t *obj = lv_label_create(parent_obj);
                                             objects.setup_versioninfotext = obj;
@@ -2685,47 +2664,47 @@ void create_screen_main() {
                                     {
                                         lv_obj_t *parent_obj = obj;
                                         {
+                                            // openx32logo_2
                                             lv_obj_t *obj = lv_image_create(parent_obj);
-                                            lv_obj_set_pos(obj, -4, 194);
+                                            objects.openx32logo_2 = obj;
+                                            lv_obj_set_pos(obj, 181, 25);
+                                            lv_obj_set_size(obj, 402, 59);
+                                            lv_image_set_src(obj, &img_openx32logo);
+                                            lv_image_set_scale(obj, 100);
+                                        }
+                                        {
+                                            lv_obj_t *obj = lv_label_create(parent_obj);
+                                            lv_obj_set_pos(obj, 192, 82);
+                                            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+                                            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
+                                            lv_label_set_text_static(obj, "https://www.openx32.com\nhttps://www.github.com/OpenMixerProject/OpenX32");
+                                        }
+                                        {
+                                            lv_obj_t *obj = lv_image_create(parent_obj);
+                                            lv_obj_set_pos(obj, 17, 238);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_image_set_src(obj, &img_tux);
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 382, 107);
+                                            lv_obj_set_pos(obj, 403, 151);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
                                             lv_label_set_text_static(obj, "Markus Noll / YetAnotherElectronicsChannel\n(AES50-Support)\n\nSebastian Gottschall / BrainSlayer\n(Optimizations for Linux)");
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 58, 107);
+                                            lv_obj_set_pos(obj, 79, 151);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
                                             lv_label_set_text_static(obj, "Main-Contributors:\nNicklas Arnitz (niklasarnitz)\nChristian Noeding (xn--nding-jua)\nAlexander Schulz (schulz-alexander)\nMala Wolff (malarisch)");
                                         }
                                         {
                                             lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 188, 53);
-                                            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                                            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
-                                            lv_label_set_text_static(obj, "https://www.openx32.com\nhttps://www.github.com/OpenMixerProject/OpenX32");
-                                        }
-                                        {
-                                            lv_obj_t *obj = lv_label_create(parent_obj);
-                                            lv_obj_set_pos(obj, 374, 223);
+                                            lv_obj_set_pos(obj, 395, 267);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
                                             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN | LV_STATE_DEFAULT);
                                             lv_label_set_text_static(obj, "Big Thanks to Analog Devices who sponsored\na license for CrossCore Embedded Studio v2.12\nto compile code for the Audio DSPs");
-                                        }
-                                        {
-                                            // openx32logo_2
-                                            lv_obj_t *obj = lv_image_create(parent_obj);
-                                            objects.openx32logo_2 = obj;
-                                            lv_obj_set_pos(obj, 177, -4);
-                                            lv_obj_set_size(obj, 402, 59);
-                                            lv_image_set_src(obj, &img_openx32logo);
-                                            lv_image_set_scale(obj, 100);
                                         }
                                     }
                                 }
@@ -2737,14 +2716,25 @@ void create_screen_main() {
                                             // setup_debug_label
                                             lv_obj_t *obj = lv_label_create(parent_obj);
                                             objects.setup_debug_label = obj;
-                                            lv_obj_set_pos(obj, 1, -2);
+                                            lv_obj_set_pos(obj, 244, 120);
                                             lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-                                            lv_label_set_text_static(obj, "Text");
+                                            lv_label_set_text_static(obj, "Page for debugging things :-)");
                                         }
                                     }
                                 }
                                 {
-                                    lv_obj_t *obj = lv_tabview_add_tab(parent_obj, "Prototype GUI");
+                                    lv_obj_t *obj = lv_tabview_add_tab(parent_obj, "Prototype");
+                                    {
+                                        lv_obj_t *parent_obj = obj;
+                                        {
+                                            // prototype_debug_label
+                                            lv_obj_t *obj = lv_label_create(parent_obj);
+                                            objects.prototype_debug_label = obj;
+                                            lv_obj_set_pos(obj, 244, 120);
+                                            lv_obj_set_size(obj, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+                                            lv_label_set_text_static(obj, "Page for prototyping things :-)");
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2821,7 +2811,7 @@ void create_screen_main() {
                     lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_config_slider_display_encoder(obj, 989);
+                    create_user_widget_config_slider_display_encoder(obj, 988);
                     lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLL_ONE|LV_OBJ_FLAG_SCROLL_ON_FOCUS);
                     add_style_display_encoder_panels(obj);
                     lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -2837,7 +2827,7 @@ void create_screen_main() {
                     lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_config_slider_display_encoder(obj, 993);
+                    create_user_widget_config_slider_display_encoder(obj, 992);
                     add_style_display_encoder_panels(obj);
                     lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                 }
@@ -2852,7 +2842,7 @@ void create_screen_main() {
                     lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_config_slider_display_encoder(obj, 997);
+                    create_user_widget_config_slider_display_encoder(obj, 996);
                     add_style_display_encoder_panels(obj);
                     lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                 }
@@ -2867,7 +2857,7 @@ void create_screen_main() {
                     lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_config_slider_display_encoder(obj, 1001);
+                    create_user_widget_config_slider_display_encoder(obj, 1000);
                     add_style_display_encoder_panels(obj);
                     lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                 }
@@ -2882,7 +2872,7 @@ void create_screen_main() {
                     lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_config_slider_display_encoder(obj, 1005);
+                    create_user_widget_config_slider_display_encoder(obj, 1004);
                     add_style_display_encoder_panels(obj);
                     lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                 }
@@ -2897,7 +2887,7 @@ void create_screen_main() {
                     lv_obj_set_style_pad_right(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_bottom(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_border_width(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    create_user_widget_config_slider_display_encoder(obj, 1009);
+                    create_user_widget_config_slider_display_encoder(obj, 1008);
                     add_style_display_encoder_panels(obj);
                     lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                 }
@@ -2986,12 +2976,12 @@ void tick_screen_main() {
     tick_user_widget_routing_element(943);
     tick_user_widget_routing_element(947);
     tick_user_widget_routing_element(951);
-    tick_user_widget_config_slider_display_encoder(989);
-    tick_user_widget_config_slider_display_encoder(993);
-    tick_user_widget_config_slider_display_encoder(997);
-    tick_user_widget_config_slider_display_encoder(1001);
-    tick_user_widget_config_slider_display_encoder(1005);
-    tick_user_widget_config_slider_display_encoder(1009);
+    tick_user_widget_config_slider_display_encoder(988);
+    tick_user_widget_config_slider_display_encoder(992);
+    tick_user_widget_config_slider_display_encoder(996);
+    tick_user_widget_config_slider_display_encoder(1000);
+    tick_user_widget_config_slider_display_encoder(1004);
+    tick_user_widget_config_slider_display_encoder(1008);
 }
 
 void create_user_widget_ms_bar(lv_obj_t *parent_obj, int startWidgetIndex) {
