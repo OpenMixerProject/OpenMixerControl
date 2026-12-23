@@ -230,12 +230,12 @@ namespace OMC
 			uint destIdx = (i*2);
 
 			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + (13-1) + i, 40 + destIdx);
-			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
+			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 40 + destIdx);
 
 			destIdx = (i*2) + 1;
 
 			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + (13-1) + i, 40 + destIdx);
-			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
+			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 40 + destIdx);
 		}
 
 		// Connect Main L/R PreFader -> Effect 8 
@@ -313,6 +313,8 @@ namespace OMC
 		for (uint8_t i=0; i<=15;i++)
 		{
 			uint index = (uint)X32_VCHANNEL_BLOCK::BUS + i;
+
+			config->Set(CHANNEL_VOLUME, 0.0, index);
 
 			// Bus 13-16 as FX Sends
 			if (i>11)
