@@ -222,7 +222,7 @@ typedef unsigned int uint;
 
 // Maximal mögliche Paketlänge inklusive Startbyte, Endbyte und Checksumme
 // Langes Paket: 0xFE (1) + BoardID (1) + ID (1) + Value_MSB (1) + Value_LSB (1) + 0xFE (1) + CHECKSUM (1) = 7 Bytes
-#define MAX_MESSAGE_SIZE 200
+#define MAX_MESSAGE_SIZE 450 // the longest message is sent by Fpga::AES50SendNames() (408 bytes)
 
 #define MAX_VCHANNELS \
     ((uint)X32_VCHANNEL_BLOCK_SIZE::NORMAL + \

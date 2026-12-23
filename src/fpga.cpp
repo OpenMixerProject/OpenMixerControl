@@ -682,13 +682,12 @@ void Fpga::AES50SendNames() {
 
 	// insert zero-terminated device-string of current AES50-device
 	sprintf((char*)&fpgaTxBufferUart[8], "X32");
-	fpgaTxBufferUart[24] = 0x02; // add a 0x02 as "START OF TEXT"
 
-	// from data[25] 48x 7-char ASCII-Name for each channel is
-	// sent followed by a 0x02
+	// from data[24] 48x 8 bytes are sent: 0x02 as "START OF TEXT" followed by
+	// the ASCII-Name of the channel (7 chars, filled up with zeros)
 	for (int i = 0; i < 48; i++) {
-		sprintf((char*)&fpgaTxBufferUart[25 + (i * 8)], "IN % u", i + 1);
-		fpgaTxBufferUart[25 + (i * 8) + 7] = 0x02;
+		fpgaTxBufferUart[24 + (i * 8)] = 0x02;
+		snprintf(&fpgaTxBufferUart[25 + (i * 8)], 7, "IN %u", (uint)(i + 1));
 	}
 	fpgaTxBufferUart[407] = 0x0A; // add a linefeed at the end
 
@@ -733,7 +732,12 @@ void Fpga::AES50SendHeadampMessage() {
 void Fpga::AES50Send(char* data, uint len) {
 	MessageBase* message = new MessageBase();
 
-	message->AddRawDataArray(data, len);
+	if (message->AddRawDataArray(data, len) != 0) {
+		// message is too long -> dont send an empty message
+		helper->Error("AES50Send: message with %u bytes is too long", len);
+		delete(message);
+		return;
+	}
 
 	if (helper->DEBUG_FPGA(DEBUGLEVEL_TRACE)) {
 		printf("DEBUG_FPGA: Transmit: ");
