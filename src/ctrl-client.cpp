@@ -266,28 +266,37 @@ void CtrlClient::Tick100ms()
 		//lv_label_set_text_fmt(objects.header_debug, "Surface Input: BoardId 0x%02X, Command %c, Index 0x%02X, Value 0x%04X", surfaceDebug.board, surfaceDebug.command, surfaceDebug.index, surfaceDebug.value);
 	}
 
-	if (config->HasDisplay())
+	if (config->GetBool(DEBUG_HEADER) && config->HasDisplay())
 	{
-		// show IP-Address in header
+		// // calculate mean-value and show the current DSP-load
+		// dspLoadHistory[0][dspLoadHistoryPointer] = state->dspLoad[0];
+		// dspLoadHistory[1][dspLoadHistoryPointer] = state->dspLoad[1];
+		// dspLoadHistoryPointer++;
+		// if (dspLoadHistoryPointer >= 20) {
+		// 	dspLoadHistoryPointer = 0;
+		// }
+
+		// float dspLoadMean[2] = {0, 0};
+		// for (uint8_t i = 0; i < 20; i++) {
+		// 	dspLoadMean[0] += dspLoadHistory[0][i];
+		// 	dspLoadMean[1] += dspLoadHistory[1][i];
+		// }
+		// dspLoadMean[0] /= 20.0f;
+		// dspLoadMean[1] /= 20.0f;
+
+		// show DSP debug infos
+		char text[160];
+		snprintf(text, sizeof(text), "DSP1 L: %.0f %% V: v%.2f G: %.0f DSP2 L: %.1f %% V: v%.2f G: %.0f H: %.0f free", 
+			(double)((state->dspLoad[0] * 100)/DSP1_100_PERCENT_CYCLES), (double)state->dspVersion[0], (double)state->dspAudioGlitchCounter[0], /*mixer->dsp->spi->GetDspTxQueueLength(0),*/
+			(double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
+		);
+		SetLabelTextIfChanged(objects.header_statustext, text);
+
+		// shop IP-Address in header
 		SetLabelTextIfChanged(objects.header_ip, (String("IP: ") + config->GetString(IP_ADDRESS)).c_str());
 
 		// show information about AES50 devices
 		SetLabelTextIfChanged(objects.header_aes50_info, (String("AES50A: ") + config->GetString(AES50A_DEVICE_NAME)).c_str()); // at the moment only AES50A is shown as Port B does not report connected devices yet
-
-		if (config->GetBool(DEBUG_HEADER))
-		{
-			// show DSP debug infos
-			char text[160];
-			snprintf(text, sizeof(text), "DSP1 L: %.0f %% V: v%.2f G: %.0f DSP2 L: %.1f %% V: v%.2f G: %.0f H: %.0f free", 
-				(double)((state->dspLoad[0] * 100)/DSP1_100_PERCENT_CYCLES), (double)state->dspVersion[0], (double)state->dspAudioGlitchCounter[0], /*mixer->dsp->spi->GetDspTxQueueLength(0),*/
-				(double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
-			);
-			SetLabelTextIfChanged(objects.header_statustext, text);
-		}
-		else
-		{
-			SetLabelTextIfChanged(objects.header_statustext, "");
-		}
 	}
 }
 
@@ -898,24 +907,9 @@ void CtrlClient::syncSurface(bool fullSync)
 							}
 							break;
 						case 1:
-							if (config->HasParametersChanged(
-									{
-										CHANNEL_PHASE_INVERT,
-										CHANNEL_VOLUME,
-										CHANNEL_PANORAMA,
-										CHANNEL_GAIN,
-										CHANNEL_PHANTOM,
-										CHANNEL_NAME,
-										CHANNEL_COLOR,
-										CHANNEL_COLOR_INVERTED,
-										CHANNEL_LOWCUT_ENABLE,
-										CHANNEL_GATE_ENABLE,
-										CHANNEL_COMPRESSOR_ENABLE
-									},
-									binding_parameter->mp_index) ||
-
+							if (config->HasParametersChanged({CHANNEL_PHASE_INVERT, CHANNEL_VOLUME, CHANNEL_PANORAMA, CHANNEL_GAIN,	CHANNEL_GATE_TRESHOLD,
+									CHANNEL_DYNAMICS_TRESHOLD, CHANNEL_PHANTOM, CHANNEL_NAME, CHANNEL_COLOR, CHANNEL_COLOR_INVERTED }, binding_parameter->mp_index) ||
 								config->HasParametersChanged({MP_CAT::CHANNEL_EQ}, binding_parameter->mp_index) || 
-
 								config->HasParameterChanged(CHANNEL_LCD_MODE)
 							)
 							{
@@ -1352,8 +1346,7 @@ void CtrlClient::SetLcdFromChannel(uint8_t p_boardId, uint8_t lcdIndex, uint8_t 
 				data->icon.y = 0;
 
 				// Gain / Lowcut
-				data->texts[0].text = String(config->GetFloat(CHANNEL_GAIN, channelIndex), 1) + String("dB ") + 
-									  (config->GetFloat(CHANNEL_LOWCUT_ENABLE, channelIndex) ? String(config->GetFloat(CHANNEL_LOWCUT_FREQ, channelIndex), 0) + String("Hz") : "");
+				data->texts[0].text = String(config->GetFloat(CHANNEL_GAIN, channelIndex), 1) + String("dB ") + String(config->GetFloat(CHANNEL_LOWCUT_FREQ, channelIndex), 0) + String("Hz");
 				data->texts[0].size = 0;
 				data->texts[0].x = 3;
 				data->texts[0].y = 0;
@@ -1362,9 +1355,10 @@ void CtrlClient::SetLcdFromChannel(uint8_t p_boardId, uint8_t lcdIndex, uint8_t 
 				data->texts[1].text =
 					String(config->GetBool(CHANNEL_PHANTOM, channelIndex) ? "48V " : "    ") +
 					String(config->GetBool(CHANNEL_PHASE_INVERT, channelIndex) ? "@ " : "  ") +
-					String(config->GetBool(CHANNEL_GATE_ENABLE, channelIndex) ? "G " : "  ") +
-					String(config->GetFloat(CHANNEL_COMPRESSOR_ENABLE, channelIndex) ? "D " : "  ") +
-					String(config->GetFloat(CHANNEL_EQ_ENABLE, channelIndex) ? "E" : " ");
+					String(config->GetFloat(CHANNEL_GATE_TRESHOLD, channelIndex) > -80.0f ? "G " : "  ") +
+					String(config->GetFloat(CHANNEL_DYNAMICS_TRESHOLD, channelIndex) < 0.0f ? "D " : "  ") +
+					// TODO String(mixer->GetEq(channelIndex) ? "E " : "  ");
+					String(true ? "E" : " ");
 				data->texts[1].size = 0;
 				data->texts[1].x = 10;
 				data->texts[1].y = 15;
@@ -2167,6 +2161,31 @@ void CtrlClient::OnOscSendToServerCallbackReset(void* arg, MP_ID parameterId, ui
 
 
 // Key was pressed in the bodyless mode
+void CtrlClient::VirtualButton(SurfaceElementId id, bool pressed)
+{
+	if (!config->HasSurfaceElement(id)) { return; }
+
+	SurfaceElement* button = config->GetSurfaceElement(id);
+	if (button->GetType() != SurfaceElementType::Button) { return; } // not available on this model
+
+	uint16_t value = pressed ? 1 : 0;
+	if (config->IsModelAnyXM32())
+	{
+		value = button->GetIndex() | (pressed ? 0x80 : 0);
+	}
+	ProcessSurface(button->GetBoard(), 'b', button->GetIndex(), value);
+}
+
+void CtrlClient::VirtualEncoder(SurfaceElementId id, int amount)
+{
+	if (!config->HasSurfaceElement(id)) { return; }
+
+	SurfaceElement* encoder = config->GetSurfaceElement(id);
+	if (encoder->GetType() != SurfaceElementType::Encoder || amount == 0) { return; }
+
+	ProcessSurface(encoder->GetBoard(), 'e', encoder->GetIndex(), amount > 0 ? amount : 256 + amount);
+}
+
 void CtrlClient::SimulatorButton()
 {
 	#ifdef TARGET_PC_SDL2

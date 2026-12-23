@@ -32,6 +32,13 @@ typedef unsigned int uint;
 #define SURFACE_MAX_PACKET_DATA 4 // class + index + value (1 or 2 bytes)
 #define SURFACE_METER_REFRESH 20 // resend unchanged meters every 20 x 50ms = 1 second
 
+// Web interface: port 80 is usually not available for normal users on a PC
+#ifdef TARGET_PC_SDL2
+#define WEB_PORT 8080
+#else
+#define WEB_PORT 80
+#endif
+
 #define DISPLAY_RESOLUTION_X 800
 #define DISPLAY_RESOLUTION_Y 480
 
@@ -185,6 +192,7 @@ typedef unsigned int uint;
 #define DSP1_100_PERCENT_CYCLES 44000   // 264 MHz, 8 Samples, 48 kHz
 #define CYCLEMAP_SIZE			33
 #define DSP1_METER_CHANNELS     (DSP_MAX_INTERNAL_CHANNELS - 1) // peaks of DSP_BUF_IDX_xxx 1 to 92
+#define EXTRA_METERS            (8 + 11) // meters without a vchannel: DSP_BUF_IDX_DSP2_FXINS (8) and DSP_BUF_IDX_DSP2_AUX to DSP_BUF_IDX_TALKBACK (11)
 #define DSP1_GAIN_METERS        (32 + 32 + 25)  // gates, compressors, bus-compressors (16 Mixbus, 6 Matrix, Main L/R/Sub)
 #define SPI_DMA_COMMDATA_SIZE   (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)
 

@@ -28,7 +28,7 @@
 
 namespace OMC
 {
-    OpenMixerControl::OpenMixerControl(X32BaseParameter* basepar)
+    OpenMixerControl::OpenMixerControl(X32BaseParameter* basepar, const WebOptions& webOptions)
     {
         config = basepar->config;
         helper = basepar->helper;
@@ -38,12 +38,17 @@ namespace OMC
             server = new CtrlServer(basepar);
         }
         client = new CtrlClient(basepar);
+
+        web = new WebServer(basepar, webOptions);
+        web->OnButton = [this](SurfaceElementId id, bool pressed) { client->VirtualButton(id, pressed); };
+        web->OnEncoder = [this](SurfaceElementId id, int amount) { client->VirtualEncoder(id, amount); };
     }
 
     void OpenMixerControl::Init()
     {
         if (server) server->Init();
-        client->Init();    
+        web->Init();
+        client->Init(); // never returns
     }
 
     void OpenMixerControl::Tick10ms()
@@ -62,6 +67,7 @@ namespace OMC
         //
         if (server) server->Tick10ms();
         client->Tick10ms();
+        web->Tick10ms();
         //
         //
         //   Unfreeze changed parameter list

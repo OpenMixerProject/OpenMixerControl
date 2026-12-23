@@ -972,6 +972,9 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         const uint first = 3 + CYCLEMAP_SIZE;
         values[first + DSP_BUF_IDX_MATRIX - 1 + 5] = 2147483648.0f; // 0 dBFS
         values[first + DSP_BUF_IDX_MAINRIGHT - 1] = 2147483648.0f;
+        values[first + DSP_BUF_IDX_DSP2_FXINS - 1 + 7] = -2147483648.0f;
+        values[first + DSP_BUF_IDX_DSP2_AUX - 1] = 2147483648.0f;
+        values[first + DSP_BUF_IDX_TALKBACK - 1] = 2147483648.0f;
         uint8_t* gain = (uint8_t*)&values[first + DSP1_METER_CHANNELS];
         memset(gain, 255, DSP1_GAIN_METERS);
         gain[31] = 0; // gate 32
@@ -985,6 +988,10 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         CHECK(config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, MAIN) >= -1);
         CHECK(config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, MAINSUB) == -120);
         CHECK(config->GetFloat(CHANNEL_GATE_GAINREDUCTION, 31) == 60.0f);
+        for (uint i = 0; i < EXTRA_METERS; i++)
+        {
+            CHECK((testState->extraMeterDecay[i] > 0) == (i == 7 || i == 8 || i == EXTRA_METERS - 1));
+        }
         CHECK(config->GetFloat(CHANNEL_DYNAMICS_GAINREDUCTION, 0) == doctest::Approx(6.0f).epsilon(0.01));
         CHECK(config->GetFloat(CHANNEL_DYNAMICS_GAINREDUCTION, MATRIX + 5) == doctest::Approx(19.8f).epsilon(0.01));
         CHECK(config->GetFloat(CHANNEL_DYNAMICS_GAINREDUCTION, MAINSUB) == doctest::Approx(6.0f).epsilon(0.01));

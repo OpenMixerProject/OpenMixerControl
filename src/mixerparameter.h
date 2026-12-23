@@ -604,6 +604,16 @@ class Mixerparameter
             return false;
         }
 
+        float GetStandard()
+        {
+            return value_standard;
+        }
+
+        bool IsLogarithmic()
+        {
+            return stepmode == 1;
+        }
+
         float GetMin()
         {
             return value_min;
@@ -796,6 +806,19 @@ class Mixerparameter
             }
             
             return "";
+        }
+
+        /// @brief Name of an option (e.g. a filter type) without changing the Mixerparameter.
+        String GetOptionName(uint option)
+        {
+            if (!HasValue(0)) { return ""; }
+
+            // the names are only available for stored values
+            const float backup = value[0];
+            value[0] = option;
+            String name = FormatValue_Intern(value[0], 0, false);
+            value[0] = backup;
+            return name;
         }
 
         bool BelongsToChannel()

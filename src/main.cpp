@@ -230,12 +230,12 @@ namespace OMC
 			uint destIdx = (i*2);
 
 			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + (13-1) + i, 40 + destIdx);
-			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 40 + destIdx);
+			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
 
 			destIdx = (i*2) + 1;
 
 			config->Set(ROUTING_DSP_OUTPUT, DSP_BUF_IDX_MIXBUS + (13-1) + i, 40 + destIdx);
-			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::POST_FADER), 40 + destIdx);
+			config->Set(ROUTING_DSP_OUTPUT_TAPPOINT, int(DSP_TAP::PRE_FADER), 40 + destIdx);
 		}
 
 		// Connect Main L/R PreFader -> Effect 8 
@@ -313,8 +313,6 @@ namespace OMC
 		for (uint8_t i=0; i<=15;i++)
 		{
 			uint index = (uint)X32_VCHANNEL_BLOCK::BUS + i;
-
-			config->Set(CHANNEL_VOLUME, 0.0, index);
 
 			// Bus 13-16 as FX Sends
 			if (i>11)
@@ -424,6 +422,25 @@ namespace OMC
 		// Command line options
 		app->add_option("--client", "Run as Client and connect to IP")
 			->option_text("127.0.0.1");
+		WebOptions webOptions;
+		app->add_option("--web-port", webOptions.port, "Port of the web interface, 0 = off")
+			->option_text("PORT")
+			->check(CLI::Range(0, 65535))
+			->capture_default_str();
+		auto isWebPin = [](const string& pin)
+		{
+			bool valid = pin.size() >= 4 && pin.size() <= 12 && pin.find_first_not_of("0123456789") == string::npos;
+			return valid ? string() : string("The PIN needs 4 to 12 digits");
+		};
+		CLI::Option* webPinOption = app->add_option("--web-pin", webOptions.pin, "PIN for the web interface. Without it everybody in the network has access")
+			->option_text("DIGITS")
+			->configurable(false)
+			->check(isWebPin);
+		app->add_option("--web-view-pin", webOptions.viewPin, "Additional PIN for the web interface that only allows to watch")
+			->option_text("DIGITS")
+			->configurable(false)
+			->needs(webPinOption)
+			->check(isWebPin);
 		app->add_flag("--osc-doc", "Print OSC-Documentation")
 			->configurable(false);
 		app->add_flag("--version", "Get the version number, builddate and a nice logo")
@@ -685,7 +702,7 @@ namespace OMC
 
 		X32BaseParameter* basepar = new X32BaseParameter(app, config, state, helper);
 
-		omc = new OpenMixerControl(basepar);
+		omc = new OpenMixerControl(basepar, webOptions);
 
 		helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "omc->Init()");
 		omc->Init();  // initialize the whole thing

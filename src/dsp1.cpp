@@ -847,6 +847,12 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                         MainChannelLR.meter[0] = fabsf(floatValues[c + DSP_BUF_IDX_MAINLEFT - 1]);
                         MainChannelLR.meter[1] = fabsf(floatValues[c + DSP_BUF_IDX_MAINRIGHT - 1]);
 
+                        for (uint i = 0; i < EXTRA_METERS; i++)
+                        {
+                            const uint source = i < 8 ? DSP_BUF_IDX_DSP2_FXINS + i : DSP_BUF_IDX_DSP2_AUX + i - 8;
+                            state->extraMeter[i] = fabsf(floatValues[c + source - 1]);
+                        }
+
                         ProcessGainMeters(&intValues[c + DSP1_METER_CHANNELS]);
                     }
                     #if DSP1_DEBUG_SHOW_CYCLES
@@ -951,6 +957,12 @@ void DSP1::UpdateVuMeter(uint8_t intervalMs)
                 config->Set(SUB_METER_DECAYED_POST_GAIN, value);
             }
         }
+    }
+
+    // only converted into dB if somebody is watching, see WebServer::BuildMeters()
+    for (uint i = 0; i < EXTRA_METERS; i++)
+    {
+        DecayMeter(state->extraMeter[i], &state->extraMeterDecay[i], coefficientDecay);
     }
 }
 

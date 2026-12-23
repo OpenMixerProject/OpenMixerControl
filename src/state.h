@@ -27,6 +27,10 @@ class State {
 
         srDspChannel rChannel[MAX_EQ_CHANNELS];
 
+        // peaks of the DSP-signals without a vchannel: FX-Insert 1-8, DSP2-Aux 1-8, Monitor L/R and Talkback
+        uint32_t extraMeter[EXTRA_METERS] = {};
+        uint32_t extraMeterDecay[EXTRA_METERS] = {};
+
         bool x32core_lcdmode_setup;
         uint8_t ledbrightness = LED_BRIGHTNESS_4;
 

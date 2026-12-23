@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#15181c">
+<title>OpenMixerControl</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav id="tabs">
+    <button data-view="mixer" class="on">Mixer</button>
+    <button data-view="channel">Channel</button>
+    <button data-view="meters">Meters</button>
+    <button data-view="routing">Routing</button>
+    <button data-view="effects">Effects</button>
+    <button data-view="screen">Display</button>
+  </nav>
+  <nav id="banks"></nav>
+  <nav id="subtabs" hidden></nav>
+  <span class="gap"></span>
+  <span id="viewonly" hidden>View only</span>
+  <button id="sends" title="Sends on fader: the faders control the sends to a bus or matrix">Sends</button>
+  <button id="clearpeaks" title="Reset peaks and clip indicators">Clear Peaks</button>
+  <button id="fine" title="Faders move five times slower">Fine</button>
+  <button id="size" title="Number of faders"></button>
+  <button id="clearsolo">Clear Solo</button>
+  <button id="lock" title="Forget the PIN on this device" hidden>Lock</button>
+  <button id="fullscreen" title="Fullscreen">&#x26F6;</button>
+</header>
+
+<main id="mixer">
+  <div id="strips"></div>
+  <div id="master"></div>
+</main>
+
+<main id="channel" hidden>
+  <div id="side">
+    <div id="steps"><button id="before" aria-label="Previous channel">&#9664;</button><button id="after" aria-label="Next channel">&#9654;</button></div>
+    <div id="channelstrip"></div>
+  </div>
+  <div id="editor">
+    <canvas id="graph" hidden></canvas>
+    <div id="sendlist" hidden></div>
+    <div id="controls"></div>
+  </div>
+</main>
+
+<main id="meters" hidden><canvas id="bridge"></canvas></main>
+
+<main id="routing" hidden>
+  <div id="panes">
+    <section><nav id="targetgroups"></nav><div id="targettiles" class="tiles"></div></section>
+    <div id="arrow">&#9664;</div>
+    <section><nav id="sourcegroups"></nav><div id="sourcetiles" class="tiles"></div></section>
+  </div>
+  <div id="routebar">
+    <div id="info"><b id="chosen"></b><span id="path"></span></div>
+    <div id="routecontrols"></div>
+    <button id="routeoff" title="Disconnect the selected destinations">Off</button>
+    <button id="samesource" title="All selected destinations get the same source instead of the following ones">Same Source</button>
+    <button id="autonext" title="Select the next destination after every assignment">Auto Next</button>
+    <button id="undo" title="Undo the last assignment of this device">Undo</button>
+  </div>
+</main>
+
+<main id="effects" hidden>
+  <div id="slots"></div>
+  <div id="fx">
+    <div class="row"><button id="fxtype"></button><button id="fxinput"></button><button id="fxoutput"></button></div>
+    <div id="fxcontrols"></div>
+  </div>
+</main>
+
+<main id="screen" hidden>
+  <div id="display">
+    <canvas id="canvas" width="800" height="480"></canvas>
+    <div id="encoders"></div>
+  </div>
+  <aside>
+    <div id="keys">
+      <button data-key="home">Home</button><button data-key="meters">Meters</button>
+      <button data-key="routing">Routing</button><button data-key="library">Library</button>
+      <button data-key="effects">Effects</button><button data-key="setup">Setup</button>
+      <button data-key="monitor">Monitor</button><button data-key="scenes">Scenes</button>
+      <button data-key="mutegroup">Mute Grp</button><button data-key="utility">Utility</button>
+    </div>
+    <div id="arrows">
+      <button data-key="up" class="up" aria-label="Up">&#9650;</button>
+      <button data-key="left" class="left" aria-label="Left">&#9664;</button>
+      <button data-key="right" class="right" aria-label="Right">&#9654;</button>
+      <button data-key="down" class="down" aria-label="Down">&#9660;</button>
+    </div>
+    <div id="select">
+      <button id="prev" aria-label="Previous channel">&minus;</button>
+      <div id="selected"></div>
+      <button id="next" aria-label="Next channel">+</button>
+    </div>
+  </aside>
+</main>
+
+<div id="picker" class="overlay" hidden><div class="box"><b id="pickertitle"></b><div id="targets"></div></div></div>
+<form id="ask" class="overlay" hidden><div class="box">
+  <b id="question"></b><input id="answer" maxlength="16" autocomplete="off">
+  <div class="row"><button type="button" id="no">Cancel</button><button class="on">OK</button></div>
+</div></form>
+<form id="login" class="overlay" hidden><div class="box">
+  <b>OpenMixerControl</b><input id="pin" type="password" inputmode="numeric" maxlength="12" placeholder="PIN" autocomplete="off">
+  <span id="loginerror"></span><button class="on">Login</button>
+</div></form>
+<div id="toast" hidden></div>
+<div id="offline"><div><b id="offlinetext">Connecting &hellip;</b></div></div>
+<script src="app.js"></script>
+</body>
+</html>

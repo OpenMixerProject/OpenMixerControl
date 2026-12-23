@@ -103,11 +103,8 @@ class PageSends : public Page
 
             if (GetSendCount() == 0)
             {
-                lv_label_set_text(objects.current_channel_sends_info,"Not available for this channel");
                 return;
             }
-
-            lv_label_set_text(objects.current_channel_sends_info, (String("more Sends with Up/Down (") + String((bankingSends * 2) + 1) + String("/") + String((bankingSends * 2) + 2) + String(" from ") + String(GetSendCount()) + ")").c_str());
 
             for (uint i = 0; i < 2; i++)
             {

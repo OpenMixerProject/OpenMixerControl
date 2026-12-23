@@ -98,6 +98,10 @@ class CtrlClient : public X32Base
         uint8_t surfaceCalcDynamicMeter(uint8_t channel);
 
         void SimulatorButton();
+
+        // buttons and encoders of the web interface, handled like the ones of the surface
+        void VirtualButton(SurfaceElementId id, bool pressed);
+        void VirtualEncoder(SurfaceElementId id, int amount);
 };
 
 }
