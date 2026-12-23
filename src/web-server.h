@@ -38,7 +38,7 @@ struct WebOptions
 ///   n <index> <text>         name of a channel
 ///   c <index>                receive all parameters of this channel, -1 = none
 ///   b <0..15>                receive this send of all channels, -1 = none
-///   g <groups>               receive parameters of these groups, sum of 1 = routing, 2 = effects
+///   g <groups>               receive parameters of these groups, sum of 1 = routing, 2 = effects, 4 = analyzer (RTA) with its spectrum
 ///   k <key> <1|0>            button beside the display is pressed / released, see GetKey()
 ///   e <1..6> <amount>        display encoder is turned
 ///   m <1|0>                  transmission of the meters on / off
@@ -54,6 +54,7 @@ struct WebOptions
 ///   D  definition of the parameters (text), see WebServer::BuildDefinitions()
 ///   C  functions of a channel (text), "<index> <EQ-bands> <lowcut> <gate> <dynamics> <sends>"
 ///   M  meters, see WebServer::BuildMeters()
+///   T  spectrum, see WebServer::BuildSpectrum()
 ///   S  changed tiles of the display, see WebScreen::Encode()
 ///   N  the pressed button has no function (text: name of the button)
 ///   F  all connections are in use
@@ -97,6 +98,12 @@ class WebServer : public X32Base
 
         /// @brief Text with the changed (or all) parameters of the installed effects
         std::string BuildEffects(bool all);
+
+        /// @brief Text with the changed (or all) parameters of the analyzer (RTA): source and tappoint
+        std::string BuildAnalyzer(bool all);
+
+        /// @brief Levels of the analyzer (RTA)
+        std::string BuildSpectrum();
 
         /// @brief Names, limits and options of the parameters
         std::string BuildDefinitions();

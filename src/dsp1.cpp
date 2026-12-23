@@ -1211,7 +1211,7 @@ void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                         state->dspAudioGlitchCounter[1] = floatValues[3]; // audio-glitch-counter
 
                         // direct copy of RTA-data
-                        memcpy(&rtaData[0], &floatValues[4], 64 * sizeof(float));
+                        memcpy(&state->rtaData[0], &floatValues[4], sizeof(state->rtaData));
 /*
                         // optimize the data and convert linear frequency axis to logarithmic axis
                         float attack = 1.0f;  // fast rise

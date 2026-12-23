@@ -15,6 +15,7 @@ const create = (tag, className = "", content = "") => {
   element.textContent = content;
   return element;
 };
+const setText = (element, content) => { if (element.textContent !== content) element.textContent = content; };
 // Browsers suppress the "click" of a tap shortly after a swipe. This does not happen if the swipe is not a gesture for them
 const ownGestures = element => element.addEventListener("touchstart", event => event.preventDefault(), { passive: false });
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -42,6 +43,7 @@ let channel = clamp(+load("channel", 0) || 0, 0, MAIN);
 let view = load("view", "mixer");
 if (!["mixer", "channel", "meters", "routing", "effects", "screen"].includes(view)) view = "mixer";
 let tab = load("tab", "EQ");
+let meterTab = load("metertab", "Levels") === "RTA" ? "RTA" : "Levels";
 let target = 0;                                 // sends on fader: bus or matrix, 0 = off
 let fine = false;
 
@@ -87,11 +89,11 @@ function subscribe() {
   const visible = !document.hidden;
   const sendNumber = target >= MATRIX ? target - MATRIX : target - BUS;
   send([
-    `m ${visible && ["mixer", "channel", "meters", "routing"].includes(view) ? 1 : 0}`,
+    `m ${visible && (["mixer", "channel", "routing"].includes(view) || view === "meters" && meterTab === "Levels") ? 1 : 0}`,
     `v ${visible && view === "screen" ? 1 : 0}`,
     `c ${view === "channel" ? channel : -1}`,
     `b ${view === "mixer" && target ? sendNumber : -1}`,
-    `g ${view === "effects" ? 3 : view === "routing" ? 1 : 0}`,
+    `g ${view === "effects" ? 3 : view === "routing" ? 1 : visible && rtaVisible() ? 4 : 0}`,
   ].join("\n"));
 }
 
@@ -140,6 +142,7 @@ function receive(data) {
       if (view === "channel") showEditor();
       if (view === "routing") showRouting();
       if (view === "effects") showEffects();
+      if (view === "meters") showMeterTab();
       break;
     case "C": {
       const [index, bands, lowcut, gate, dyn, sends] = content().split(" ").map(Number);
@@ -167,6 +170,7 @@ function receive(data) {
       break;
     }
     case "M": showMeters(data); break;
+    case "T": showSpectrum(data); break;
     case "S": drawScreen(data); send("a"); break;
     case "N": toast(`"${content()}" has no function in OpenMixerControl yet`); break;
     case "F": offline("All connections are in use. Trying again …", 5000); break;
@@ -472,6 +476,7 @@ function pick(title, items) {
     button.onclick = () => { $("picker").hidden = true; item.action(); };
     return button;
   }));
+  $("picker").classList.toggle("many", items.length > 40);
   $("picker").hidden = false;
 }
 $("sends").onclick = () => {
@@ -614,10 +619,12 @@ function showEditor() {
     button.disabled = !ready || !hasTab(name);
     if (TABS[name]) button.append(create("i", "dot"));
     button.dataset.tab = name;
-    button.onclick = () => { tab = name; store("tab", tab); showEditor(); };
+    button.onclick = () => { tab = name; store("tab", tab); showEditor(); subscribe(); };
     return button;
   }));
   drawDots();
+
+  if (ready) followAnalyzer(active === "EQ");
 
   $("graph").hidden = !ready || !["EQ", "Gate", "Dynamics"].includes(active);
   $("sendlist").hidden = active !== "Sends" || !ready;
@@ -634,7 +641,10 @@ function showEditor() {
         button.onclick = () => { band = i; showEditor(); };
         return button;
       });
-      row(new Switch("eq", "EQ On"), ...bands);
+      const analyzer = create("button", "switch" + (rtaEq ? " on" : ""), "RTA");
+      analyzer.title = "Spectrum of this channel. The analyzer of the mixer is switched to this channel as long as it is shown";
+      analyzer.onclick = () => { rtaEq = !rtaEq; showEditor(); subscribe(); };
+      row(new Switch("eq", "EQ On"), ...bands, analyzer, ...(rtaEq ? [new Select("route.out.tap", RTA_OUTPUT)] : []));
       if (band) row(new Knob(`eq${band}.freq`, "Frequency"), new Knob(`eq${band}.gain`, "Gain"), new Knob(`eq${band}.q`, "Q"), new Select(`eq${band}.type`, channel, "Type"));
       else row(new Switch("lowcut", "Low Cut On"), new Knob("lowcut.freq", "Frequency"), new Select("lowcut.slope", channel, "Slope"));
       break;
@@ -695,6 +705,7 @@ function update(id, index) {
   if (view === "meters" && [NAME, COLOR, INVERTED, MUTE].includes(id)) bridgeLayer = null;
   for (const control of controls) if (control.id === id && control.index === index) control.update();
   if (view === "routing") drawRouting();
+  if (index === RTA_OUTPUT) updateAnalyzer(id);
   if (view === "effects") {
     if (id === defs.fx?.id && index === slot) showEffects();
     else drawEffects();
@@ -832,6 +843,7 @@ function drawEq(w, h) {
   pen.beginPath();
   pen.rect(area.x, area.y, area.w, area.h);
   pen.clip();
+  if (rtaEq) drawEqSpectrum();
   line(curve(eqFilters(true)), "#6b7580", 1.5, [5, 5]); // with all filters switched on
   line(curve(eqFilters(false)), "#f0a020", 3);
   pen.restore();
@@ -1213,12 +1225,208 @@ new ResizeObserver(() => { bridgeLayer = null; if (bridgeData) drawBridge(); }).
 
 $("clearpeaks").onclick = () => {
   for (const entry of METERS) Object.assign(entry, { peak: 0, clip: false });
+  rtaPeaks.fill(0);
+  drawSpectrum();
 };
 bridge.onclick = event => {
   const box = bridge.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
   const entry = METERS.find(meter => x >= meter.x && x < meter.x + meter.w && y >= meter.y && y < meter.y + meter.h);
   if (entry?.source !== undefined) openChannel(entry.source);
 };
+
+// ---------------------------------------------------------------- analyzer (RTA)
+
+// There is only one analyzer. It is connected to the last output of DSP1, so its source is a part of the routing
+const RTA_OUTPUT = 63, RTA_BANDS = 64, RTA_MIN = -90;
+// center of a band, see rtaProcess() of DSP2: FFT with 512 points
+const rtaFrequency = i => samplerate / 512 * 255 * (Math.exp(.07 * i) - 1) / 81.2694638;
+const rtaLevels = new Array(RTA_BANDS).fill(0), rtaPeaks = new Array(RTA_BANDS).fill(0), rtaUntil = new Array(RTA_BANDS).fill(0); // 0.5dB per step, 240 = 0dBFS
+let rtaEq = false;                              // spectrum behind the EQ-curve
+let rtaTake = false;                            // connect the analyzer to the current channel as soon as its source is known
+let rtaBefore = null;                           // [source, tappoint] before the EQ has used the analyzer
+let rtaOwn = 0;                                 // source set by the EQ
+let rtaLastSource = 0, rtaTime = 0;
+let rtaHold = false, rtaFreeze = false, rtaCursor = null;
+
+const rtaVisible = () => view === "meters" ? meterTab === "RTA" : view === "channel" && rtaEq && tab === "EQ";
+const rtaSource = () => route("route.out", RTA_OUTPUT);
+const sourceOf = index => index < 64 ? index + 1 : index === SUB ? 75 : index === MAIN ? 73 : index - MATRIX + 76; // channel -> DSP-source
+const analyzes = index => rtaSource() === sourceOf(index) || index === MAIN && rtaSource() === 74;
+
+function analyzerName(value) {
+  if (value === 73 || value === 74) return value === 73 ? "Main L" : "Main R";
+  if (value >= 1 && value <= 40 && route("route.out.tap", RTA_OUTPUT)) return get(NAME, value - 1); // the first tappoint is the input of the DSP
+  return sourceChannel(value) >= 0 ? get(NAME, sourceChannel(value)) : sourceName("DSP Output", value);
+}
+
+function setAnalyzer(source, tap) {
+  edit(defs["route.out"].id, RTA_OUTPUT, source);
+  edit(defs["route.out.tap"].id, RTA_OUTPUT, tap);
+}
+
+// The EQ borrows the analyzer. It is only connected when a channel is opened, so two devices never fight for it
+function followAnalyzer(isEq) {
+  if (isEq && rtaEq) { rtaTake = true; takeAnalyzer(); }
+  else releaseAnalyzer();
+}
+function takeAnalyzer() {
+  // OMC sends source and tappoint as soon as they are needed
+  if (!rtaTake || role !== 2 || !get(defs["route.out"].id, RTA_OUTPUT) || !get(defs["route.out.tap"].id, RTA_OUTPUT)) return;
+  rtaTake = false;
+  if (analyzes(channel)) return;
+  const tap = rtaBefore && rtaSource() === rtaOwn ? route("route.out.tap", RTA_OUTPUT) : 2; // post EQ
+  rtaBefore ??= [rtaSource(), route("route.out.tap", RTA_OUTPUT)];
+  rtaOwn = sourceOf(channel);
+  setAnalyzer(rtaOwn, tap);
+}
+function releaseAnalyzer() {
+  rtaTake = false;
+  if (!rtaBefore) return;
+  const before = rtaBefore;
+  rtaBefore = null;
+  if (rtaSource() === rtaOwn) setAnalyzer(...before); // otherwise somebody else uses it
+}
+
+// source or tappoint has changed
+function updateAnalyzer(id) {
+  if (id !== defs["route.out"]?.id && id !== defs["route.out.tap"]?.id) return;
+  if (rtaSource() !== rtaLastSource) { rtaLastSource = rtaSource(); rtaPeaks.fill(0); }
+  if (view === "meters") drawSpectrum();
+  if (view === "channel") { takeAnalyzer(); drawGraph(); }
+}
+
+function showMeterTab() {
+  controls = [];
+  rtaFreeze = false;
+  rtaCursor = null;
+  $("subtabs").replaceChildren(...["Levels", "RTA"].map(name => {
+    const button = create("button", name === meterTab ? "on" : "", name);
+    button.onclick = () => { meterTab = name; store("metertab", name); showMeterTab(); subscribe(); };
+    return button;
+  }));
+  $("bridge").hidden = meterTab !== "Levels";
+  $("spectrum").hidden = $("rtabar").hidden = meterTab !== "RTA";
+  $("rtatap").replaceChildren();
+  if (meterTab !== "RTA" || !defs["route.out"]) return;
+  const tap = new Select("route.out.tap", RTA_OUTPUT, "Tap");
+  controls.push(tap);
+  $("rtatap").append(tap.element);
+  drawSpectrum();
+}
+
+function showSpectrum(data) {
+  if (!rtaVisible() || view === "meters" && rtaFreeze) return;
+  const now = rtaTime = performance.now();
+  for (let i = 0; i < RTA_BANDS; i++) {
+    const level = rtaLevels[i] = data[i + 1];
+    if (level >= rtaPeaks[i]) { rtaPeaks[i] = level; rtaUntil[i] = now + 1500; }
+    else if (!rtaHold && now > rtaUntil[i]) rtaPeaks[i] = Math.max(level, rtaPeaks[i] - 2); // 20dB per second
+  }
+  if (view === "meters") drawSpectrum();
+  else drawGraph();
+}
+
+function drawEqSpectrum() {
+  if (!analyzes(channel)) {
+    if (!rtaTake && rtaSource()) label(`The analyzer shows ${analyzerName(rtaSource())}`, area.x + area.w - 8, area.y + 14, "right");
+    return;
+  }
+  if (performance.now() - rtaTime > 1000) return;
+  const Y = level => area.y + area.h * clamp((level / 2 - 120) / RTA_MIN, 0, 1);
+  pen.beginPath();
+  pen.moveTo(area.x, area.y + area.h);
+  pen.lineTo(area.x, Y(rtaLevels[1]));
+  for (let i = 1; i < RTA_BANDS; i++) pen.lineTo(eqX(rtaFrequency(i)), Y(rtaLevels[i]));
+  pen.lineTo(eqX(rtaFrequency(RTA_BANDS - 1)), area.y + area.h);
+  pen.fillStyle = "rgba(75, 160, 200, .32)";
+  pen.fill();
+  label(`RTA ${analyzerName(rtaSource())}, top = 0 dBFS, bottom = −90 dBFS`, area.x + area.w - 8, area.y + 14, "right");
+}
+
+const spectrum = $("spectrum"), brush = spectrum.getContext("2d");
+let spectrumRequested = false;
+const spectrumArea = { x: 40, y: 10, w: 1, h: 1 };
+
+function drawSpectrum() {
+  if (spectrumRequested || view !== "meters" || meterTab !== "RTA") return;
+  spectrumRequested = true;
+  requestAnimationFrame(() => {
+    spectrumRequested = false;
+    const scale = devicePixelRatio || 1, w = spectrum.clientWidth, h = spectrum.clientHeight;
+    if (!w || !h) return;
+    if (spectrum.width !== Math.round(w * scale)) spectrum.width = Math.round(w * scale);
+    if (spectrum.height !== Math.round(h * scale)) spectrum.height = Math.round(h * scale);
+    const { x: left, y: top } = spectrumArea, width = spectrumArea.w = w - left - 12, height = spectrumArea.h = h - top - 24, bottom = top + height;
+    const X = f => left + width * clamp(Math.log10(f / 20) / 3, 0, 1), Y = db => top + height * clamp(db / RTA_MIN, 0, 1);
+    brush.setTransform(scale, 0, 0, scale, 0, 0);
+    brush.clearRect(0, 0, w, h);
+    brush.font = "11px system-ui, sans-serif";
+    const rect = (x, y, width, height, color) => { brush.fillStyle = color; brush.fillRect(x, y, width, height); };
+
+    brush.textAlign = "right";
+    for (let db = 0; db >= RTA_MIN; db -= 10) {
+      rect(left, Math.round(Y(db)), width, 1, "#2d343c");
+      brush.fillStyle = "#97a1ac";
+      brush.fillText(signed(db, 0), left - 6, Y(db) + 4);
+    }
+    brush.textAlign = "center";
+    for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
+      rect(Math.round(X(f)), top, 1, height, "#2d343c");
+      brush.fillStyle = "#97a1ac";
+      brush.fillText(f >= 1000 ? f / 1000 + "k" : f, X(f), h - 7);
+    }
+
+    // the first band is DC. The borders are in the middle between two bands
+    let strongest = 1;
+    const gradient = brush.createLinearGradient(0, top, 0, bottom);
+    for (const [position, color] of [[0, "#e0342b"], [.07, "#f3d13b"], [.25, "#38b45a"], [1, "#20663a"]]) gradient.addColorStop(position, color);
+    for (let i = 1; i < RTA_BANDS; i++) {
+      const from = X(i > 1 ? Math.sqrt(rtaFrequency(i - 1) * rtaFrequency(i)) : 20), to = X(Math.sqrt(rtaFrequency(i) * rtaFrequency(i + 1)));
+      if (to - from < 1) continue;                // above 20 kHz
+      const y = Y(rtaLevels[i] / 2 - 120), peak = Y(rtaPeaks[i] / 2 - 120);
+      rect(from, y, to - from - 1, bottom - y, gradient);
+      if (peak < bottom - 1) rect(from, peak, to - from - 1, 2, "#fff");
+      if (rtaLevels[i] > rtaLevels[strongest]) strongest = i;
+    }
+
+    const text = i => `≈ ${format({ kind: "Hz" }, rtaFrequency(i))}   ${rtaLevels[i] ? signed(rtaLevels[i] / 2 - 120, 1) : "−∞"} dBFS`;
+    if (rtaCursor !== null) {
+      const f = 20 * 1000 ** clamp((rtaCursor - left) / width, 0, 1);
+      let i = 1;
+      while (i < RTA_BANDS - 1 && Math.sqrt(rtaFrequency(i) * rtaFrequency(i + 1)) < f) i++;
+      rect(Math.round(X(f)), top, 1, height, "#f0a020");
+      setText($("rtavalue"), `${text(i)}   (peak ${rtaPeaks[i] ? signed(rtaPeaks[i] / 2 - 120, 1) : "−∞"})`);
+      setText($("rtahint"), "At the finger");
+    } else {
+      setText($("rtavalue"), rtaLevels[strongest] > 60 ? text(strongest) : "No signal");
+      setText($("rtahint"), "Strongest frequency");
+    }
+    setText($("rtasource"), "Source: " + analyzerName(rtaSource()));
+    $("rtahold").classList.toggle("on", rtaHold);
+    $("rtafreeze").classList.toggle("on", rtaFreeze);
+  });
+}
+new ResizeObserver(drawSpectrum).observe(spectrum);
+
+$("rtahold").onclick = () => { rtaHold = !rtaHold; drawSpectrum(); };
+$("rtafreeze").onclick = () => { rtaFreeze = !rtaFreeze; drawSpectrum(); };
+$("rtasource").onclick = () => {
+  const tap = route("route.out.tap", RTA_OUTPUT), hasTaps = value => value < 82;
+  // monitor and talkback only exist behind the fader
+  const item = (value, entry) => ({ ...entry, on: rtaSource() === value, action: () => setAnalyzer(value, hasTaps(value) && tap && hasTaps(rtaSource()) ? tap : 4) });
+  pick("Source of the analyzer", [
+    item(73, { label: "Main L" }), item(74, { label: "Main R" }), item(75, { source: SUB }),
+    item(90, { label: "Monitor L" }), item(91, { label: "Monitor R" }), item(92, { label: "Talkback" }),
+    ...[...range(0, 64), ...range(MATRIX, 6)].map(index => item(sourceOf(index), { source: index })),
+  ]);
+};
+ownGestures(spectrum);
+spectrum.onpointerdown = spectrum.onpointermove = event => {
+  if (event.type === "pointermove" && rtaCursor === null) return;
+  rtaCursor = event.clientX - spectrum.getBoundingClientRect().left;
+  drawSpectrum();
+};
+spectrum.onpointerup = spectrum.onpointercancel = spectrum.onpointerleave = () => { rtaCursor = null; drawSpectrum(); };
 
 // ---------------------------------------------------------------- routing
 
@@ -1391,7 +1599,6 @@ function drawRouting() {
     routingRequested = false;
     if (view !== "routing" || !defs["route.fpga"] || !selection[stage]) return;
     const { route: name } = STAGES[stage], indexes = selectedIndexes();
-    const setText = (element, content) => { if (element.textContent !== content) element.textContent = content; };
 
     // where is every source used?
     const used = new Map();
@@ -1643,18 +1850,20 @@ function askName() {
 // ---------------------------------------------------------------- general
 
 function show(name) {
+  if (name !== "channel") releaseAnalyzer();
   view = name;
   controls = [];
   store("view", view);
   for (const button of $("tabs").children) button.classList.toggle("on", button.dataset.view === view);
   for (const id of ["mixer", "channel", "meters", "routing", "effects", "screen"]) $(id).hidden = view !== id;
   for (const id of ["banks", "sends", "size"]) $(id).hidden = view !== "mixer";
-  $("subtabs").hidden = !["channel", "routing"].includes(view);
+  $("subtabs").hidden = !["channel", "meters", "routing"].includes(view);
   $("fine").hidden = view === "screen" || view === "meters";
   $("clearpeaks").hidden = view !== "meters";
   if (view === "channel") showEditor();
   if (view === "routing") showRouting();
   if (view === "effects") showEffects();
+  if (view === "meters") showMeterTab();
   if (view === "mixer") showBank();
   subscribe();
 }

@@ -89,7 +89,12 @@ select { font: inherit; font-size: 14px; font-weight: 600; min-height: 42px; wid
 button:disabled { opacity: .35; }
 
 /* ---- meters ---- */
-#bridge { flex: 1; min-width: 0; width: 100%; height: 100%; }
+#meters { flex-direction: column; }
+#bridge, #spectrum { flex: 1; min-width: 0; min-height: 0; width: 100%; }
+#spectrum { background: #101316; border-radius: 6px; touch-action: none; }
+#rtabar .select { flex-direction: row; align-items: center; }
+#rtavalue { font-size: 16px; font-variant-numeric: tabular-nums; }
+#rtahint { color: var(--dim); }
 
 /* ---- routing ---- */
 #routing { flex-direction: column; }
@@ -114,8 +119,8 @@ button:disabled { opacity: .35; }
 .tile i.silent { background: #0c0e10; }
 .tile i.signal { background: #45d06f; }
 .tile i.clip { background: #ff3b30; }
-#routebar { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 10px; background: var(--panel); border-radius: 6px; }
-#info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+#routebar, #rtabar { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 6px 10px; background: var(--panel); border-radius: 6px; }
+#info, #rtabar .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 #path { color: var(--dim); overflow-wrap: anywhere; }
 #routecontrols .row { flex-wrap: nowrap; }
 #routecontrols .knob { width: 84px; padding: 0; }
@@ -134,8 +139,8 @@ button:disabled { opacity: .35; }
 @media (max-width: 900px) {
   #panes { flex-direction: column; }
   #arrow { transform: rotate(90deg); font-size: 14px; line-height: 10px; }
-  #routebar { flex-wrap: wrap; }
-  #info { flex-basis: 100%; }
+  #routebar, #rtabar { flex-wrap: wrap; }
+  #info, #rtabar .info { flex-basis: 100%; }
 }
 
 /* ---- display ---- */
@@ -166,6 +171,8 @@ form .box { width: 300px; }
 .box b { font-size: 16px; }
 .box .row > button { flex: 1; }
 #targets { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.many .box { width: min(1080px, 96vw); }
+.many #targets { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 5px; }
 #targets button { padding: 0 3px; font-size: 13px; overflow-wrap: anywhere; }
 #loginerror { color: #ff8a80; min-height: 17px; }
 input { font: inherit; font-size: 20px; min-height: 46px; width: 100%; padding: 0 10px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; user-select: text; -webkit-user-select: text; }

@@ -65,6 +65,10 @@ LVGL_DIR        = $(LIB_EXT_DIR)/lvgl
 GLAZE_DIR		= $(LIB_EXT_DIR)/glaze/include
 LIBARTNET_DIR	= $(LIB_EXT_DIR)/libartnet
 OSC_DIR			= $(LIB_EXT_DIR)/small-osc
+CIVETWEB_DIR	= $(LIB_EXT_DIR)/civetweb
+
+# Webserver without encryption, CGI, serving of files and with small stacks for the threads
+CIVETWEB_FLAGS  = -DUSE_WEBSOCKET -DNO_SSL -DNO_CGI -DNO_FILES -DNO_CACHING -DUSE_STACK_SIZE=131072
 
 WARNINGS        := -Wall -Wshadow -Wundef -Wextra -Wno-unused-function -Wno-error=strict-prototypes -Wpointer-arith \
                    -fno-strict-aliasing -Wno-error=cpp -Wuninitialized -Wmaybe-uninitialized -Wno-unused-parameter -Wno-missing-field-initializers -Wtype-limits \
@@ -75,14 +79,14 @@ WARNINGS        := -Wall -Wshadow -Wundef -Wextra -Wno-unused-function -Wno-erro
 ifeq ($(DEBUG), 1)
 
 	# debug build
-	CFLAGS          ?= $(C_STD) -g -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ $(WARNINGS) $(DEPFLAGS)
-	CXXFLAGS        ?= -std=c++23 -g -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ $(WARNINGS) $(DEPFLAGS)
+	CFLAGS          ?= $(C_STD) -g -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ -I$(CIVETWEB_DIR)/include/ $(WARNINGS) $(DEPFLAGS)
+	CXXFLAGS        ?= -std=c++23 -g -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ -I$(CIVETWEB_DIR)/include/ $(WARNINGS) $(DEPFLAGS)
 
 else
 
 	# normal build
-	CFLAGS          ?= $(C_STD) $(FLTO) $(COPTS) -g0 -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ $(WARNINGS) $(DEPFLAGS)
-	CXXFLAGS        ?= -std=c++23 $(FLTO) $(COPTS) -g0 -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ $(WARNINGS) $(DEPFLAGS)
+	CFLAGS          ?= $(C_STD) $(FLTO) $(COPTS) -g0 -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ -I$(CIVETWEB_DIR)/include/ $(WARNINGS) $(DEPFLAGS)
+	CXXFLAGS        ?= -std=c++23 $(FLTO) $(COPTS) -g0 -I$(LIB_DIR)/ -I$(LVGL_DIR)/ -I$(GLAZE_DIR)/ -I$(LIBARTNET_DIR)/ -I$(OSC_DIR)/ -I$(CIVETWEB_DIR)/include/ $(WARNINGS) $(DEPFLAGS)
 
 endif
 
@@ -94,7 +98,8 @@ CSRCS           := $(shell find src -type f -name '*.c' -print) \
 		 	   	   $(shell find $(LIB_DIR) -type f -name '*.c' -print) \
 				   $(shell find $(LVGL_DIR)/src -type f -name '*.c' -print) \
 				   $(shell find $(LIBARTNET_DIR)/artnet -type f -name '*.c' -print) \
-				   $(shell find $(OSC_DIR) -type f -name '*.c' ! -name "main.c" -print)
+				   $(shell find $(OSC_DIR) -type f -name '*.c' ! -name "main.c" -print) \
+				   $(CIVETWEB_DIR)/src/civetweb.c
 				   
 CXXSRCS         := $(shell find src -type f -name '*.cpp' -print) \
 				   $(shell find $(LIB_DIR) -type f -name '*.cpp' -print) \
@@ -114,7 +119,7 @@ AOBJS           = $(ASRCS:.S=$(OBJEXT))
 
 SRCS            = $(ASRCS) $(CSRCS) $(CXXSRCS)
 OBJS            = $(AOBJS) $(COBJS) $(CXXOBJS)
-TARGET          = $(addprefix $(BUILD_OBJ_DIR)/, $(patsubst ./%, %, $(OBJS)))
+TARGET          = $(addprefix $(BUILD_OBJ_DIR)/, $(patsubst ./%, %, $(OBJS))) $(BUILD_OBJ_DIR)/web-assets.o
 DEPS            = $(TARGET:.o=.d)
 
 $(BUILD_OBJ_DIR)/%.o: %.c
@@ -131,6 +136,27 @@ $(BUILD_OBJ_DIR)/%.o: %.S
 	@mkdir -p $(dir $@)
 	@$(CC)  $(CFLAGS) -c $< -o $@
 	@echo "AS  $<"
+
+$(BUILD_OBJ_DIR)/$(CIVETWEB_DIR)/src/civetweb.o: CFLAGS += $(CIVETWEB_FLAGS) -Wno-stack-usage
+
+# Website: compress the files and embed them into the binary
+WEB_FILES       = src/web/index.html src/web/style.css src/web/app.js
+
+$(BUILD_DIR)/web-assets.cpp: $(WEB_FILES) Makefile
+	@mkdir -p $(dir $@)
+	@for file in $(WEB_FILES); do \
+		name=web_$$(basename $$file | tr . _); \
+		echo "extern const unsigned char $$name[]; const unsigned char $$name[] = {"; \
+		gzip -9 -n -c $$file | od -An -v -tx1 | sed 's/ \([0-9a-f][0-9a-f]\)/0x\1,/g'; \
+		echo "}; extern const unsigned int $${name}_size; const unsigned int $${name}_size = sizeof($$name);"; \
+	done > $@.tmp
+	@mv $@.tmp $@
+	@echo "WEB $@"
+
+$(BUILD_OBJ_DIR)/web-assets.o: $(BUILD_DIR)/web-assets.cpp
+	@mkdir -p $(dir $@)
+	@$(CXX)  $(CXXFLAGS) -c $< -o $@
+	@echo "CXX $<"
 
 copy:
 	cp files/Makefile.lvgl $(LVGL_DIR)/Makefile

@@ -51,7 +51,17 @@
   </div>
 </main>
 
-<main id="meters" hidden><canvas id="bridge"></canvas></main>
+<main id="meters" hidden>
+  <canvas id="bridge"></canvas>
+  <canvas id="spectrum" hidden></canvas>
+  <div id="rtabar" class="bar" hidden>
+    <div class="info"><b id="rtavalue"></b><span id="rtahint"></span></div>
+    <button id="rtasource" title="Signal of the analyzer, the same one for all devices"></button>
+    <div id="rtatap"></div>
+    <button id="rtahold" title="Peaks stay until they are cleared">Hold Peaks</button>
+    <button id="rtafreeze" title="Stop the picture">Freeze</button>
+  </div>
+</main>
 
 <main id="routing" hidden>
   <div id="panes">

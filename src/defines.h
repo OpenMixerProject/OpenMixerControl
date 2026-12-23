@@ -192,6 +192,7 @@ typedef unsigned int uint;
 #define DSP1_100_PERCENT_CYCLES 44000   // 264 MHz, 8 Samples, 48 kHz
 #define CYCLEMAP_SIZE			33
 #define DSP1_METER_CHANNELS     (DSP_MAX_INTERNAL_CHANNELS - 1) // peaks of DSP_BUF_IDX_xxx 1 to 92
+#define RTA_BANDS               64
 #define EXTRA_METERS            (8 + 11) // meters without a vchannel: DSP_BUF_IDX_DSP2_FXINS (8) and DSP_BUF_IDX_DSP2_AUX to DSP_BUF_IDX_TALKBACK (11)
 #define DSP1_GAIN_METERS        (32 + 32 + 25)  // gates, compressors, bus-compressors (16 Mixbus, 6 Matrix, Main L/R/Sub)
 #define SPI_DMA_COMMDATA_SIZE   (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)

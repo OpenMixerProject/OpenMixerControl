@@ -59,6 +59,7 @@ static_assert((uint)SELECTED_CHANNEL == 24 && (uint)SOLO_ACTIVE == 42 && (uint)C
 
 static constexpr uint GROUP_ROUTING = 1;
 static constexpr uint GROUP_EFFECTS = 2;
+static constexpr uint GROUP_ANALYZER = 4;
 
 struct NamedParameter
 {
@@ -133,7 +134,7 @@ struct WebServer::Client
     int send = -1;              // receives this send of all channels
     bool needsChannel = false;
     bool needsSend = false;
-    uint groups = 0;            // GROUP_ROUTING, GROUP_EFFECTS
+    uint groups = 0;            // GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER
     uint neededGroups = 0;      // these are sent completely with the next tick
     bool wantsMeters = false;
     bool wantsScreen = false;
@@ -143,6 +144,7 @@ struct WebServer::Client
     std::vector<std::string> messages;
     std::string parameters;     // collected changes
     std::string meters;         // only the latest values
+    std::string spectrum;       // only the latest values
 };
 
 WebServer::WebServer(X32BaseParameter* basepar, const WebOptions& webOptions) : X32Base(basepar), options(webOptions), effectParameters((size_t)MP_ID::__ELEMENT_COUNTER_DO_NOT_MOVE, false)
@@ -240,6 +242,7 @@ void WebServer::Tick10ms()
 
     const bool anyChange = config->HasAnyParameterChanged();
     std::string changes = anyChange ? BuildParameters(false) : "";
+    std::string spectrum;
     std::string all;
     std::string meters;
     bool anyScreen = false;
@@ -298,11 +301,11 @@ void WebServer::Tick10ms()
             wakeup |= !text.empty();
         }
 
-        for (uint group : { GROUP_ROUTING, GROUP_EFFECTS })
+        for (uint group : { GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER })
         {
             const bool complete = client->neededGroups & group;
             if (!(client->groups & group) || (!complete && !anyChange)) { continue; }
-            const std::string text = group == GROUP_ROUTING ? BuildRouting(complete) : BuildEffects(complete);
+            const std::string text = group == GROUP_ROUTING ? BuildRouting(complete) : group == GROUP_EFFECTS ? BuildEffects(complete) : BuildAnalyzer(complete);
             client->parameters += text;
             wakeup |= !text.empty();
         }
@@ -312,6 +315,13 @@ void WebServer::Tick10ms()
         {
             if (meters.empty()) { meters = BuildMeters(); }
             client->meters = meters;
+            wakeup = true;
+        }
+
+        if ((client->groups & GROUP_ANALYZER) && tickCounter % METER_TICKS == 0)
+        {
+            if (spectrum.empty()) { spectrum = BuildSpectrum(); }
+            client->spectrum = spectrum;
             wakeup = true;
         }
 
@@ -492,7 +502,7 @@ void WebServer::ProcessCommand(uint clientId, Role role, const std::string& line
             if (!client) { return; }
 
             std::lock_guard<std::mutex> lock(client->mutex);
-            client->groups = index & (GROUP_ROUTING | GROUP_EFFECTS);
+            client->groups = index & (GROUP_ROUTING | GROUP_EFFECTS | GROUP_ANALYZER);
             client->neededGroups = client->groups;
             return;
         }
@@ -723,6 +733,29 @@ std::string WebServer::BuildRouting(bool all)
     return text;
 }
 
+std::string WebServer::BuildAnalyzer(bool all)
+{
+    std::string text;
+    for (MP_ID id : { ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT })
+    {
+        if (all || config->HasParameterChanged(id, DSP_OUTPUT_IDX_RTA)) { AddParameter(text, id, DSP_OUTPUT_IDX_RTA); }
+    }
+    return text;
+}
+
+// "T", followed by one byte per band: 0 = -120dBFS ... 240 = 0dBFS, 0.5dB per step
+std::string WebServer::BuildSpectrum()
+{
+    std::string data = "T";
+    for (float amplitude : state->rtaData)
+    {
+        // DSP2 uses a Hann-window without compensation, so a full-scale sine has only half of its amplitude
+        const float level = amplitude > 1.0f ? 20.0f * log10f(amplitude / 1073741824.0f) : -120.0f;
+        data += (char)(uint8_t)std::clamp((level + 120.0f) * 2.0f + 0.5f, 0.0f, 255.0f);
+    }
+    return data;
+}
+
 std::string WebServer::BuildEffects(bool all)
 {
     std::string text;
@@ -805,19 +838,21 @@ void WebServer::SendLoop(Client& client)
         std::vector<std::string> messages;
         std::string parameters;
         std::string meters;
+        std::string spectrum;
         bool sendScreen = false;
         {
             std::unique_lock<std::mutex> lock(client.mutex);
             auto screenReady = [&client] { return client.wantsScreen && client.screenDue && client.screenPartsInFlight < SCREEN_PARTS_IN_FLIGHT; };
             client.wakeup.wait(lock, [&]
             {
-                return client.stop || !client.messages.empty() || !client.parameters.empty() || !client.meters.empty() || screenReady();
+                return client.stop || !client.messages.empty() || !client.parameters.empty() || !client.meters.empty() || !client.spectrum.empty() || screenReady();
             });
             if (client.stop) { return; }
 
             messages.swap(client.messages);
             parameters.swap(client.parameters);
             meters.swap(client.meters);
+            spectrum.swap(client.spectrum);
             if (client.restartScreen)
             {
                 client.restartScreen = false;
@@ -838,6 +873,7 @@ void WebServer::SendLoop(Client& client)
             ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, parameters.data(), parameters.size());
         }
         if (!meters.empty()) { ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, meters.data(), meters.size()); }
+        if (!spectrum.empty()) { ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, spectrum.data(), spectrum.size()); }
 
         if (sendScreen && ok)
         {
@@ -1097,6 +1133,33 @@ TEST_CASE("WebServer: commands of the browser are checked")
         CHECK(definitions.find("\tB In 48\n") != std::string::npos);
         CHECK(definitions.find("\tTalkback\n") != std::string::npos);
         CHECK(definitions.find("???") == std::string::npos);
+    }
+
+    SUBCASE("analyzer")
+    {
+        const std::string source = std::to_string((uint)ROUTING_DSP_OUTPUT);
+        const std::string tap = std::to_string((uint)ROUTING_DSP_OUTPUT_TAPPOINT);
+        config.SaveResetAndUnfreezeChangedParameterList();
+        send("s " + source + " 62 5");
+        CHECK(web.BuildAnalyzer(false).empty());
+        send("s " + source + " 63 5");
+        CHECK(web.BuildAnalyzer(false) == source + " 63 5\n");
+        send("s " + tap + " 63 2");
+        CHECK(web.BuildAnalyzer(true) == source + " 63 5\n" + tap + " 63 2\n");
+
+        state->rtaData[0] = 1073741824.0f;  // full-scale sine
+        state->rtaData[1] = 107374182.4f;   // -20dB
+        state->rtaData[2] = 4294967296.0f;
+        state->rtaData[3] = -1.0f;
+        state->rtaData[4] = NAN;
+        const std::string data = web.BuildSpectrum();
+        REQUIRE(data.size() == 1 + RTA_BANDS);
+        CHECK((uint8_t)data[1] == 240);
+        CHECK((uint8_t)data[2] == 200);
+        CHECK((uint8_t)data[3] == 255);
+        CHECK((uint8_t)data[4] == 0);
+        CHECK((uint8_t)data[5] == 0);
+        CHECK((uint8_t)data[RTA_BANDS] == 0);
     }
 
     SUBCASE("effects")
