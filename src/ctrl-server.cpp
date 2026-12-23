@@ -154,7 +154,7 @@ void CtrlServer::Tick100ms()
     // }
 
 	// send AES50-data to FPGA
-	// DeviceTypeAndProperty every 2 seconds, Headamp-Message every 2 seconds (Names every 10 seconds)
+	// DeviceTypeAndProperty every 2 seconds, Headamp-Message every 2 seconds and on changes
 	mixer->fpga->AES50Tick();
 }
 

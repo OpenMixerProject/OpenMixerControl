@@ -655,8 +655,9 @@ void Mixer::halSendGain(uint8_t dspChannel) {
         // AES50A input
         else if ((externalDspSourceIndex >= FPGA_OUTPUT_IDX_AES50A) && (externalDspSourceIndex < (FPGA_OUTPUT_IDX_AES50A + 48)))
         {
-            fpga->AES50SetHeadampGain(0, externalDspSourceIndex - FPGA_OUTPUT_IDX_AES50A + 1, config->GetFloat(CHANNEL_GAIN,  dspChannel));
-
+            uint8_t aes50Channel = externalDspSourceIndex - FPGA_OUTPUT_IDX_AES50A + 1;
+            fpga->AES50SetHeadampGain(0, aes50Channel, config->GetFloat(CHANNEL_GAIN, dspChannel));
+            fpga->AES50SetPhantomPowerState(0, aes50Channel, config->GetBool(CHANNEL_PHANTOM, dspChannel));
         }else if ((externalDspSourceIndex >= FPGA_OUTPUT_IDX_AES50B) && (externalDspSourceIndex < (FPGA_OUTPUT_IDX_AES50B + 48))) {
             // AES50B input (never thought that we get this far in the reverse-engineering process, but here we are... :) )
             fpga->AES50SetHeadampGain(1, externalDspSourceIndex - FPGA_OUTPUT_IDX_AES50B + 1, config->GetFloat(CHANNEL_GAIN,  dspChannel));
@@ -964,6 +965,33 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         config->Set(SELECTED_CHANNEL, 0u);
         sync();
         CHECK(config->GetUint(BANKING_EQ) == 3);
+    }
+
+    SUBCASE("Gain and phantom power are sent to the headamps of AES50A")
+    {
+        config->Set(ROUTING_FPGA, FPGA_INPUT_IDX_AES50A + 47, FPGA_OUTPUT_IDX_DSP - 1 + 4); // DSP-Input 5
+        config->Set(ROUTING_DSP_INPUT, DSP_BUF_IDX_DSPCHANNEL + 4, 2); // Channel 3
+        sync();
+        config->Set(CHANNEL_GAIN, 10.0f, 2);
+        config->Set(CHANNEL_PHANTOM, true, 2);
+        config->Set(CHANNEL_GAIN, 30.0f, 4); // not connected
+        config->Set(ROUTING_DSP_INPUT, DSP_BUF_IDX_OFF, 4);
+        sync();
+        CHECK(mixer->fpga->AES50GetHeadampValue(0, 48) == (0x80 | 4)); // 8dB, the DSP adds 2dB
+        CHECK(find('v', 2, 0, 5)->values[0] == doctest::Approx(powf(10.0f, 2.0f / 20.0f)));
+
+        // every step matches to the digital gain
+        for (float gain = CHANNEL_GAIN_MIN; gain <= CHANNEL_GAIN_MAX; gain += 0.5f)
+        {
+            config->Set(CHANNEL_GAIN, gain, 2);
+            config->Set(CHANNEL_PHANTOM, false, 2);
+            sync();
+            uint8_t step = mixer->fpga->AES50GetHeadampValue(0, 48);
+            CHECK(step <= 19);
+            const sSpiTxBufferElement* trim = mixer->dsp->spi->FindQueuedDspData(0, 'v', 2, 0);
+            if (trim) { CHECK(20.0f * log10f(trim->values[0]) - 2.0f + step * 2.5f == doctest::Approx(gain).epsilon(0.001)); }
+        }
+        for (uint i = 1; i < 48; i++) { CHECK(mixer->fpga->AES50GetHeadampValue(0, i) == 0); }
     }
 
     SUBCASE("Meters and gain-reduction")

@@ -55,6 +55,7 @@ class Fpga : public X32Base
     
         void AES50SetPhantomPowerState(uint8_t aes50Port, uint8_t channel, bool state);
         void AES50SetHeadampGain(uint8_t aes50Port, uint8_t channel, float gain);
+        uint8_t AES50GetHeadampValue(uint8_t aes50Port, uint8_t channel);
 
         void AES50Receive();
         void AES50Send(char* data, uint len);
@@ -73,7 +74,8 @@ class Fpga : public X32Base
         uint8_t configData = 0;
         uint8_t AES50Counter = 0;
         bool AES50PhantomPowerState[2][48] = {}; // [AES50A/B][Channel1-48]
-        float AES50HeadampGains[2][48] = {}; // [AES50A/B][Channel1-48]
+        uint8_t AES50HeadampSteps[2][48] = {}; // [AES50A/B][Channel1-48], 0-19 = -2.0dB to 45.5dB
+        bool AES50HeadampChanged = false;
         
       	uint8_t AES50Device;
         void AES50ProcessRxBuffer(bool discardIncomplete);

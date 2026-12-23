@@ -434,11 +434,10 @@ void Fpga::AES50SetPhantomPowerState(uint8_t aes50Port, uint8_t channel, bool ph
 		return;
 	}
 
-	AES50PhantomPowerState[aes50Port][channel - 1] = phantomState; // store the phantom power state in the local array
-
-	// preload AES50Counter to send the headamp message with the new phantom power state within the next 200ms
-	// but allow bulk-updates without sending multiple messages in a short time by resetting the counter
-	AES50Counter = 18;
+	if (AES50PhantomPowerState[aes50Port][channel - 1] != phantomState) {
+		AES50PhantomPowerState[aes50Port][channel - 1] = phantomState;
+		AES50HeadampChanged = true; // will be sent with the next AES50Tick()
+	}
 }
 
 
@@ -449,13 +448,26 @@ void Fpga::AES50SetHeadampGain(uint8_t aes50Port, uint8_t channel, float gain) {
 	}
 
 	// CHANNEL_GAIN allows additional digital trim, but the headamp is limited to -2.0dB ... 45.5dB
-	gain = helper->Saturate(gain, -2.0f, 45.5f);
+	//
+	// An S16/SD16 has settings between -2.0dB and 45.5dB in steps of 2.5dB: 0 = -2.0dB and 19 = 45.5dB
+	// (a WING uses the same 20 steps, but between -2.5dB and 45.0dB)
+	//
+	// Always round down, like Adda::SetGain(): DSP1::CalcMissingGain() adds the remaining gain within the DSP
+	uint8_t step = (uint8_t)((helper->Saturate(gain, -2.0f, 45.5f) + 2.0f) / 2.5f);
 
-	AES50HeadampGains[aes50Port][channel - 1] = gain; // store the headamp gain in the local array
+	if (AES50HeadampSteps[aes50Port][channel - 1] != step) {
+		AES50HeadampSteps[aes50Port][channel - 1] = step;
+		AES50HeadampChanged = true; // will be sent with the next AES50Tick()
+	}
+}
 
-	// preload AES50Counter to send the headamp message with the new phantom power state within the next 200ms
-	// but allow bulk-updates without sending multiple messages in a short time by resetting the counter
-	AES50Counter = 18;
+// value for a single channel within the headamp-message: gain in bits 0-4 and phantom power in bit 7
+uint8_t Fpga::AES50GetHeadampValue(uint8_t aes50Port, uint8_t channel) {
+	if (aes50Port > 1 || channel == 0 || channel > 48) {
+		return 0;
+	}
+
+	return AES50HeadampSteps[aes50Port][channel - 1] | (AES50PhantomPowerState[aes50Port][channel - 1] ? 0x80 : 0x00);
 }
 
 
@@ -598,11 +610,15 @@ void Fpga::AES50Tick() {
 		AES50SendDeviceTypeAndProperty();
 	}
 	
-	// send headamp-controls every 2 seconds
+	// send headamp-controls every 2 seconds, or immediately if something has changed. As this function
+	// is called every 100ms, all changes since the last call are sent with a single message
+	if (AES50HeadampChanged || (AES50Counter >= 20)) {
+		AES50HeadampChanged = false;
+		AES50SendHeadampMessage();
+	}
+
 	if (AES50Counter >= 20) {
 		AES50Counter = 0;
-
-		//AES50SendHeadampMessage();
 
 		// flexMode: cycle through all known devices every 4 seconds
 		//AES50Device++;
@@ -683,10 +699,6 @@ void Fpga::AES50SendNames() {
 	AES50Send(&fpgaTxBufferUart[0], 408);
 }
 
-float gainMap(float in, float inMin, float inMax, float outMin, float outMax) {
-  return ((in - inMin) * (outMax - outMin) / (inMax - inMin)) + outMin;
-}
-
 void Fpga::AES50SendHeadampMessage() {
 	fpgaTxBufferUart[0] = 0x01;
 	fpgaTxBufferUart[1] = (60 / 4); // message-length in 32-bit words
@@ -700,24 +712,9 @@ void Fpga::AES50SendHeadampMessage() {
 	fpgaTxBufferUart[6] = 0; // second device in AES50-chain
 	fpgaTxBufferUart[7] = AES50Device; // first device in AES50-chain
 
-	// now insert the headamp-gains
-	// TODO: the specific value depends on the connected AES50 device as some
-	// devices have more gain-options than others
-	//
-	// An S16/SD16 has settings between -2.0dB and 45.5dB resulting in 47.5dB range
-	// with 2.5dB steps -> 47.5 / 2.5 = 19. So we have settings between
-	// 0 = -2.0dB and 19 = 45.5dB
-
-	//for (int i = 0; i < 48; i++) {
-	//	fpgaTxBufferUart[8 + i] = (uint8_t) roundf(gainMap(AES50HeadampGains[0][i], -2.0f, 45.5f, 0, 19));
-	//	if (AES50PhantomPowerState[0][i]) {
-	//		fpgaTxBufferUart[8 + i] |= 0x80;
-	//	}
-	//}
-
-	// set the gains to minimum value
+	// now insert gain and phantom power of all 48 channels
 	for (int i = 0; i < 48; i++) {
-		fpgaTxBufferUart[8 + i] = 0;
+		fpgaTxBufferUart[8 + i] = AES50GetHeadampValue(0, i + 1);
 	}
 
 	// a single 32-bit word with zeros for finalizing the message
