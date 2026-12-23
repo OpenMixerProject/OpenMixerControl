@@ -13,16 +13,29 @@ class DSP1 : X32Base {
     using enum MP_ID;
 
     private:
-        uint8_t monitorTapPoint = 0;
         uint8_t readState = 0;
 
-    public:
-        //srDspChannel rChannel[MAX_EQ_CHANNELS];
-        sMainChannel MainChannelLR = {};
-        sMainChannel MainChannelSub = {};
+        float gainByteToDb[256] = {};
+        uint8_t gainMeterBytes[DSP1_GAIN_METERS] = {};
 
-        float volumeSpecial = 0.0f;
-        float monitorVolume = 0.0f;
+        static float DbToLinear(float volumeDb);
+        static void InterleaveBiquads(const sPEQ sections[], uint count, float values[]);
+        static bool DecayMeter(uint32_t meter, uint32_t* meterDecay, uint8_t coefficientDecay);
+        float CalcMissingGain(float targetGainDb);
+        float CalcDcaVolume(uint chanIndex);
+        float CalcVolume(uint chanIndex);
+        float CalcBalanceLeft(uint chanIndex);
+        float CalcBalanceRight(uint chanIndex);
+        float CalcEnvelopeCoefficient(float timeMs);
+        float CalcHoldTicks(float timeMs);
+        void ProcessGainMeters(const uint32_t words[]);
+        void SendChannelVolume(uint chanIndex);
+        void SendMatrixVolume(uint chanIndex);
+        void SendMainVolume();
+
+    public:
+        sMainChannel MainChannelLR = {};
+
         float rtaData[64] = {};
         sDsp2Oscillator dsp2Oscillator[2] = {{1000.0f, 0.000001f}, {1000.0f, 0.000001f}};
 
@@ -33,35 +46,34 @@ class DSP1 : X32Base {
         void Init();
 
         bool ChannelHasAdjustableGain(uint chanIndex);
-        float CompensateGainAndVolume(float targetGainDb, float targetVolumeDb);
+        bool IsMatrixLinked(uint matrixIndex);
 
-        void SendChannelVolume(uint chanIndex);
+        void SendVolume(uint chanIndex);
         void SendChannelSolo(uint chanIndex);
         void SendChannelInsert(uint chanIndex);
         void SendChannelInsertMatrix(uint chanIndex);
         void SendChannelInsertSub(uint chanIndex);
         void SendChannelInsertMain(uint chanIndex);
         void SendChannelSend(uint chanIndex);
-        void SendMatrixVolume(uint chanIndex);
+        void SendTapPoint(uint chanIndex, uint sendIndex);
+        void SendSoloTapPoint();
+        void SendMatrixSends(uint matrixIndex);
+        void SendMatrixLink(uint matrixIndex);
         void SendMatrixSolo(uint chanIndex);
         void SendMonitorVolume();
-        void SendMainVolume(uint chanIndex);
         void SendMainSolo();
         void SendGate(uint chanIndex);
-        void SendLowcut(uint8_t chan);
-        void SendEQ(uint chan);
-        void ResetEq(uint8_t chan);
-        void SendCompressor(uint8_t chanIndex);
+        void SendGateKeySource(uint chanIndex);
+        void SendLowcut(uint chanIndex);
+        void SendEQ(uint chanIndex);
+        void ResetEq(uint chanIndex);
+        void SendCompressor(uint chanIndex);
 
         void SetInputDelay(uint dspChannel);
         void SetOutputDelay(uint dspChannel);
         void SetInputRouting(uint dspChannel);
         void SetOutputRouting(uint dspChannel);
-        void ChannelSendTapPoints(uint chanIndex);
-        void SetMainSendTapPoints(uint8_t matrixChannel, uint8_t tapPoint);
-        String RoutingGetOutputNameByIndex(uint8_t index);
         void UpdateVuMeter(uint8_t intervalMs);
-        uint8_t GetPeak(int i, uint8_t steps);
 
         void DSP2_SetFx(int fxSlot, enum FX_TYPE fxType, int mode);
         void DSP2_SendFxParameter(int fxSlot);

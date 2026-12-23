@@ -77,6 +77,13 @@ class SPI : public X32Base {
     'e' = PEQ
     'g' = Gate
     'c' = Compressor
+    's' = Sends to Mixbus
+    'm' = Sends to Matrix
+    't' = Tappoints
+    'i' = Inserts
+    'd' = Delay
+    'r' = Routing
+    (see comm.c of the DSPs for a full description)
     'a' = Auxiliary
   */
 
@@ -123,6 +130,7 @@ class SPI : public X32Base {
     void QueueDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, float values[]);
     void ProcessDspTxQueue(uint8_t dsp);
     uint32_t GetDspTxQueueLength(uint8_t dsp);
+    const sSpiTxBufferElement* FindQueuedDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index);
     bool SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer);
     void UpdateNumberOfExpectedReadBytes(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index);
     bool ReadDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index);

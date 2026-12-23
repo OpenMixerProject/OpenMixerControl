@@ -667,6 +667,44 @@ bool Helper::IsInChannelBlock(uint8_t index, X32_VCHANNEL_BLOCK block){
   return (index >= (uint)block) && (index < ((uint)block + blocksize));
 }
 
+/// @brief Index of the EQ and compressor of a bus in DSP1.
+/// @return 0..15 = Mixbus, 16..21 = Matrix, 22 = Main Left (23 = Main Right), 24 = Main Sub, -1 = this vchannel is not a bus
+int Helper::GetDspBusIndex(uint chanIndex) {
+	if (IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::BUS)) {
+		return chanIndex - (uint)X32_VCHANNEL_BLOCK::BUS;
+	}
+	if (IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MATRIX)) {
+		return MAX_BUSSES + (chanIndex - (uint)X32_VCHANNEL_BLOCK::MATRIX);
+	}
+	if (chanIndex == (uint)X32_VCHANNEL_BLOCK::MAIN) {
+		return MAX_BUSSES + MAX_MATRIX;
+	}
+	if (chanIndex == (uint)X32_VCHANNEL_BLOCK::MAINSUB) {
+		return MAX_BUSSES + MAX_MATRIX + 2;
+	}
+	return -1;
+}
+
+/// @brief Number of EQ-bands of a vchannel, 0 = no EQ (e.g. DCA)
+uint Helper::GetEqBandCount(uint chanIndex) {
+	if (chanIndex < (uint)X32_VCHANNEL_BLOCK::BUS) {
+		return CHANNEL_EQ_BANDS;
+	}
+	return (GetDspBusIndex(chanIndex) >= 0) ? BUS_EQ_BANDS : 0;
+}
+
+bool Helper::HasLowcut(uint chanIndex) {
+	return chanIndex < (uint)X32_VCHANNEL_BLOCK::FXRET;
+}
+
+bool Helper::HasGate(uint chanIndex) {
+	return chanIndex < (uint)X32_VCHANNEL_BLOCK::AUX;
+}
+
+bool Helper::HasDynamics(uint chanIndex) {
+	return (chanIndex < (uint)X32_VCHANNEL_BLOCK::AUX) || (GetDspBusIndex(chanIndex) >= 0);
+}
+
 vector<string> Helper::split(string s, string delimiter) {
     size_t pos_start = 0, pos_end, delim_len = delimiter.length();
     string token;

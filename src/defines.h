@@ -87,6 +87,8 @@ typedef unsigned int uint;
 #define DYNAMICS_HOLD_MAX           2000.0f // ms
 #define DYNAMICS_RELEASE_MIN          5.0f // ms
 #define DYNAMICS_RELEASE_MAX        4000.0f // ms
+#define DYNAMICS_KNEE_MAX              5.0f // like X32: 0 = hard knee ... 5 = soft knee
+#define DYNAMICS_KNEE_DB_PER_STEP      4.0f // width of the knee in dB per step
 
 #define MAX_FX_SLOTS                    8
 
@@ -111,7 +113,13 @@ typedef unsigned int uint;
 #define FX_CHORUS_DEPTH_B_MAX        100.0f //
 
 
-#define MAX_CHAN_EQS                       4  // amount of EQs per Channel
+#define CHANNEL_EQ_BANDS                   4  // EQ-bands of the channels (1-32, Aux, FX-Return)
+#define BUS_EQ_BANDS                       6  // EQ-bands of the busses (Mixbus, Matrix, Main, Sub)
+#define MAX_CHAN_EQS                       BUS_EQ_BANDS  // maximum amount of EQ-bands
+#define MAX_LOWCUT_SECTIONS                2  // the lowcut of a channel consists of up to two biquads (24 dB/oct)
+
+#define GAINREDUCTION_MAX                  60.0f // dB, maximum of the gain-reduction-meters
+#define GAINREDUCTION_LED                   0.5f // dB, gain-reduction that turns on the Gate- and Comp-LEDs
 
 #define NUM_INPUT_CHANNEL                  208
 #define NUM_OUTPUT_CHANNEL                 NUM_INPUT_CHANNEL
@@ -176,6 +184,8 @@ typedef unsigned int uint;
 
 #define DSP1_100_PERCENT_CYCLES 44000   // 264 MHz, 8 Samples, 48 kHz
 #define CYCLEMAP_SIZE			33
+#define DSP1_METER_CHANNELS     (DSP_MAX_INTERNAL_CHANNELS - 1) // peaks of DSP_BUF_IDX_xxx 1 to 92
+#define DSP1_GAIN_METERS        (32 + 32 + 25)  // gates, compressors, bus-compressors (16 Mixbus, 6 Matrix, Main L/R/Sub)
 #define SPI_DMA_COMMDATA_SIZE   (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)
 
 #define SURFACE_COLOR_BLACK 0

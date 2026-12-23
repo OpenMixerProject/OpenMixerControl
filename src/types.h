@@ -90,8 +90,6 @@ typedef struct
 // values only for runtime use
 typedef struct
 {
-	sPEQ peq[MAX_CHAN_EQS];
-
 	uint32_t meter;
 	uint32_t meterDecay; // meter information with decay
 } srDspChannel;

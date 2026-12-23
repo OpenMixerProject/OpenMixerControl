@@ -1,173 +1,81 @@
 #pragma once
 
-#include "page.h"
+#include "page-dynamics-base.h"
 
 using namespace std;
 
 namespace OMC
 {
 
-class PageGate: public Page {
+class PageGate: public PageDynamicsBase {
+    using enum MP_ID;
+
     public:
-        PageGate(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
+        PageGate(PageBaseParameter* pagebasepar) : PageDynamicsBase(pagebasepar,
+            {objects.current_channel_gate, objects.current_channel_gate_gr, objects.current_channel_gate_gr_text, objects.current_channel_gate_info},
+            CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_GAINREDUCTION,
+            {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE})
+        {
             prevPage = X32_PAGE::CONFIG;
             nextPage = X32_PAGE::COMPRESSOR;
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 0;
-            tabLayer1 = objects.hometab;
             tabIndex1 = 2;
-            noLedOnRack = true;
+            colorActive = lv_palette_main(LV_PALETTE_GREEN);
+            colorInactive = lv_palette_main(LV_PALETTE_RED);
         }
 
-        void OnInit() override {
-            // setup Gate-graph
-            lv_chart_set_type(objects.current_channel_gate, LV_CHART_TYPE_LINE);
-            lv_obj_set_style_size(objects.current_channel_gate, 0, 0, LV_PART_INDICATOR);
-            lv_obj_set_style_line_width(objects.current_channel_gate, 5, LV_PART_ITEMS);
-            chartSeriesGate = lv_chart_add_series(objects.current_channel_gate, lv_palette_main(LV_PALETTE_AMBER), LV_CHART_AXIS_PRIMARY_Y);
-            chartSeriesGateAudio = lv_chart_add_series(objects.current_channel_gate, lv_palette_main(LV_PALETTE_BLUE_GREY), LV_CHART_AXIS_PRIMARY_Y);
-            lv_chart_set_div_line_count(objects.current_channel_gate, 5, 7);
-            lv_chart_set_range(objects.current_channel_gate, LV_CHART_AXIS_PRIMARY_Y, -6000, 0);
-            lv_chart_set_point_count(objects.current_channel_gate, 200); // with incoming audio every 10ms we see 2 seconds of audio-history
-            lv_chart_set_series_color(objects.current_channel_gate, chartSeriesGate, lv_color_hex(0xef7900));
-
-            // register draw event callback to change color of audio level depending on gate threshold
-            lv_obj_add_event_cb(objects.current_channel_gate, draw_event_cb, LV_EVENT_DRAW_TASK_ADDED, NULL);
-            lv_obj_add_flag(objects.current_channel_gate, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
-
-            // store config pointer in user data for use in draw callback
-            lv_obj_set_user_data(objects.current_channel_gate, config);
-            //chart-shadow: 0x7e4000
+    protected:
+        bool IsAvailable(uint chanIndex) override
+        {
+            return helper->HasGate(chanIndex);
         }
 
-        void OnShow() override
+        void BindEncoders() override
         {
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_TRESHOLD);
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_GATE_ENABLE);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_RANGE);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_ATTACK);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_HOLD);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_RELEASE);
-        }
 
-        void OnChange(bool force_update) override
-        {
-            using enum MP_ID;
-
-            uint chanIndex = config->GetUint(SELECTED_CHANNEL);
-
-            if (config->HasParametersChanged({CHANNEL_GATE_ATTACK, CHANNEL_GATE_HOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_RELEASE, CHANNEL_GATE_TRESHOLD}, chanIndex) ||
-                config->HasParameterChanged(SELECTED_CHANNEL) ||
-                force_update)
+            if (layer == 0)
             {
-                DrawGate(chanIndex);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_RANGE);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_ATTACK);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_HOLD);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_RELEASE);
             }
+            else
+            {
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_KEYSOURCE);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, MixerparameterAction::RESET_SELECTED_CHANNEL, CHANNEL_GATE_KEYSOURCE);
+            }
+            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_MODE);
         }
 
-        void OnUpdateMeters() override 
+        sCurve GetCurve(uint chanIndex) override
         {
-            // TODO: Metering
-
-            int32_t gateValueAudioDbfs = -12000; // -120 dBfs, chart is scaled by 100
-
-            uint8_t selectedChannelIndex = config->GetUint(MP_ID::SELECTED_CHANNEL);
-            if (selectedChannelIndex < 40) {
-                gateValueAudioDbfs = helper->get_dbfs_from_peak_arm_opt(state->rChannel[selectedChannelIndex].meterDecay) * 100;
+            // slopes are the same as in DSP1::SendGate()
+            sCurve curve;
+            curve.threshold = config->GetFloat(CHANNEL_GATE_TRESHOLD, chanIndex);
+            curve.range = config->GetFloat(CHANNEL_GATE_RANGE, chanIndex);
+            curve.direction = -1.0f;
+            switch ((GATE_MODE)config->GetUint(CHANNEL_GATE_MODE, chanIndex))
+            {
+                case GATE_MODE::EXPANDER_2:
+                    curve.slope = 1.0f;
+                    break;
+                case GATE_MODE::EXPANDER_3:
+                    curve.slope = 2.0f;
+                    break;
+                case GATE_MODE::EXPANDER_4:
+                    curve.slope = 3.0f;
+                    break;
+                case GATE_MODE::DUCKER:
+                    curve.direction = 1.0f;
+                    curve.slope = 100.0f;
+                    break;
+                default:
+                    curve.slope = 100.0f;
+                    break;
             }
-            
-            // add new value to chart
-            lv_chart_set_next_value(objects.current_channel_gate, chartSeriesGateAudio, gateValueAudioDbfs);
-
-            //lv_chart_refresh(objects.current_channel_gate);
-        }
-
-    private:
-        lv_chart_series_t* chartSeriesGate;
-        lv_chart_series_t* chartSeriesGateAudio;
-
-        static void draw_event_cb(lv_event_t * e) {
-            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
-
-            if (base_dsc->part != LV_PART_ITEMS) {
-                return;
-            }
-
-            if (lv_draw_task_get_type(draw_task) != LV_DRAW_TASK_TYPE_LINE) {
-                return;
-            }
-
-            lv_obj_t* chart = (lv_obj_t*)lv_event_get_target(e);
-            lv_obj_t* obj = (lv_obj_t*)lv_event_get_target_obj(e);
-
-            uint32_t series_id = base_dsc->id1;
-            //uint32_t point_id = base_dsc->id2; // this does not work for moving charts
-
-            // only change audio-level line
-            if (series_id != 1) {
-                return; // series_id 1 = audio level
-            }
-
-            // find desired series
-            lv_chart_series_t* series = lv_chart_get_series_next(chart, NULL);
-            for (uint32_t i = 0; i < series_id; i++) {
-                series = lv_chart_get_series_next(chart, series);
-            }
-
-            lv_draw_line_dsc_t* line_dsc = lv_draw_task_get_line_dsc(draw_task);
-            if (line_dsc) {
-                // change color depending on gate threshold
-
-                // find the first point (left) of chart and add 199 to get the last point (right) being drawn
-                uint32_t point_id = lv_chart_get_x_start_point(chart, series) + lv_chart_get_point_count(chart) - 1;
-                if (point_id >= lv_chart_get_point_count(chart)) {
-                    point_id -= lv_chart_get_point_count(chart);
-                }
-
-                int32_t* y_array = lv_chart_get_series_y_array(chart, series); //lv_chart_get_y_array
-                int32_t value = y_array[point_id];
-
-                Config* config = (Config*)lv_obj_get_user_data(obj);
-                if (value >= config->GetFloat(CHANNEL_GATE_TRESHOLD, config->GetUint(SELECTED_CHANNEL)) * 100.0f) {
-                    line_dsc->color = lv_palette_main(LV_PALETTE_GREEN);
-                } else {
-                    line_dsc->color = lv_palette_main(LV_PALETTE_RED);
-                }
-            }
-        }
-
-        void DrawGate(uint8_t selectedChannelIndex) {
-            if (selectedChannelIndex >= 40) {
-                return;
-            }
-
-            // calculate the gate curve
-            float gateValue[200];
-            float inputLevel;
-            float outputLevel;
-
-            memset(&gateValue[0], 0, sizeof(gateValue));
-
-            for (uint16_t pixel = 0; pixel < 200; pixel++) {
-                inputLevel = (60.0f * ((float)pixel/199.0f)) - 60.0f; // from -60 dB to 0 dB
-
-                if (inputLevel >= config->GetFloat(CHANNEL_GATE_TRESHOLD, selectedChannelIndex)) {
-                    // above threshold
-                    outputLevel = inputLevel;
-                }else{
-                    // below threshold -> apply reduction
-                    outputLevel = inputLevel - config->GetFloat(CHANNEL_GATE_RANGE, selectedChannelIndex);
-                }
-
-                // scale outputLevel to -6000 .. 0
-                gateValue[pixel] = outputLevel * 100.0f;
-            }
-
-            int32_t* chartSeriesGatePoints = lv_chart_get_series_y_array(objects.current_channel_gate, chartSeriesGate);
-            for (uint16_t i = 0; i < 200; i++) {
-                chartSeriesGatePoints[i] = gateValue[i];
-            }
-            lv_chart_refresh(objects.current_channel_gate);
+            return curve;
         }
 };
 

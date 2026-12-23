@@ -11,6 +11,8 @@ class FxMath : X32Base {
 
         FxMath(X32BaseParameter* basepar);
         void RecalcFilterCoefficients_PEQ(sPEQ* peq);
+        uint CalcChannelEq(uint chanIndex, sPEQ peq[MAX_CHAN_EQS]);
+        uint CalcChannelLowcut(uint chanIndex, sPEQ sections[MAX_LOWCUT_SECTIONS]);
         float CalcFrequencyResponse_LC(float f, float fc, float fs);
         float CalcFrequencyResponse_HC(float f, float fc, float fs);
         float CalcFrequencyResponse_PEQ(float a0, float a1, float a2,  float b1, float b2, float f, float fs);

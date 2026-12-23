@@ -42,22 +42,25 @@ class PageEq: public Page {
 
         void OnShow() override
         {
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_LOWCUT_FREQ);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_LOWCUT_ENABLE);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_FREQ1, (uint)BANKING_EQ);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_GAIN1, (uint)BANKING_EQ);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_Q1, (uint)BANKING_EQ);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_TYPE1, (uint)BANKING_EQ);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, BANKING_EQ);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_EQ_ENABLE);
+            UpdateBinding();
 
             // don't draw EQ here as it is drawn in OnChange event afterwards
         }
 
         void OnChange(bool force_update) override
         {
-            if (config->HasParameterChanged(CHANNEL_LOWCUT_FREQ) ||
-                config->HasParametersChanged({MP_CAT::CHANNEL_EQ}) ||
+            if (config->HasParameterChanged(DISPLAY_UP) || config->HasParameterChanged(DISPLAY_DOWN))
+            {
+                layer = config->HasParameterChanged(DISPLAY_UP) ? 0 : 1;
+                UpdateBinding();
+            }
+            else if (config->HasParameterChanged(SELECTED_CHANNEL))
+            {
+                // other channels can have other functions
+                UpdateBinding();
+            }
+
+            if (config->HasParametersChanged(MP_CAT::CHANNEL_EQ, config->GetUint(SELECTED_CHANNEL)) ||
                 config->HasParametersChanged({BANKING_EQ, SELECTED_CHANNEL}) ||
                 force_update
             )
@@ -71,6 +74,33 @@ class PageEq: public Page {
         lv_chart_series_t* chartSeriesEQ;
         lv_chart_series_t* chartSeriesEQPhase;
         FxMath* fxmath;
+        uint layer = 0; // selected encoder-functions
+
+        void UpdateBinding()
+        {
+            uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+
+            if (AreEncodersOccupied())
+            {
+                return;
+            }
+
+            ResetEncoderBinding();
+            if (helper->HasLowcut(chanIndex))
+            {
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, (layer == 0) ? CHANNEL_LOWCUT_FREQ : CHANNEL_LOWCUT_SLOPE);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_LOWCUT_ENABLE);
+            }
+            if (helper->GetEqBandCount(chanIndex) > 0)
+            {
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_FREQ1, (uint)BANKING_EQ);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_GAIN1, (uint)BANKING_EQ);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_Q1, (uint)BANKING_EQ);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE__MP_INDIRECT__SELECTED_CHANNEL, CHANNEL_EQ_TYPE1, (uint)BANKING_EQ);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, BANKING_EQ);
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_EQ_ENABLE);
+            }
+        }
 
         // values for each pixel that depend only on the samplerate (200 points between 20 Hz and 20 kHz)
         static constexpr uint EQ_POINTS = 200;
@@ -99,32 +129,24 @@ class PageEq: public Page {
         void DrawEq() {
             uint selectedChannelIndex = config->GetUint(SELECTED_CHANNEL);
 
-            // Draw EQ only for normal and aux channels
-            if (selectedChannelIndex >= int(X32_VCHANNEL_BLOCK::FXRET)) {
-                return;
-            }
-
-            bool lowCutEnabled = config->GetBool(CHANNEL_LOWCUT_ENABLE, selectedChannelIndex);
+            bool lowCutEnabled = helper->HasLowcut(selectedChannelIndex) && config->GetBool(CHANNEL_LOWCUT_ENABLE, selectedChannelIndex);
             bool eqEnabled = config->GetBool(CHANNEL_EQ_ENABLE, selectedChannelIndex);
-            float lowCutFreq = config->GetFloat(CHANNEL_LOWCUT_FREQ, selectedChannelIndex);
 
             CalcTables(config->GetUint(SAMPLERATE));
 
             // the filter-coefficients are the same for all pixels, so calculate them only once
-            sPEQ peq[MAX_CHAN_EQS] = {};
+            sPEQ filters[MAX_LOWCUT_SECTIONS + MAX_CHAN_EQS] = {};
+            uint filterCount = 0;
+            if (lowCutEnabled)
+            {
+                filterCount += fxmath->CalcChannelLowcut(selectedChannelIndex, &filters[0]);
+            }
             if (eqEnabled)
             {
-                for (uint i_peq = 0; i_peq < MAX_CHAN_EQS; i_peq++)
-                {
-                    peq[i_peq].type = config->GetUint(config->MpCalcId(CHANNEL_EQ_TYPE1, i_peq), selectedChannelIndex);
-                    peq[i_peq].fc = config->GetFloat(config->MpCalcId(CHANNEL_EQ_FREQ1, i_peq), selectedChannelIndex);
-                    peq[i_peq].Q = config->GetFloat(config->MpCalcId(CHANNEL_EQ_Q1, i_peq), selectedChannelIndex);
-                    peq[i_peq].gain = config->GetFloat(config->MpCalcId(CHANNEL_EQ_GAIN1, i_peq), selectedChannelIndex);
-                    fxmath->RecalcFilterCoefficients_PEQ(&peq[i_peq]);
-                }
+                filterCount += fxmath->CalcChannelEq(selectedChannelIndex, &filters[filterCount]);
             }
 
-            // calculate the filter-response between 20 Hz and 20 kHz for LowCut and all 4 PEQs
+            // calculate the filter-response between 20 Hz and 20 kHz for LowCut and all PEQs
             int32_t* chartSeriesEqPoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQ);
             int32_t* chartSeriesEqPhasePoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQPhase);
 
@@ -132,27 +154,19 @@ class PageEq: public Page {
                 float gain = 0.0f; // dB
                 float phase = 0.0f; // rad
 
-                // LowCut
-                if (lowCutEnabled)
-                {
-                    gain += fxmath->CalcFrequencyResponse_LC(tableFreq[pixel], lowCutFreq, tableSamplerate);
-                    phase += fxmath->CalcPhaseResponse_LC(tableFreq[pixel], lowCutFreq);
-                }
-
-                // PEQ
-                if (eqEnabled)
+                if (filterCount > 0)
                 {
                     float magnitudeSquared = 1.0f;
                     float real = 1.0f;
                     float imag = 0.0f;
-                    for (uint i_peq = 0; i_peq < MAX_CHAN_EQS; i_peq++)
+                    for (uint i = 0; i < filterCount; i++)
                     {
-                        fxmath->CalcResponse_PEQ(&peq[i_peq], tablePhi[pixel], tableCos[pixel], tableSin[pixel], &magnitudeSquared, &real, &imag);
+                        fxmath->CalcResponse_PEQ(&filters[i], tablePhi[pixel], tableCos[pixel], tableSin[pixel], &magnitudeSquared, &real, &imag);
                     }
 
                     // limit to -100dB, as log10(0) is not defined (e.g. center of a notch)
-                    gain += 10.0f * log10f(max(magnitudeSquared, 1e-10f));
-                    phase += atan2f(imag, real);
+                    gain = 10.0f * log10f(max(magnitudeSquared, 1e-10f));
+                    phase = atan2f(imag, real);
                 }
 
                 // limit phase to +/- PI

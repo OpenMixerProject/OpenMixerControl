@@ -34,7 +34,11 @@ class Mixer : public X32Base
         // program that is currently running on DSP2 (0 = --D2, 1 = --D2b). The constructor of DSP1 loads program 0
         uint loadedDsp2Program = 0;
 
+        // last common values of linked matrices
+        map<pair<MP_ID, uint>, float> linkedValues;
+
         void halSendGain(uint8_t dspChannel);
+        void SyncLinkedMatrices();
 
     public:
                   

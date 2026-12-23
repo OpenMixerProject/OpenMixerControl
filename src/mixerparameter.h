@@ -749,7 +749,13 @@ class Mixerparameter
         {
             if (index < instances)
             {
-                return GetName() + String(": ") + GetFormatedValue(index);
+                String label = GetName();
+                if (index >= (uint)X32_VCHANNEL_BLOCK::BUS && category == MP_CAT::CHANNEL_SENDS)
+                {
+                    // Mixbusses, Main and Sub are sent to the matrices
+                    label.replace("Bus", "Mtx");
+                }
+                return label + String(": ") + GetFormatedValue(index);
             }
 
             return "";

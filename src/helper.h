@@ -161,6 +161,13 @@ class Helper
 
         bool IsInChannelBlock(uint8_t index, X32_VCHANNEL_BLOCK block);
 
+        // features of the vchannels that are supported by the DSP
+        int GetDspBusIndex(uint chanIndex);
+        uint GetEqBandCount(uint chanIndex);
+        bool HasLowcut(uint chanIndex);
+        bool HasGate(uint chanIndex);
+        bool HasDynamics(uint chanIndex);
+
         vector<string> split(string s, string delimiter);
 
         void starttimer(uint8_t timer);

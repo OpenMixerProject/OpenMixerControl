@@ -46,16 +46,13 @@ DSP1::DSP1(X32BaseParameter* basepar) : X32Base(basepar)
 
 void DSP1::Init()
 {
-    for (uint chanIndex = 0; chanIndex < 40; chanIndex++)
+    // calculate the gain-reduction only once, as log10() is very slow on a CPU without FPU
+    for (uint i = 1; i < 256; i++)
     {
-         for (uint peqIndex = 0; peqIndex < MAX_CHAN_EQS; peqIndex++)
-         {
-            state->rChannel[chanIndex].peq[peqIndex].type = config->GetUint(config->MpCalcId(CHANNEL_EQ_TYPE1, peqIndex), chanIndex);
-            state->rChannel[chanIndex].peq[peqIndex].fc = config->GetFloat(config->MpCalcId(CHANNEL_EQ_FREQ1, peqIndex), chanIndex);
-            state->rChannel[chanIndex].peq[peqIndex].Q = config->GetFloat(config->MpCalcId(CHANNEL_EQ_Q1, peqIndex), chanIndex);
-            state->rChannel[chanIndex].peq[peqIndex].gain = config->GetFloat(config->MpCalcId(CHANNEL_EQ_GAIN1, peqIndex), chanIndex);
-        }
+        gainByteToDb[i] = min(-20.0f * log10f((float)i / 255.0f), GAINREDUCTION_MAX);
     }
+    gainByteToDb[0] = GAINREDUCTION_MAX;
+    memset(&gainMeterBytes[0], 255, sizeof(gainMeterBytes)); // 255 = no gain-reduction
 }
 
 bool DSP1::ChannelHasAdjustableGain(uint chanIndex)
@@ -79,87 +76,115 @@ bool DSP1::ChannelHasAdjustableGain(uint chanIndex)
     return false;
 }
 
-float DSP1::CompensateGainAndVolume(float targetGainDb, float targetVolumeDb)
+// The preamps support only steps of 2.5dB between -2dB and 45.5dB. Returns the missing gain in dB, that
+// has to be added within the DSP
+float DSP1::CalcMissingGain(float targetGainDb)
 {
     float clampedGainDb = max(-2.0f, min(45.5f, targetGainDb));
-    float stepIndex = floor((clampedGainDb - (-2.0f)) / 2.5f);
-    float hardwareGainDb = -2.0f + (stepIndex * 2.5f);
+    float hardwareGainDb = -2.0f + floorf((clampedGainDb + 2.0f) / 2.5f) * 2.5f;
 
-    float missingGainDb = targetGainDb - hardwareGainDb;
-    float finalDigitalVolumeDb = targetVolumeDb + missingGainDb;
+    return targetGainDb - hardwareGainDb;
+}
 
-    return finalDigitalVolumeDb;
+// converts dB into a linear value. A fader at its lowest position is really off:
+// the DSP does not calculate busses if all sends are zero
+float DSP1::DbToLinear(float volumeDb)
+{
+    return (volumeDb <= VOLUME_MIN) ? 0.0f : powf(10.0f, volumeDb / 20.0f);
+}
+
+// product of all DCA groups of this channel. A muted DCA mutes all of its members
+float DSP1::CalcDcaVolume(uint chanIndex)
+{
+    float volume_pu = 1.0f;
+
+    for (uint i = 0; i < DCA_GROUPS; i++)
+    {
+        if (config->GetBool(config->MpCalcId(DCA_GROUP_1, i), chanIndex))
+        {
+            uint dcaChannelIndex = (uint)X32_VCHANNEL_BLOCK::DCA + i;
+            if (config->GetBool(CHANNEL_MUTE, dcaChannelIndex))
+            {
+                return 0.0f;
+            }
+            volume_pu *= DbToLinear(config->GetFloat(CHANNEL_VOLUME, dcaChannelIndex));
+        }
+    }
+
+    return volume_pu;
+}
+
+// volume of a channel including mute and all DCA groups as linear value
+float DSP1::CalcVolume(uint chanIndex)
+{
+    if (config->GetBool(CHANNEL_MUTE, chanIndex))
+    {
+        return 0.0f;
+    }
+
+    return DbToLinear(config->GetFloat(CHANNEL_VOLUME, chanIndex)) * CalcDcaVolume(chanIndex);
+}
+
+float DSP1::CalcBalanceLeft(uint chanIndex)
+{
+    return helper->Saturate(100.0f - config->GetFloat(CHANNEL_PANORAMA, chanIndex), 0.0f, 100.0f) / 100.0f;
+}
+
+float DSP1::CalcBalanceRight(uint chanIndex)
+{
+    return helper->Saturate(config->GetFloat(CHANNEL_PANORAMA, chanIndex) + 100.0f, 0.0f, 100.0f) / 100.0f;
+}
+
+// sends the volume of any vchannel to the DSP
+void DSP1::SendVolume(uint chanIndex)
+{
+    if (chanIndex < (uint)X32_VCHANNEL_BLOCK::MATRIX)
+    {
+        SendChannelVolume(chanIndex);
+    }
+    else if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MATRIX))
+    {
+        SendMatrixVolume(chanIndex);
+    }
+    else if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAIN) ||
+             helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAINSUB))
+    {
+        SendMainVolume();
+    }
 }
 
 // set the general volume of one of the 40 DSP-channels, 8 FX-Returns and all Mixbusses
 void DSP1::SendChannelVolume(uint chanIndex)
 {
-    float channel_volume = config->GetFloat(CHANNEL_VOLUME, chanIndex);
-    float balanceLeft = helper->Saturate(100.0f - config->GetFloat(CHANNEL_PANORAMA, chanIndex), 0.0f, 100.0f) / 100.0f;
-    float balanceRight = helper->Saturate(config->GetFloat(CHANNEL_PANORAMA, chanIndex) + 100.0f, 0.0f, 100.0f) / 100.0f;
-    float volumeSub = config->GetFloat(CHANNEL_VOLUME_SUB, chanIndex);
-
-
-    if (config->GetBool(CHANNEL_MUTE, chanIndex)) {
-        channel_volume = VOLUME_MIN; // dB
-    }
-    if (!config->GetBool(CHANNEL_SEND_LR, chanIndex) || config->GetBool(CHANNEL_MUTE, chanIndex)) {
-        balanceLeft = 0; // pu
-        balanceRight = 0; // pu
-    }
-    if (!config->GetBool(CHANNEL_SEND_SUB, chanIndex) || config->GetBool(CHANNEL_MUTE, chanIndex)) {
-        volumeSub = VOLUME_MIN; // dB
-    }
-
-    // convert volume from dB to linear
-    float trim_pu;
-
-
-    // check if current channel has an adjustable gain. If not, apply GAIN as TRIM
+    // The gain is part of the trim at the input of the DSP: so gate, compressor and pre-fader-sends
+    // are working with the correct level
+    // - preamp: digital gain to increase the resolution of the hardware
+    // - no preamp: use the whole gain as trim
+    float trimDb = config->GetFloat(CHANNEL_GAIN, chanIndex);
     if (ChannelHasAdjustableGain(chanIndex))
     {
-        // apply digital gain to increase gain-resolution as hardware supports 2.5dB-steps "only"
-        channel_volume = CompensateGainAndVolume(config->GetFloat(CHANNEL_GAIN, chanIndex), channel_volume);
-        volumeSub = CompensateGainAndVolume(config->GetFloat(CHANNEL_GAIN, chanIndex), volumeSub);
-
-        // no TRIM
-        trim_pu = 1.0f;
-    }
-    else
-    {
-        // GAIN as TRIM
-        float trim = config->GetFloat(CHANNEL_GAIN, chanIndex);
-        trim_pu = pow(10.0f, trim/20.0f);
+        trimDb = CalcMissingGain(trimDb);
     }
 
-    float volumeLR_pu = pow(10.0f, channel_volume/20.0f);
-    float volumeSub_pu = pow(10.0f, volumeSub/20.0f);
-
-
-    // apply DCAs if enabled
-    // loop through all DCA groups
-    for (uint i = 0; i < DCA_GROUPS; i++)
-    {
-        MP_ID dcaGroupId = config->MpCalcId(DCA_GROUP_1, i);
-
-        // check if we are part of the DCA group
-        if (config->GetBool(dcaGroupId, chanIndex))
-        {
-            // current channel is part of this DCA group -> apply DCA value to volume
-            float dcaValue = config->GetFloat(CHANNEL_VOLUME, (uint)X32_VCHANNEL_BLOCK::DCA + i);
-            float dcaValue_pu = pow(10.0f, dcaValue/20.0f);
-            volumeLR_pu *= dcaValue_pu;
-            volumeSub_pu *= dcaValue_pu;
-        }
-    }
+    bool muted = config->GetBool(CHANNEL_MUTE, chanIndex);
 
     // send volume to DSP via SPI
-    float values[5];
-    values[0] = trim_pu; // sofware trim
-    values[1] = volumeLR_pu; // volume of this specific channel
-    values[2] = balanceLeft; // 1 .. 1 ..  0
-    values[3] = balanceRight; // 0  .. 1 .. 1
-    values[4] = volumeSub_pu; // subwoofer
+    float values[5] = {};
+    values[0] = powf(10.0f, trimDb / 20.0f); // software trim
+    if (config->GetBool(CHANNEL_PHASE_INVERT, chanIndex))
+    {
+        values[0] = -values[0];
+    }
+    values[1] = CalcVolume(chanIndex); // volume of this specific channel
+    if (!muted && config->GetBool(CHANNEL_SEND_LR, chanIndex))
+    {
+        values[2] = CalcBalanceLeft(chanIndex);  // 1 .. 1 ..  0
+        values[3] = CalcBalanceRight(chanIndex); // 0  .. 1 .. 1
+    }
+    if (!muted && config->GetBool(CHANNEL_SEND_SUB, chanIndex))
+    {
+        values[4] = DbToLinear(config->GetFloat(CHANNEL_VOLUME_SUB, chanIndex)) * CalcDcaVolume(chanIndex); // subwoofer
+    }
 
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelVolume() channelindex %d: Trim %f, Volume LR %f, Balance Left %f, Balance Right %f, Volume Sub %f", chanIndex, (double)values[0], (double)values[1], (double)values[2], (double)values[3], (double)values[4]);
 
@@ -249,84 +274,117 @@ void DSP1::SendChannelInsertMain(uint chanIndex)
     spi->QueueDspData(0, 'i', chanIndex - 7, 0, 1, (float*)&values[0]);
 }
 
-// send BusSends
+// sends of a channel to all 16 Mixbusses
 void DSP1::SendChannelSend(uint chanIndex)
 {
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendChannelSend() channelindex %d", chanIndex);
 
-    float values[16];
-    for (uint8_t i_mixbus = 0; i_mixbus < 16; i_mixbus++)
+    float values[MAX_BUSSES];
+    for (uint8_t i_mixbus = 0; i_mixbus < MAX_BUSSES; i_mixbus++)
     {
-        float sendVol = config->GetFloat(config->MpCalcId(CHANNEL_BUS_SEND01, i_mixbus), chanIndex);
-
-        values[i_mixbus] = pow(10.0f, sendVol/20.0f); // volume of this specific channel
+        values[i_mixbus] = DbToLinear(config->GetFloat(config->MpCalcId(CHANNEL_BUS_SEND01, i_mixbus), chanIndex));
     }
 
-    spi->QueueDspData(0, 's', chanIndex, 0, 16, &values[0]);
+    spi->QueueDspData(0, 's', chanIndex, 0, MAX_BUSSES, &values[0]);
 }
 
-void DSP1::ChannelSendTapPoints(uint chanIndex)
+// tappoint of a single send
+// - channels:           sendIndex = Mixbus 0..15
+// - Mixbus, Main, Sub:  sendIndex = Matrix 0..5
+void DSP1::SendTapPoint(uint chanIndex, uint sendIndex)
 {
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "ChannelSendTapPoints() for channelindex %d", chanIndex);
+    uint32_t values[2];
+    values[0] = sendIndex;
+    values[1] = config->GetUint(config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, sendIndex), chanIndex);
 
-    for (uint8_t sendChannel = 0; sendChannel < 16; sendChannel++)
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendTapPoint() channelindex %d: send %u, tappoint %u", chanIndex, values[0], values[1]);
+
+    if (chanIndex < (uint)X32_VCHANNEL_BLOCK::BUS)
     {
-        uint32_t values[2];
-        uint dspindex = 0;
-        uint dspChannel = chanIndex;
-        values[0] = sendChannel;
-        values[1] = config->GetUint(config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, sendChannel), chanIndex);
-
-        // Mixbus
-        if (chanIndex >= 48) // Mixbus
-        {
-            // Mixbus has only 6 sends to matrix
-            if (sendChannel > 5)
-            {
-                return;
-            }
-
-            dspindex = 1;
-            dspChannel = chanIndex - 48; // dont change chanIndex, as it is needed for the next loop
-        }
-
-        spi->QueueDspData(0, 't', dspChannel, dspindex, 2, (float*)&values[0]);
+        spi->QueueDspData(0, 't', chanIndex, 0, 2, (float*)&values[0]);
+        return;
     }
+
+    if (sendIndex >= MAX_MATRIX)
+    {
+        return;
+    }
+
+    if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::BUS))
+    {
+        spi->QueueDspData(0, 't', chanIndex - (uint)X32_VCHANNEL_BLOCK::BUS, 1, 2, (float*)&values[0]);
+    }
+    else if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAIN))
+    {
+        spi->QueueDspData(0, 't', 0, 2, 2, (float*)&values[0]); // Main Left
+        spi->QueueDspData(0, 't', 1, 2, 2, (float*)&values[0]); // Main Right
+    }
+    else if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAINSUB))
+    {
+        spi->QueueDspData(0, 't', 2, 2, 2, (float*)&values[0]);
+    }
+}
+
+// tappoint of the soloed channels, busses and matrices
+void DSP1::SendSoloTapPoint()
+{
+    uint32_t values[3];
+    values[0] = min(config->GetUint(SOLO_TAPPOINT), (uint)DSP_TAP::POST_FADER);
+    values[1] = values[0];
+    values[2] = (uint)DSP_TAP::POST_FADER; // Main L/R is the source of the monitor-bus without any solo
+
+    spi->QueueDspData(0, 't', 0, 3, 3, (float*)&values[0]);
+}
+
+bool DSP1::IsMatrixLinked(uint matrixIndex)
+{
+    return config->GetBool(CHANNEL_STEREOLINK, (uint)X32_VCHANNEL_BLOCK::MATRIX + (matrixIndex & ~1u));
+}
+
+// all sources of one matrix: 16 Mixbusses, Main L/R and Sub
+// - single matrix: mono-sum of Main L/R
+// - linked matrices: the odd matrix gets the left and the even matrix the right signal
+void DSP1::SendMatrixSends(uint matrixIndex)
+{
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMatrixSends() matrix %d", matrixIndex);
+
+    MP_ID sendId = config->MpCalcId(CHANNEL_BUS_SEND01, matrixIndex);
+    bool linked = IsMatrixLinked(matrixIndex);
+    bool right = (matrixIndex % 2) != 0;
+
+    float values[MAX_BUSSES + 3];
+    for (uint bus = 0; bus < MAX_BUSSES; bus++)
+    {
+        uint chanIndex = (uint)X32_VCHANNEL_BLOCK::BUS + bus;
+        values[bus] = DbToLinear(config->GetFloat(sendId, chanIndex));
+        if (linked)
+        {
+            values[bus] *= right ? CalcBalanceRight(chanIndex) : CalcBalanceLeft(chanIndex);
+        }
+    }
+
+    float volumeMain = DbToLinear(config->GetFloat(sendId, (uint)X32_VCHANNEL_BLOCK::MAIN));
+    values[MAX_BUSSES + 0] = linked ? (right ? 0.0f : volumeMain) : (0.5f * volumeMain);
+    values[MAX_BUSSES + 1] = linked ? (right ? volumeMain : 0.0f) : (0.5f * volumeMain);
+    values[MAX_BUSSES + 2] = DbToLinear(config->GetFloat(sendId, (uint)X32_VCHANNEL_BLOCK::MAINSUB));
+
+    spi->QueueDspData(0, 'm', matrixIndex, 0, MAX_BUSSES + 3, &values[0]);
+}
+
+// linked matrices are using the same gain-reduction
+void DSP1::SendMatrixLink(uint matrixIndex)
+{
+    matrixIndex &= ~1u;
+    uint32_t value = IsMatrixLinked(matrixIndex) ? 1 : 0;
+    spi->QueueDspData(0, 'c', MAX_BUSSES + matrixIndex, 'l', 1, (float*)&value);
 }
 
 void DSP1::SendMatrixVolume(uint chanIndex)
 {
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMatrixVolume() channelindex %d", chanIndex);
 
-    // send volume to DSP via spi->
-    float values[1];
-    float sendVol = VOLUME_MIN;
-
-    if (!config->GetBool(CHANNEL_MUTE, chanIndex))
-    {
-        sendVol = config->GetFloat(CHANNEL_VOLUME, chanIndex);
-    }
-
-    float sendVol_pu = pow(10.0f, sendVol/20.0f);
-
-    // apply DCAs if enabled
-    // loop through all DCA groups
-    for (uint i = 0; i < DCA_GROUPS; i++)
-    {
-        MP_ID dcaGroupId = config->MpCalcId(DCA_GROUP_1, i);
-
-        // check if we are part of the DCA group
-        if (config->GetBool(dcaGroupId, chanIndex))
-        {
-            // current channel is part of this DCA group -> apply DCA value to volume
-            float dcaValue = config->GetFloat(CHANNEL_VOLUME, (uint)X32_VCHANNEL_BLOCK::DCA + i);
-            sendVol_pu *= pow(10.0f, dcaValue/20.0f);
-        }
-    }
-
-    uint matrixChannelIndex = 64;
-    values[0] = sendVol_pu; // volume of this specific channel
-    spi->QueueDspData(0, 'v', chanIndex - matrixChannelIndex, 2, 1, &values[0]);
+    float value = CalcVolume(chanIndex);
+    spi->QueueDspData(0, 'v', chanIndex - (uint)X32_VCHANNEL_BLOCK::MATRIX, 2, 1, &value);
 }
 
 void DSP1::SendMatrixSolo(uint chanIndex)
@@ -346,233 +404,236 @@ void DSP1::SendMonitorVolume() {
     // send volume to DSP via spi
     float values[1];
     
-    values[0] = pow(10.0f, config->GetFloat(MONITOR_VOLUME)/20.0f); // volume of this specific channel
+    values[0] = DbToLinear(config->GetFloat(MONITOR_VOLUME)); // volume of this specific channel
 
     spi->QueueDspData(0, 'v', 0, 4, 1, &values[0]);
 }
 
-void DSP1::SendMainVolume(uint chanIndex)
+// Main L/R and Sub are transmitted together
+void DSP1::SendMainVolume()
 {
-    uint mainChannelIndex = 80;
-    uint subChannelIndex = 71;
-    float volumeLeft_pu = (helper->Saturate(100.0f - config->GetFloat(CHANNEL_PANORAMA, mainChannelIndex), 0.0f, 100.0f) / 100.0f) * pow(10.0f, config->GetFloat(CHANNEL_VOLUME, mainChannelIndex)/20.0f);
-    float volumeRight_pu = (helper->Saturate(config->GetFloat(CHANNEL_PANORAMA, mainChannelIndex) + 100.0f, 0.0f, 100.0f) / 100.0f) * pow(10.0f, config->GetFloat(CHANNEL_VOLUME, mainChannelIndex)/20.0f);
-    float volumeSub_pu = pow(10.0f, config->GetFloat(CHANNEL_VOLUME, subChannelIndex)/20.0f);
-
-    if (config->GetBool(CHANNEL_MUTE, mainChannelIndex))
-    {
-        volumeLeft_pu = 0; // p.u.
-        volumeRight_pu = 0; // p.u.
-    }
-    if (config->GetBool(CHANNEL_MUTE, subChannelIndex))
-    {
-        volumeSub_pu = 0; // p.u.
-    }
-
-    // apply DCAs if enabled
-    // loop through all DCA groups
-    for (uint i = 0; i < DCA_GROUPS; i++)
-    {
-        MP_ID dcaGroupId = config->MpCalcId(DCA_GROUP_1, i);
-
-        // Main L/R and Sub are transmitted together, but they can be part of different DCA groups
-        bool mainIsMember = config->GetBool(dcaGroupId, mainChannelIndex);
-        bool subIsMember = config->GetBool(dcaGroupId, subChannelIndex);
-        if (mainIsMember || subIsMember)
-        {
-            // apply DCA value to volume
-            float dcaValue = config->GetFloat(CHANNEL_VOLUME, (uint)X32_VCHANNEL_BLOCK::DCA + i);
-            float dcaValue_pu = pow(10.0f, dcaValue/20.0f);
-            if (mainIsMember)
-            {
-                volumeLeft_pu *= dcaValue_pu;
-                volumeRight_pu *= dcaValue_pu;
-            }
-            if (subIsMember)
-            {
-                volumeSub_pu *= dcaValue_pu;
-            }
-        }
-    }
+    const uint mainChannelIndex = (uint)X32_VCHANNEL_BLOCK::MAIN;
+    float volumeMain = CalcVolume(mainChannelIndex);
 
     // send volume to DSP via spi
     float values[3];
-    values[0] = volumeLeft_pu;
-    values[1] = volumeRight_pu;
-    values[2] = volumeSub_pu;
+    values[0] = volumeMain * CalcBalanceLeft(mainChannelIndex);
+    values[1] = volumeMain * CalcBalanceRight(mainChannelIndex);
+    values[2] = CalcVolume((uint)X32_VCHANNEL_BLOCK::MAINSUB);
 
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMainVolume() values %f: %f, %f", values[0], values[1], values[2]);
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMainVolume() values %f, %f, %f", (double)values[0], (double)values[1], (double)values[2]);
 
     spi->QueueDspData(0, 'v', 0, 3, 3, &values[0]);
 }
 
+// Main L/R and Sub are transmitted together
 void DSP1::SendMainSolo()
 {
     uint32_t values[3];
+    values[0] = config->GetBool(CHANNEL_SOLO, (uint)X32_VCHANNEL_BLOCK::MAIN);
+    values[1] = config->GetBool(CHANNEL_SOLO, (uint)X32_VCHANNEL_BLOCK::MAINSUB);
+    values[2] = config->GetBool(SOLO_ACTIVE);
 
-    uint mainChannelIndex = 80;
-    uint subChannelIndex = 71;
-    values[0] = config->GetBool(CHANNEL_SOLO, mainChannelIndex);
-    values[1] = config->GetBool(SOLO_ACTIVE);
-    values[2] = config->GetBool(CHANNEL_SOLO, subChannelIndex);
-    
-
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMainSolo() channelindex %d: %u, %u, %u", 0, values[0], values[1], values[2]);
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendMainSolo() main %u, sub %u, solo active %u", values[0], values[1], values[2]);
 
     spi->QueueDspData(0, 'v', 0, 13, 3, (float*)&values[0]);
 }
 
+// Coefficient for the envelopes of gate and compressor (recalculated every sample).
+// To get a smooth behaviour, a low-pass with 10%/90% changes within the desired time is used:
+// ln(10%) - ln(90%) = -2.197224577, with an additional factor of 1000 to convert ms -> seconds
+float DSP1::CalcEnvelopeCoefficient(float timeMs)
+{
+    return 1.0f - expf(-2197.22457734f / ((float)config->GetUint(SAMPLERATE) * timeMs));
+}
+
+// The hold-timer is recalculated for each block of samples
+float DSP1::CalcHoldTicks(float timeMs)
+{
+    return timeMs * (float)config->GetUint(SAMPLERATE) / ((float)DSP_SAMPLES_IN_BUFFER * 1000.0f);
+}
+
 void DSP1::SendGate(uint chanIndex)
 {
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendGate() channelindex %d", chanIndex);
-
-    using enum MP_ID;
-
-    float samplerate = (float)config->GetUint(SAMPLERATE);
-    float bufferrate = samplerate/(float)DSP_SAMPLES_IN_BUFFER;
-    float values[6];
-
-    // threshold
-    values[0] = (pow(2.0f, 31.0f) - 1.0f) * pow(10.0f, config->GetFloat(CHANNEL_GATE_TRESHOLD, chanIndex)/20.0f); // send threshold as linear value for 32-bit fixed point representation
-
-    // gainmin
-    // range of 60dB means that we will reduce the signal on active gate by 60dB. We have to convert logarithmic dB-value into linear value for gain
-    values[1] = 1.0f / pow(10.0f, config->GetFloat(CHANNEL_GATE_RANGE, chanIndex)/20.0f);
-
-    // coeff_attack (envelope is recalculated every sample)
-    // to get a smooth behaviour, we will use a low-pass with a damping to get 10%/90% changes within the desired time
-    // ln(10%) - ln(90%) = -2.197224577
-    // we are using -2.19722 with an additional factor of 1000.0f converts ms -> seconds)
-    values[2] = 1.0f - exp(-2197.22457734f/(samplerate * config->GetFloat(CHANNEL_GATE_ATTACK, chanIndex)));
-
-    // hold_ticks (recalculated every 16 samples, hence 333 microseconds)
-    values[3] = config->GetFloat(CHANNEL_GATE_HOLD, chanIndex) * bufferrate / 1000.0f;
-
-    // coeff_release (envelope is recalculated every sample)
-    // we are using -2.19722 with an additional factor of 1000.0f converts ms -> seconds)
-    values[4] = 1.0f - exp(-2197.22457734f/(samplerate * config->GetFloat(CHANNEL_GATE_RELEASE, chanIndex)));
-
-    values[5] = config->GetBool(CHANNEL_GATE_ENABLE, chanIndex) ? 1.0f : 0.0f;
-
-    spi->QueueDspData(0, 'g', chanIndex, 0, 6, &values[0]);
-}
-
-void DSP1::SendLowcut(uint8_t chan)
-{
-    float values[2];
-
-    // Source: https://www.dsprelated.com/showarticle/1769.php
-    // alpha = 1 / (1 + 2 * pi * f_c * 1/f_s)
-    // Equation for samples: output = alpha * (input + previous_output - previous_input)
-    values[0] = 1.0f / (1.0f + 2.0f * M_PI * config->GetFloat(CHANNEL_LOWCUT_FREQ, chan) * (1.0f/(float)config->GetUint(SAMPLERATE)));
-    values[1] = config->GetBool(CHANNEL_LOWCUT_ENABLE, chan) ? 1.0f : 0.0f;
-
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendLowcut() channelindex %d -> %f", chan, values[0]);
-
-
-    spi->QueueDspData(0, 'e', chan, 'l', 2, &values[0]);
-}
-
-void DSP1::SendEQ(uint chanIndex)
-{
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendEQ() channelindex %d", chanIndex);
-
-    // biquad_trans() needs the coeffs in the following order
-    // a0 a0 a1 a1 a2 a2 b1 b1 b2 b2 (section 0/1)
-    // a0 a0 a1 a1 a2 a2 b1 b1 b2 b2 (section 2/3)
-    // a0 a1 a2 b1 b2 (section 4)
-
-    float values[(MAX_CHAN_EQS * 5) + 1];
-
-    for (uint peqIndex = 0; peqIndex < MAX_CHAN_EQS; peqIndex++)
+    if (!helper->HasGate(chanIndex))
     {
-        fxmath->RecalcFilterCoefficients_PEQ(&(state->rChannel[chanIndex].peq[peqIndex]));
-
-/*
-        // send coeffiecients without interleaving for biquad() function
-        int sectionIndex = peq * 5;
-        values[sectionIndex + 0] = -Channel[chanIndex].peq[peqIndex].b[2]; // -b2 (poles)
-        values[sectionIndex + 1] = -Channel[chanIndex].peq[peqIndex].b[1]; // -b1 (poles)
-        values[sectionIndex + 2] = Channel[chanIndex].peq[peqIndex].a[2]; // a2 (zeros)
-        values[sectionIndex + 3] = Channel[chanIndex].peq[peqIndex].a[1]; // a1 (zeros)
-        values[sectionIndex + 4] = Channel[chanIndex].peq[peqIndex].a[0]; // a0 (zeros)
-*/
-
-        // interleave coefficients for biquad_trans()
-        if (((MAX_CHAN_EQS % 2) == 0) || (peqIndex < (MAX_CHAN_EQS - 1))) {
-            // we have even number of PEQ-sections
-            // or we have odd number but we are still below the last section
-            // store data with interleaving
-            int sectionIndex = ((peqIndex / 2) * 2) * 5;
-            if ((peqIndex % 2) != 0) {
-                // odd section index
-                sectionIndex += 1;
-            }
-            values[sectionIndex + 0] = state->rChannel[chanIndex].peq[peqIndex].a[0]; // a0 (zeros)
-            values[sectionIndex + 2] = state->rChannel[chanIndex].peq[peqIndex].a[1]; // a1 (zeros)
-            values[sectionIndex + 4] = state->rChannel[chanIndex].peq[peqIndex].a[2]; // a2 (zeros)
-            values[sectionIndex + 6] = -state->rChannel[chanIndex].peq[peqIndex].b[1]; // -b1 (poles)
-            values[sectionIndex + 8] = -state->rChannel[chanIndex].peq[peqIndex].b[2]; // -b2 (poles)
-        }else{
-            // last section: store without interleaving
-            int sectionIndex = (MAX_CHAN_EQS - 1) * 5;
-            values[sectionIndex + 0] = state->rChannel[chanIndex].peq[peqIndex].a[0]; // a0 (zeros)
-            values[sectionIndex + 1] = state->rChannel[chanIndex].peq[peqIndex].a[1]; // a1 (zeros)
-            values[sectionIndex + 2] = state->rChannel[chanIndex].peq[peqIndex].a[2]; // a2 (zeros)
-            values[sectionIndex + 3] = -state->rChannel[chanIndex].peq[peqIndex].b[1]; // -b1 (poles)
-            values[sectionIndex + 4] = -state->rChannel[chanIndex].peq[peqIndex].b[2]; // -b2 (poles)
-        }
+        return;
     }
 
-    values[(MAX_CHAN_EQS * 5)] = config->GetBool(CHANNEL_EQ_ENABLE, chanIndex);
-
-    spi->QueueDspData(0, 'e', chanIndex, 'e', (MAX_CHAN_EQS * 5) + 1, &values[0]);
-}
-
-void DSP1::ResetEq(uint8_t chan)
-{
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "ResetEq() channelindex %d", chan);
-
-    float values[1];
-    values[0] = 0;
-    spi->QueueDspData(0, 'e', chan, 'r', 1, &values[0]);
-}
-
-void DSP1::SendCompressor(uint8_t chanIndex)
-{
-    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendCompressor() channelindex %d", chanIndex);
-
-    using enum MP_ID;
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendGate() channelindex %d", chanIndex);
 
     float values[7];
+    values[0] = config->GetFloat(CHANNEL_GATE_TRESHOLD, chanIndex); // dBFS
+    values[1] = -config->GetFloat(CHANNEL_GATE_RANGE, chanIndex); // maximum gain-reduction in dB
+    values[2] = CalcEnvelopeCoefficient(config->GetFloat(CHANNEL_GATE_ATTACK, chanIndex));
+    values[3] = CalcHoldTicks(config->GetFloat(CHANNEL_GATE_HOLD, chanIndex));
+    values[4] = CalcEnvelopeCoefficient(config->GetFloat(CHANNEL_GATE_RELEASE, chanIndex));
+    values[5] = config->GetBool(CHANNEL_GATE_ENABLE, chanIndex) ? 1.0f : 0.0f;
 
-    float samplerate = (float)config->GetUint(SAMPLERATE);
-    float bufferrate = samplerate/(float)DSP_SAMPLES_IN_BUFFER;
+    // slope: dB of gain-reduction per dB below the threshold (ducker: negative = above the threshold)
+    switch ((GATE_MODE)config->GetUint(CHANNEL_GATE_MODE, chanIndex))
+    {
+        case GATE_MODE::EXPANDER_2:
+            values[6] = 1.0f;
+            break;
+        case GATE_MODE::EXPANDER_3:
+            values[6] = 2.0f;
+            break;
+        case GATE_MODE::EXPANDER_4:
+            values[6] = 3.0f;
+            break;
+        case GATE_MODE::DUCKER:
+            values[6] = -100.0f;
+            break;
+        case GATE_MODE::GATE:
+        default:
+            values[6] = 100.0f;
+            break;
+    }
 
-    // threshold
-    //values[0] = (pow(2.0f, 31.0f) - 1.0f) * pow(10.0f, config->GetFloat(CHANNEL_DYNAMICS_TRESHOLD, chanIndex)/20.0f); // send threshold as linear value for 32-bit fixed point representation
-    values[0] = config->GetFloat(CHANNEL_DYNAMICS_TRESHOLD, chanIndex); // send threshold as dB value, DSP will convert it to linear value for 32-bit fixed point representation
+    spi->QueueDspData(0, 'g', chanIndex, 0, 7, &values[0]);
+}
 
-    // pre-calculated ratio
-    values[1] = (1.0f - 1.0f / config->GetFloat(CHANNEL_DYNAMICS_RATIO, chanIndex));
+void DSP1::SendGateKeySource(uint chanIndex)
+{
+    if (!helper->HasGate(chanIndex))
+    {
+        return;
+    }
 
-    // makeup
-    values[2] = pow(10.0f, config->GetFloat(CHANNEL_DYNAMICS_MAKEUP, chanIndex)/20.0f);
+    uint32_t value = config->GetUint(CHANNEL_GATE_KEYSOURCE, chanIndex); // 0 = own channel
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendGateKeySource() channelindex %d: %u", chanIndex, value);
+    spi->QueueDspData(0, 'g', chanIndex, 'k', 1, (float*)&value);
+}
 
-    // to get a smooth behaviour, we will use a low-pass with a damping to get 10%/90% changes within the desired time
-    // ln(10%) - ln(90%) = -2.197224577
-    // attack (envelope is recalculated every sample)
-    // we are using -2.19722 with an additional factor of 1000.0f converts ms -> seconds)
-    values[3] = 1.0f - exp(-2197.22457734f/(samplerate * config->GetFloat(CHANNEL_DYNAMICS_ATTACK, chanIndex)));
-    // hold (hold-timer is calculated every 16 samples, hence every 333 microseconds)
-    values[4] = config->GetFloat(CHANNEL_DYNAMICS_HOLD, chanIndex) * bufferrate / 1000.0f;
-    // release (envelope is recalculated every sample)
-    // we are using -2.19722 with an additional factor of 1000.0f converts ms -> seconds)
-    values[5] = 1.0f - exp(-2197.22457734f/(samplerate * config->GetFloat(CHANNEL_DYNAMICS_RELEASE, chanIndex)));
+// biquad_trans() calculates two sections at once and needs the coeffs in the following order
+// a0 a0 a1 a1 a2 a2 -b1 -b1 -b2 -b2 (section 0/1)
+// a0 a0 a1 a1 a2 a2 -b1 -b1 -b2 -b2 (section 2/3)
+// ...
+void DSP1::InterleaveBiquads(const sPEQ sections[], uint count, float values[])
+{
+    for (uint i = 0; i < count; i++)
+    {
+        uint index = (i / 2) * 10 + (i % 2);
+        values[index + 0] = sections[i].a[0]; // a0 (zeros)
+        values[index + 2] = sections[i].a[1]; // a1 (zeros)
+        values[index + 4] = sections[i].a[2]; // a2 (zeros)
+        values[index + 6] = -sections[i].b[1]; // -b1 (poles)
+        values[index + 8] = -sections[i].b[2]; // -b2 (poles)
+    }
+}
 
+void DSP1::SendLowcut(uint chanIndex)
+{
+    if (!helper->HasLowcut(chanIndex))
+    {
+        return;
+    }
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendLowcut() channelindex %d", chanIndex);
+
+    sPEQ sections[MAX_LOWCUT_SECTIONS];
+    fxmath->CalcChannelLowcut(chanIndex, sections);
+
+    float values[(MAX_LOWCUT_SECTIONS * 5) + 1];
+    InterleaveBiquads(sections, MAX_LOWCUT_SECTIONS, values);
+    values[MAX_LOWCUT_SECTIONS * 5] = config->GetBool(CHANNEL_LOWCUT_ENABLE, chanIndex) ? 1.0f : 0.0f;
+
+    spi->QueueDspData(0, 'e', chanIndex, 'l', (MAX_LOWCUT_SECTIONS * 5) + 1, &values[0]);
+}
+
+// 4 bands for the channels or 6 bands for Mixbusses, Matrix, Main L/R and Sub
+void DSP1::SendEQ(uint chanIndex)
+{
+    sPEQ peq[MAX_CHAN_EQS];
+    uint bands = fxmath->CalcChannelEq(chanIndex, peq);
+    if (bands == 0)
+    {
+        return;
+    }
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendEQ() channelindex %d, %d bands", chanIndex, bands);
+
+    float values[(MAX_CHAN_EQS * 5) + 1];
+    InterleaveBiquads(peq, bands, values);
+    values[bands * 5] = config->GetBool(CHANNEL_EQ_ENABLE, chanIndex) ? 1.0f : 0.0f;
+
+    int busIndex = helper->GetDspBusIndex(chanIndex);
+    if (busIndex < 0)
+    {
+        spi->QueueDspData(0, 'e', chanIndex, 'e', (bands * 5) + 1, &values[0]);
+        return;
+    }
+
+    spi->QueueDspData(0, 'e', busIndex, 'b', (bands * 5) + 1, &values[0]);
+    if (chanIndex == (uint)X32_VCHANNEL_BLOCK::MAIN)
+    {
+        spi->QueueDspData(0, 'e', busIndex + 1, 'b', (bands * 5) + 1, &values[0]); // Main Right
+    }
+}
+
+// resets the states of the filters
+void DSP1::ResetEq(uint chanIndex)
+{
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "ResetEq() channelindex %d", chanIndex);
+
+    float value = 0;
+    int busIndex = helper->GetDspBusIndex(chanIndex);
+    if (busIndex >= 0)
+    {
+        spi->QueueDspData(0, 'e', busIndex, 'q', 1, &value);
+        if (chanIndex == (uint)X32_VCHANNEL_BLOCK::MAIN)
+        {
+            spi->QueueDspData(0, 'e', busIndex + 1, 'q', 1, &value); // Main Right
+        }
+    }
+    else if (helper->GetEqBandCount(chanIndex) > 0)
+    {
+        spi->QueueDspData(0, 'e', chanIndex, 'r', 1, &value);
+    }
+}
+
+// Compressor/Expander of the channels 1-32, Mixbusses, Matrix, Main L/R and Sub
+void DSP1::SendCompressor(uint chanIndex)
+{
+    if (!helper->HasDynamics(chanIndex))
+    {
+        return;
+    }
+
+    helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "SendCompressor() channelindex %d", chanIndex);
+
+    float ratio = max(config->GetFloat(CHANNEL_DYNAMICS_RATIO, chanIndex), 1.0f);
+    float mix = config->GetFloat(CHANNEL_DYNAMICS_MIX, chanIndex);
+    bool expander = ((DYNAMICS_MODE)config->GetUint(CHANNEL_DYNAMICS_MODE, chanIndex) == DYNAMICS_MODE::EXPANDER);
+
+    float values[10];
+    values[0] = config->GetFloat(CHANNEL_DYNAMICS_TRESHOLD, chanIndex); // dBFS
+    values[1] = expander ? (ratio - 1.0f) : (1.0f - 1.0f / ratio); // dB gain-reduction per dB below/above the threshold
+    values[2] = mix * powf(10.0f, config->GetFloat(CHANNEL_DYNAMICS_MAKEUP, chanIndex)/20.0f); // wet
+    values[3] = CalcEnvelopeCoefficient(config->GetFloat(CHANNEL_DYNAMICS_ATTACK, chanIndex));
+    values[4] = CalcHoldTicks(config->GetFloat(CHANNEL_DYNAMICS_HOLD, chanIndex));
+    values[5] = CalcEnvelopeCoefficient(config->GetFloat(CHANNEL_DYNAMICS_RELEASE, chanIndex));
     values[6] = config->GetBool(CHANNEL_COMPRESSOR_ENABLE, chanIndex) ? 1.0f : 0.0f;
+    values[7] = expander ? -1.0f : 1.0f;
+    values[8] = config->GetFloat(CHANNEL_DYNAMICS_KNEE, chanIndex) * DYNAMICS_KNEE_DB_PER_STEP;
+    values[9] = 1.0f - mix; // dry
 
-    spi->QueueDspData(0, 'c', chanIndex, 0, 7, &values[0]);
+    int busIndex = helper->GetDspBusIndex(chanIndex);
+    if (busIndex < 0)
+    {
+        spi->QueueDspData(0, 'c', chanIndex, 0, 10, &values[0]);
+        return;
+    }
+
+    spi->QueueDspData(0, 'c', busIndex, 'b', 10, &values[0]);
+    if (chanIndex == (uint)X32_VCHANNEL_BLOCK::MAIN)
+    {
+        // Main Right: same gain-reduction as Main Left to keep the stereo-image
+        uint32_t link = 1;
+        spi->QueueDspData(0, 'c', busIndex + 1, 'b', 10, &values[0]);
+        spi->QueueDspData(0, 'c', busIndex, 'l', 1, (float*)&link);
+    }
 }
 
 void DSP1::SetInputDelay(uint chanIndex)
@@ -609,31 +670,6 @@ void DSP1::SetOutputRouting(uint chanIndex) {
     values[0] = config->GetUint(ROUTING_DSP_OUTPUT, chanIndex);
     values[1] = config->GetUint(ROUTING_DSP_OUTPUT_TAPPOINT, chanIndex);
     spi->QueueDspData(0, 'r', chanIndex, 1, 2, (float*)&values[0]);
-}
-
-uint8_t DSP1::GetPeak(int i, uint8_t steps)
-{
-    if (steps==6) {
-        if (state->rChannel[i].meter >= VUTRESH_00_DBFS_CLIP) { return 6; } // CLIP
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_06_DBFS) { return 5; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_12_DBFS) { return 4; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_18_DBFS) { return 3; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_30_DBFS) { return 2; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_60_DBFS) { return 1; }
-    }
-
-    if (steps==8) {
-        if (state->rChannel[i].meter >= VUTRESH_00_DBFS_CLIP) { return 8; } // CLIP
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_03_DBFS) { return 7; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_06_DBFS) { return 6; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_09_DBFS) { return 5; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_12_DBFS) { return 4; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_18_DBFS) { return 3; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_30_DBFS) { return 2; }
-        else if (state->rChannel[i].meter >= VUTRESH_MINUS_60_DBFS) { return 1; }
-    }
-
-    return 0;
 }
 
 //#########################################################################################################################
@@ -737,11 +773,8 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                         // idx  3..42 = volume 40 DSP-channels
                         // idx 43..50 = volume 8 DSP2 FX-return channels
                         // idx 51..66 = volume 16 MixBusses
-                        // idx 67..69 = volume 3 main-bus (L, R, C)
-
-                        // future options:
-                            // gain of 32 compressors
-                            // gain of 32 gates
+                        // idx ...    = volume of the remaining DSP-buffers (DSP_BUF_IDX_xxx - 1)
+                        // then gain of 32 gates, 32 compressors and 25 bus-compressors (4 values per word)
 
                         state->dspVersion[0] = floatValues[0];
 
@@ -800,15 +833,21 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                         
                         c  = 3 + CYCLEMAP_SIZE;
 
-                        //copy meter-info to rChannel-struct
-                        for (int i = 0; i < (MAX_FPGA_TO_DSP1_CHANNELS + 8 + 16 + 8); i++)
+                        // channels 1-32, Aux, FX-Return and Mixbus have the same order as the vchannels
+                        for (uint i = 0; i < (uint)X32_VCHANNEL_BLOCK::MATRIX; i++)
                         {
-                            state->rChannel[i].meter = abs(floatValues[c + i]); // convert 32-bit audio-value
+                            state->rChannel[i].meter = fabsf(floatValues[c + i]); // convert 32-bit audio-value
                         }
+                        for (uint i = 0; i < MAX_MATRIX; i++)
+                        {
+                            state->rChannel[(uint)X32_VCHANNEL_BLOCK::MATRIX + i].meter = fabsf(floatValues[c + DSP_BUF_IDX_MATRIX - 1 + i]);
+                        }
+                        state->rChannel[(uint)X32_VCHANNEL_BLOCK::MAINSUB].meter = fabsf(floatValues[c + DSP_BUF_IDX_MAINSUB - 1]);
 
-                        MainChannelLR.meter[0] = abs(floatValues[c + DSP_BUF_IDX_MAINLEFT -1]); // convert 32-bit audio-value
-                        MainChannelLR.meter[1] = abs(floatValues[c + DSP_BUF_IDX_MAINRIGHT -1]); // convert 32-bit audio-value
-                        MainChannelSub.meter[0] = abs(floatValues[c + DSP_BUF_IDX_MAINSUB -1]); // convert 32-bit audio-value
+                        MainChannelLR.meter[0] = fabsf(floatValues[c + DSP_BUF_IDX_MAINLEFT - 1]);
+                        MainChannelLR.meter[1] = fabsf(floatValues[c + DSP_BUF_IDX_MAINRIGHT - 1]);
+
+                        ProcessGainMeters(&intValues[c + DSP1_METER_CHANNELS]);
                     }
                     #if DSP1_DEBUG_SHOW_CYCLES
                     else if (helper->DEBUG_DSP1(DEBUGLEVEL_VERBOSE))
@@ -825,84 +864,95 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
 }
 
 
+// Gain of all gates and compressors: 8 bit per value (255 = no gain-reduction), four values per word
+void DSP1::ProcessGainMeters(const uint32_t words[])
+{
+    const uint firstCompressor = 32;
+    const uint firstBus = 64;
+    const uint mainLeft = firstBus + MAX_BUSSES + MAX_MATRIX;
+
+    for (uint i = 0; i < DSP1_GAIN_METERS; i++)
+    {
+        uint8_t gain = (words[i / 4] >> (8 * (i % 4))) & 0xFF;
+        if (gain == gainMeterBytes[i])
+        {
+            continue;
+        }
+        gainMeterBytes[i] = gain;
+
+        if (i < firstCompressor)
+        {
+            config->Set(CHANNEL_GATE_GAINREDUCTION, gainByteToDb[gain], i);
+        }
+        else if (i < firstBus)
+        {
+            config->Set(CHANNEL_DYNAMICS_GAINREDUCTION, gainByteToDb[gain], i - firstCompressor);
+        }
+        else if (i < mainLeft)
+        {
+            config->Set(CHANNEL_DYNAMICS_GAINREDUCTION, gainByteToDb[gain], (uint)X32_VCHANNEL_BLOCK::BUS + (i - firstBus));
+        }
+        else if (i == mainLeft)
+        {
+            config->Set(CHANNEL_DYNAMICS_GAINREDUCTION, gainByteToDb[gain], (uint)X32_VCHANNEL_BLOCK::MAIN);
+        }
+        else if (i == mainLeft + 2)
+        {
+            config->Set(CHANNEL_DYNAMICS_GAINREDUCTION, gainByteToDb[gain], (uint)X32_VCHANNEL_BLOCK::MAINSUB);
+        }
+        // Main Right is linked with Main Left
+    }
+}
+
+// returns true if the value has changed
+bool DSP1::DecayMeter(uint32_t meter, uint32_t* meterDecay, uint8_t coefficientDecay)
+{
+    uint32_t before = *meterDecay;
+
+    if (meter > *meterDecay)
+    {
+        // current value is above stored decay-value -> copy value immediatly
+        *meterDecay = meter;
+    }
+    else
+    {
+        // current value is below -> afterglow
+        *meterDecay -= (*meterDecay / coefficientDecay);
+    }
+
+    return *meterDecay != before;
+}
+
 void DSP1::UpdateVuMeter(uint8_t intervalMs)
 {
     uint8_t coefficientDecay = 250 / intervalMs; // 50ms * 5 = 250ms
 
-	// Calculate decayed value
-
-	// MainLeft
-	if (MainChannelLR.meter[0] > MainChannelLR.meterDecay[0])
+    // only changed values are converted into dB, as most of the channels are silent
+    bool changedLeft = DecayMeter(MainChannelLR.meter[0], &MainChannelLR.meterDecay[0], coefficientDecay);
+    bool changedRight = DecayMeter(MainChannelLR.meter[1], &MainChannelLR.meterDecay[1], coefficientDecay);
+    if (changedLeft || changedRight)
     {
-		// current value is above stored decay-value -> copy value immediatly
-		MainChannelLR.meterDecay[0] = MainChannelLR.meter[0];
-	}
-    else
-    {
-		// current value is below -> afterglow
-		MainChannelLR.meterDecay[0] -= (MainChannelLR.meterDecay[0] / coefficientDecay);
-	}
-    config->Set(MAIN_L_METER_DECAYED_POST_GAIN, helper->get_dbfs_from_peak_arm_opt(MainChannelLR.meterDecay[0]));
-
-	// MainRight
-	if (MainChannelLR.meter[1] > MainChannelLR.meterDecay[1])
-    {
-		// current value is above stored decay-value -> copy value immediatly
-		MainChannelLR.meterDecay[1] = MainChannelLR.meter[1];
-	}
-    else
-    {
-		// current value is below -> afterglow
-		MainChannelLR.meterDecay[1] -= (MainChannelLR.meterDecay[1] / coefficientDecay);
-	}
-    config->Set(MAIN_R_METER_DECAYED_POST_GAIN, helper->get_dbfs_from_peak_arm_opt(MainChannelLR.meterDecay[1]));
-
-	// MainSub
-	if (MainChannelSub.meter[0] > MainChannelSub.meterDecay[0])
-    {
-		// current value is above stored decay-value -> copy value immediatly
-		MainChannelSub.meterDecay[0] = MainChannelSub.meter[0];
-	}
-    else
-    {
-		// current value is below -> afterglow
-		MainChannelSub.meterDecay[0] -= (MainChannelSub.meterDecay[0] / coefficientDecay);
-	}
-    config->Set(SUB_METER_DECAYED_POST_GAIN, helper->get_dbfs_from_peak_arm_opt(MainChannelSub.meterDecay[0]));
-
-	// Now calculate the VU Meter LEDs for each channel
-	for (int i = 0; i < (40 + 8 + 16); i++)
-    {
-		// Calculate decayed value
-        if (state->rChannel[i].meter > state->rChannel[i].meterDecay)
-        {
-            // current value is above stored decay-value -> copy value immediatly
-            state->rChannel[i].meterDecay = state->rChannel[i].meter;
-        }
-        else
-        {
-            // current value is below -> afterglow
-            // this function is called every 10ms. A Decay-Rate of 6dB/second would be ideal, but we do a rought estimation here
-            state->rChannel[i].meterDecay -= (state->rChannel[i].meterDecay / coefficientDecay);
-        }
-        config->Set(CHANNEL_METER_DECAYED_POST_GAIN, helper->get_dbfs_from_peak_arm_opt(state->rChannel[i].meterDecay), i);
+        int left = helper->get_dbfs_from_peak_arm_opt(MainChannelLR.meterDecay[0]);
+        int right = helper->get_dbfs_from_peak_arm_opt(MainChannelLR.meterDecay[1]);
+        config->Set(MAIN_L_METER_DECAYED_POST_GAIN, left);
+        config->Set(MAIN_R_METER_DECAYED_POST_GAIN, right);
+        config->Set(CHANNEL_METER_DECAYED_POST_GAIN, max(left, right), (uint)X32_VCHANNEL_BLOCK::MAIN);
     }
 
-    
-
-    // // only the first 32 full-featured channels have dynamic-information for compressor and gate
-    // for (int i = 0; i < 32; i++)
-    // {
-    //     if(config->IsModelX32Core() || config->IsModelX32Rack())
-    //     {
-	// 	    // the dynamic-information is received with the 'd' information, but we will store them here
-	// 	    //if (!!RECEIVED_CHANNEL_GAIN!! < 1.0f) { rChannel[i].meter6Info |= 0b01000000; }
-	// 	    //if (Channel[i].compressor.gain < 1.0f) { rChannel[i].meter6Info |= 0b10000000; }
-    //     }
-	// }
+    // all channels, Aux, FX-Return, Mixbusses, Matrix and Sub
+    for (uint i = 0; i <= (uint)X32_VCHANNEL_BLOCK::MAINSUB; i++)
+    {
+        if (DecayMeter(state->rChannel[i].meter, &state->rChannel[i].meterDecay, coefficientDecay))
+        {
+            int value = helper->get_dbfs_from_peak_arm_opt(state->rChannel[i].meterDecay);
+            config->Set(CHANNEL_METER_DECAYED_POST_GAIN, value, i);
+            if (i == (uint)X32_VCHANNEL_BLOCK::MAINSUB)
+            {
+                config->Set(SUB_METER_DECAYED_POST_GAIN, value);
+            }
+        }
+    }
 }
-
-
 
 //#################################################
 //#

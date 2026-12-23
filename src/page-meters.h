@@ -106,10 +106,8 @@ class PageMeters : public Page
                 }
             }
 
-            // Main L/R
-            // TODO use both channels!
-
-            int meterInfo = config->GetInt(MAIN_L_METER_DECAYED_POST_GAIN);
+            // Main L/R: maximum of both channels
+            int meterInfo = config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, (uint)X32_VCHANNEL_BLOCK::MAIN);
 
             lv_obj_set_state(objects.ms_main_lr__panel_clip, LV_STATE_CHECKED, meterInfo >= -1);
             lv_obj_set_state(objects.ms_main_lr__panel_4, LV_STATE_CHECKED, meterInfo >= -6);

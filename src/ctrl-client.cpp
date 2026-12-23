@@ -1633,7 +1633,11 @@ uint8_t CtrlClient::CalcChannelStripMeter(SurfaceElementId elementId)
 	SurfaceBindingParameter* binding = config->GetSurfaceBinding(elementId);
 	if (binding && binding->mp_action == MixerparameterAction::VUMETER && binding->mp_index < MAX_VCHANNELS)
 	{
-		return helper->GetMeter6Info(config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, binding->mp_index));
+		// 6 LEDs for the level, one for the gate and one for the compressor
+		uint8_t leds = helper->GetMeter6Info(config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, binding->mp_index));
+		if (config->GetFloat(CHANNEL_GATE_GAINREDUCTION, binding->mp_index) >= GAINREDUCTION_LED) { leds |= 0b01000000; }
+		if (config->GetFloat(CHANNEL_DYNAMICS_GAINREDUCTION, binding->mp_index) >= GAINREDUCTION_LED) { leds |= 0b10000000; }
+		return leds;
 	}
 
 	return 0;
@@ -1662,32 +1666,28 @@ void CtrlClient::setLedChannelIndicator_Core()
 	surface->SetLed(SurfaceElementId::LED_IN, (chanIdx <= 31), false);
 	surface->SetLed(SurfaceElementId::LED_AUX_FX, (chanIdx >= 32)&&(chanIdx <= 47), false);		
 	surface->SetLed(SurfaceElementId::LED_BUS, (chanIdx >= 48)&&(chanIdx <= 63), false);
-	surface->SetLed(SurfaceElementId::LED_DCA, (chanIdx >= 64)&&(chanIdx <= 69), false);
-	surface->SetLed(SurfaceElementId::LED_MATRIX, (chanIdx >= 70)&&(chanIdx <= 79), false);
+	surface->SetLed(SurfaceElementId::LED_DCA, helper->IsInChannelBlock(chanIdx, X32_VCHANNEL_BLOCK::DCA), false);
+	surface->SetLed(SurfaceElementId::LED_MATRIX, helper->IsInChannelBlock(chanIdx, X32_VCHANNEL_BLOCK::MATRIX), false);
 }
 
 uint8_t CtrlClient::surfaceCalcDynamicMeter(uint8_t channel) {
 	// leds = 8-bit bitwise (bit 0=-60dB ... 4=-6dB, 5=Clip, 6=Gate, 7=Comp)
-	if (channel < 40) {
-		uint32_t meterdata = 0;
+	float gate = config->GetFloat(CHANNEL_GATE_GAINREDUCTION, channel);
+	float dynamics = config->GetFloat(CHANNEL_DYNAMICS_GAINREDUCTION, channel);
+	float reduction = max(gate, dynamics);
+	uint8_t meterdata = 0;
 
-		//if (!!RECEIVED_CHANNEL_COMPRESSOR!! < 1.0f) { meterdata |= 0b10000000; };
+	if (reduction >= 2.0f)  { meterdata |= 0b00100000; }
+	if (reduction >= 4.0f)  { meterdata |= 0b00010000; }
+	if (reduction >= 6.0f)  { meterdata |= 0b00001000; }
+	if (reduction >= 10.0f) { meterdata |= 0b00000100; }
+	if (reduction >= 18.0f) { meterdata |= 0b00000010; }
+	if (reduction >= 30.0f) { meterdata |= 0b00000001; }
 
-/*
-		float gateValue = (1.0f - !!RECEIVED_CHANNEL_GAIN!!) * 80.0f;
-		if (gateValue >= 2.0f)  { meterdata |= 0b00100000; }        
-		if (gateValue >= 4.0f)  { meterdata |= 0b00010000; }        
-		if (gateValue >= 6.0f)  { meterdata |= 0b00001000; }        
-		if (gateValue >= 10.0f) { meterdata |= 0b00000100; }        
-		if (gateValue >= 18.0f) { meterdata |= 0b00000010; }        
-		if (gateValue >= 30.0f) { meterdata |= 0b00000001; }        
+	if (gate >= GAINREDUCTION_LED) { meterdata |= 0b01000000; }
+	if (dynamics >= GAINREDUCTION_LED) { meterdata |= 0b10000000; }
 
-		if (!!RECEIVED_CHANNEL_GAIN!! < 1.0f) { meterdata |= 0b01000000; };
-*/
-		return meterdata;
-	}else{
-		return 0; // no dynamic-data for other channels at the moment
-	}
+	return meterdata;
 }
 
 //#####################################################################################################################

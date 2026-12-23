@@ -136,6 +136,70 @@ void FxMath::RecalcFilterCoefficients_PEQ(sPEQ* peq) {
   }
 }
 
+// Calculates the coefficients of all EQ-bands of a vchannel. Returns the number of bands
+uint FxMath::CalcChannelEq(uint chanIndex, sPEQ peq[MAX_CHAN_EQS]) {
+  uint bands = helper->GetEqBandCount(chanIndex);
+
+  for (uint i = 0; i < bands; i++) {
+    peq[i].type = config->GetUint(config->MpCalcId(MP_ID::CHANNEL_EQ_TYPE1, i), chanIndex);
+    peq[i].fc = config->GetFloat(config->MpCalcId(MP_ID::CHANNEL_EQ_FREQ1, i), chanIndex);
+    peq[i].Q = config->GetFloat(config->MpCalcId(MP_ID::CHANNEL_EQ_Q1, i), chanIndex);
+    peq[i].gain = config->GetFloat(config->MpCalcId(MP_ID::CHANNEL_EQ_GAIN1, i), chanIndex);
+    RecalcFilterCoefficients_PEQ(&peq[i]);
+  }
+
+  return bands;
+}
+
+// Calculates the lowcut of a vchannel as two biquads in series (Butterworth, -3dB at the cutoff-frequency).
+// Unused sections are set to a passthrough. Returns the number of used sections
+uint FxMath::CalcChannelLowcut(uint chanIndex, sPEQ sections[MAX_LOWCUT_SECTIONS]) {
+  const double samplerate = config->GetUint(MP_ID::SAMPLERATE);
+  // old scene-files can contain 0 Hz
+  const double fc = max(20.0f, config->GetFloat(MP_ID::CHANNEL_LOWCUT_FREQ, chanIndex));
+  const uint order = min(max(config->GetUint(MP_ID::CHANNEL_LOWCUT_SLOPE, chanIndex) / 6, 1u), 4u);
+
+  for (uint i = 0; i < MAX_LOWCUT_SECTIONS; i++) {
+    sections[i] = {};
+    sections[i].type = (int)EQ_TYPE::LOWCUT;
+    sections[i].fc = fc;
+    sections[i].a[0] = 1.0f;
+    sections[i].b[0] = 1.0f;
+  }
+
+  switch (order) {
+    case 1: {
+      // Source: https://www.dsprelated.com/showarticle/1769.php
+      // output = c * (input + previous_output - previous_input)
+      double c = 1.0 / (1.0 + 2.0 * M_PI * fc / samplerate);
+      sections[0].a[0] = c;
+      sections[0].a[1] = -c;
+      sections[0].b[1] = -c;
+      return 1;
+    }
+    case 2:
+      sections[0].Q = 0.70710678f;
+      RecalcFilterCoefficients_PEQ(&sections[0]);
+      return 1;
+    case 3: {
+      // single pole and a biquad with Q = 1
+      double K = tan(M_PI * fc / samplerate);
+      sections[0].a[0] = 1.0 / (1.0 + K);
+      sections[0].a[1] = -1.0 / (1.0 + K);
+      sections[0].b[1] = (K - 1.0) / (K + 1.0);
+      sections[1].Q = 1.0f;
+      RecalcFilterCoefficients_PEQ(&sections[1]);
+      return 2;
+    }
+    default:
+      sections[0].Q = 0.54119610f;
+      sections[1].Q = 1.30656296f;
+      RecalcFilterCoefficients_PEQ(&sections[0]);
+      RecalcFilterCoefficients_PEQ(&sections[1]);
+      return 2;
+  }
+}
+
 float FxMath::CalcFrequencyResponse_LC(float f, float fc, float fs) {
   float numerator = f / fc;
   // amplitude -> 20 * log10(): -3dB at f = fc

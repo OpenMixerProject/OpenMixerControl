@@ -124,7 +124,11 @@ enum class MP_UOM {
     CARD_AUDIO_SOURCE,
     PANORAMA,
     BANKING_EQ,
-    DSP2_PROGRAM
+    DSP2_PROGRAM,
+    DB_PER_OCTAVE,
+    GATE_MODE,
+    DYNAMICS_MODE,
+    KEY_SOURCE
 };
 
 enum class MP_VALUE_TYPE {
@@ -236,6 +240,7 @@ enum class MP_ID {
     // Global
     MONITOR_VOLUME = 40,
     MONITOR_TAPPOINT = 41,
+    SOLO_TAPPOINT = 341,
     SOLO_ACTIVE = 42,           // the state of Clear Solo
     CLEAR_SOLO_COMMAND = 43,    // triggers the execution of Clear Solo
 
@@ -288,6 +293,7 @@ enum class MP_ID {
 
     CHANNEL_LOWCUT_ENABLE = 84,
     CHANNEL_LOWCUT_FREQ = 85,
+    CHANNEL_LOWCUT_SLOPE = 324, // 6, 12, 18 or 24 dB/oct
     
     CHANNEL_GATE_ENABLE = 86,
     CHANNEL_GATE_TRESHOLD = 87,
@@ -295,6 +301,8 @@ enum class MP_ID {
     CHANNEL_GATE_ATTACK = 89,
     CHANNEL_GATE_HOLD = 90,
     CHANNEL_GATE_RELEASE = 91,
+    CHANNEL_GATE_MODE = 325, // GATE_MODE
+    CHANNEL_GATE_KEYSOURCE = 326, // 0 = own channel, otherwise DSP_BUF_IDX_xxx
     
     CHANNEL_COMPRESSOR_ENABLE = 92,
     CHANNEL_DYNAMICS_TRESHOLD = 93,
@@ -303,6 +311,9 @@ enum class MP_ID {
     CHANNEL_DYNAMICS_ATTACK = 96,
     CHANNEL_DYNAMICS_HOLD = 97,
     CHANNEL_DYNAMICS_RELEASE = 98,
+    CHANNEL_DYNAMICS_MODE = 327, // DYNAMICS_MODE
+    CHANNEL_DYNAMICS_KNEE = 328,
+    CHANNEL_DYNAMICS_MIX = 329,
 
     CHANNEL_EQ_ENABLE = 99,
     CHANNEL_EQ_TYPE1 = 100,
@@ -321,6 +332,15 @@ enum class MP_ID {
     CHANNEL_EQ_Q2 = 113,
     CHANNEL_EQ_Q3 = 114,
     CHANNEL_EQ_Q4 = 115,
+    // Band 5 and 6 are only available for busses. MpCalcId() knows, that these IDs are not consecutive
+    CHANNEL_EQ_TYPE5 = 331,
+    CHANNEL_EQ_TYPE6 = 332,
+    CHANNEL_EQ_FREQ5 = 333,
+    CHANNEL_EQ_FREQ6 = 334,
+    CHANNEL_EQ_GAIN5 = 335,
+    CHANNEL_EQ_GAIN6 = 336,
+    CHANNEL_EQ_Q5 = 337,
+    CHANNEL_EQ_Q6 = 338,
 
     CHANNEL_BUS_SEND01 = 116,
     CHANNEL_BUS_SEND02 = 117,
@@ -358,9 +378,12 @@ enum class MP_ID {
 
     CHANNEL_SEND_LR = 148,
     CHANNEL_SEND_SUB = 149,
+    CHANNEL_STEREOLINK = 330, // links Matrix 1+2, 3+4 or 5+6
 
     //CHANNEL_METER_POST_GAIN,
     CHANNEL_METER_DECAYED_POST_GAIN = 150,
+    CHANNEL_GATE_GAINREDUCTION = 339, // dB (positive)
+    CHANNEL_DYNAMICS_GAINREDUCTION = 340, // dB (positive)
     MAIN_L_METER_DECAYED_POST_GAIN = 151,
     MAIN_R_METER_DECAYED_POST_GAIN = 152,
     SUB_METER_DECAYED_POST_GAIN = 153,
@@ -555,7 +578,7 @@ enum class MP_ID {
     AES50B_DEVICE_NAME = 284,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 324
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 342
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
@@ -1141,6 +1164,21 @@ enum class EQ_TYPE : int
     NOTCH = 5,
     HICUT = 6,
     LOWCUT = 7,
+};
+
+enum class GATE_MODE : int
+{
+    GATE = 0,
+    EXPANDER_2 = 1, // 2:1
+    EXPANDER_3 = 2, // 3:1
+    EXPANDER_4 = 3, // 4:1
+    DUCKER = 4,
+};
+
+enum class DYNAMICS_MODE : int
+{
+    COMPRESSOR = 0,
+    EXPANDER = 1,
 };
 
 enum class FX_TYPE : int {

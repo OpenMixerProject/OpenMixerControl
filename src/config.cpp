@@ -539,7 +539,7 @@ namespace OMC
         DefParameter(BANKING_EQ, cat, "EQ")
         ->DefUOM(MP_UOM::BANKING_EQ)
         ->DefHideEncoderReset()
-        ->DefMinMaxStandard_Uint(0, 3, 0)
+        ->DefMinMaxStandard_Uint(0, MAX_CHAN_EQS - 1, 0)
         ->DefClientParameter();
 
         DefParameter(BANKING_INPUT, cat, "Banking Input")
@@ -614,14 +614,22 @@ namespace OMC
 
         cat = MP_CAT::GLOBAL;
 
-        DefParameter(MONITOR_VOLUME, cat, "Monitor Volume")
+        DefParameter(MONITOR_VOLUME, cat, "Monitor")
         ->DefNameShort("Mon")
         ->DefUOM(MP_UOM::DB)
         ->DefStepsize(0.5f)
-        ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, CHANNEL_VOLUME_MIN, 1);
+        ->DefMinMaxStandard_Float(CHANNEL_VOLUME_MIN, CHANNEL_VOLUME_MAX, 0.0f, 1)
+        ->DefOSC("mon_lvl");
 
         DefParameter(MONITOR_TAPPOINT, cat, "Monitor Tappoint")
         ->DefMinMaxStandard_Uint(0, 81, 0);
+
+        // Tappoint of soloed channels: Pre Fader = PFL, Post Fader = AFL
+        DefParameter(SOLO_TAPPOINT, cat, "Solo Tap")
+        ->DefUOM(MP_UOM::TAPPOINT)
+        ->DefHideEncoderSlider()
+        ->DefMinMaxStandard_Uint((uint)DSP_TAP::INPUT, (uint)DSP_TAP::POST_FADER, (uint)DSP_TAP::PRE_FADER)
+        ->DefOSC("solo_tap");
 
         // Mute Group "master switches"
         for (uint i = 0; i < MUTE_GROUPS; i++)
@@ -742,6 +750,12 @@ namespace OMC
         ->DefStandard_Bool(false)
         ->DefOSC("ch_send_sub");
 
+        // Only for matrices: the odd matrix gets the left and the even matrix the right signal
+        DefParameter(CHANNEL_STEREOLINK, cat, "Stereo Link", MAX_VCHANNELS)
+        ->DefNameShort("Link")
+        ->DefStandard_Bool(false)
+        ->DefOSC("ch_link");
+
         // Sends
         cat = MP_CAT::CHANNEL_SENDS;
         for (uint i = 0; i < BUS_SENDS; i++)
@@ -757,6 +771,7 @@ namespace OMC
         {
             DefParameter(MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, i), cat, String("Bus Send ")  + (i + 1) + " Tap", MAX_VCHANNELS)
             ->DefUOM(MP_UOM::TAPPOINT)
+            ->DefHideEncoderSlider()
             ->DefMinMaxStandard_Uint(0, 4, (uint)DSP_TAP::POST_FADER)
             ->DefOSC(String("ch_send") + String(i + 1) + String("_tap"));
         }    
@@ -795,6 +810,19 @@ namespace OMC
         ->DefUOM(MP_UOM::MS)
         ->DefMinMaxStandard_Float(GATE_RELEASE_MIN, GATE_RELEASE_MAX, 250.0f, 0)
         ->DefOSC("ch_gate_release");
+
+        DefParameter(CHANNEL_GATE_MODE, cat, "Mode", MAX_VCHANNELS)
+        ->DefUOM(MP_UOM::GATE_MODE)
+        ->DefHideEncoderSlider()
+        ->DefMinMaxStandard_Uint((uint)GATE_MODE::GATE, (uint)GATE_MODE::DUCKER, (uint)GATE_MODE::GATE)
+        ->DefOSC("ch_gate_mode");
+
+        DefParameter(CHANNEL_GATE_KEYSOURCE, cat, "Key Source", MAX_VCHANNELS)
+        ->DefNameShort("Key")
+        ->DefUOM(MP_UOM::KEY_SOURCE)
+        ->DefHideEncoderSlider()
+        ->DefMinMaxStandard_Uint(DSP_BUF_IDX_OFF, DSP_BUF_IDX_MIXBUS + MAX_BUSSES - 1, DSP_BUF_IDX_OFF)
+        ->DefOSC("ch_gate_key");
 
         // dynamics
         cat = MP_CAT::CHANNEL_DYNAMICS;
@@ -843,6 +871,26 @@ namespace OMC
         ->DefMinMaxStandard_Float(DYNAMICS_RELEASE_MIN, DYNAMICS_RELEASE_MAX, 150.0f, 0)
         ->DefOSC("ch_dyn_release");
 
+        DefParameter(CHANNEL_DYNAMICS_MODE, cat, "Mode", MAX_VCHANNELS)
+        ->DefNameShort("DyMod")
+        ->DefUOM(MP_UOM::DYNAMICS_MODE)
+        ->DefHideEncoderSlider()
+        ->DefMinMaxStandard_Uint((uint)DYNAMICS_MODE::COMPRESSOR, (uint)DYNAMICS_MODE::EXPANDER, (uint)DYNAMICS_MODE::COMPRESSOR)
+        ->DefOSC("ch_dyn_mode");
+
+        DefParameter(CHANNEL_DYNAMICS_KNEE, cat, "Knee", MAX_VCHANNELS)
+        ->DefNameShort("DyKne")
+        ->DefStepsize(1.0f)
+        ->DefMinMaxStandard_Float(0.0f, DYNAMICS_KNEE_MAX, 0.0f, 0)
+        ->DefOSC("ch_dyn_knee");
+
+        DefParameter(CHANNEL_DYNAMICS_MIX, cat, "Mix", MAX_VCHANNELS)
+        ->DefNameShort("DyMix")
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 1.0f, 0)
+        ->DefOSC("ch_dyn_mix");
+
         // EQ
         cat = MP_CAT::CHANNEL_EQ;
 
@@ -856,42 +904,50 @@ namespace OMC
         ->DefUOM(MP_UOM::HZ)
         ->DefStepmode(1) // frequency mode
         ->DefStepsize(1)
-        ->DefMinMaxStandard_Float(20.0f, 400.0f, 0.0f)
+        ->DefMinMaxStandard_Float(20.0f, 400.0f, 100.0f)
         ->DefOSC("ch_locut_freq");
+
+        DefParameter(CHANNEL_LOWCUT_SLOPE, cat, "Lowcut Slope", MAX_VCHANNELS)
+        ->DefNameShort("LC Sl")
+        ->DefUOM(MP_UOM::DB_PER_OCTAVE)
+        ->DefStepsize(6)
+        ->DefHideEncoderSlider()
+        ->DefMinMaxStandard_Uint(6, 24, 24)
+        ->DefOSC("ch_locut_slope");
 
         DefParameter(CHANNEL_EQ_ENABLE, cat, "EQ Enable", MAX_VCHANNELS)
         ->DefNameShort("EQ En")
         ->DefStandard_Bool(false)
         ->DefOSC("ch_eq");
 
-        uint channel_eq_count = 4;
-        float channel_eq_freq[4] = {125.0f, 500.0f, 2000.0f, 10000.0f};
-        for (uint i = 0; i < channel_eq_count; i++)
+        // bands 5 and 6 are only used by the busses (see Helper::GetEqBandCount())
+        const float channel_eq_freq[MAX_CHAN_EQS] = {125.0f, 500.0f, 2000.0f, 10000.0f, 1000.0f, 5000.0f};
+        for (uint i = 0; i < MAX_CHAN_EQS; i++)
         {
-            DefParameter(MpCalcId(CHANNEL_EQ_TYPE1, i), cat, String("EQ Type[") + String(i) + String("]"), MAX_VCHANNELS)
-            ->DefNameShort(String("EQTy") + String(i))
+            DefParameter(MpCalcId(CHANNEL_EQ_TYPE1, i), cat, String("EQ Type ") + String(i + 1), MAX_VCHANNELS)
+            ->DefNameShort(String("EQTy") + String(i + 1))
             ->DefUOM(MP_UOM::EQ_TYPE)
             ->DefHideEncoderReset()
             ->DefMinMaxStandard_Uint(0, 7, 1)
             ->DefCycleMode(1, 1)
             ->DefOSC(String("ch_eq_") + String(i + 1) + String("t"));
 
-            DefParameter(MpCalcId(CHANNEL_EQ_FREQ1, i), cat, String("EQ Freg[") + String(i) + String("]"), MAX_VCHANNELS)
-            ->DefNameShort(String("EQFr") + String(i))
+            DefParameter(MpCalcId(CHANNEL_EQ_FREQ1, i), cat, String("EQ Freq ") + String(i + 1), MAX_VCHANNELS)
+            ->DefNameShort(String("EQFr") + String(i + 1))
             ->DefUOM(MP_UOM::HZ)
             ->DefStepmode(1) // frequency mode
             ->DefMinMaxStandard_Float(20.0f, 20000.0f, channel_eq_freq[i])
             ->DefOSC(String("ch_eq_") + String(i + 1) + String("f"));
 
-            DefParameter(MpCalcId(CHANNEL_EQ_GAIN1, i), cat, String("EQ Gain[") + String(i) + String("]"), MAX_VCHANNELS)
-            ->DefNameShort(String("EQGa") + String(i))
+            DefParameter(MpCalcId(CHANNEL_EQ_GAIN1, i), cat, String("EQ Gain ") + String(i + 1), MAX_VCHANNELS)
+            ->DefNameShort(String("EQGa") + String(i + 1))
             ->DefUOM(MP_UOM::DB)
             ->DefStepsize(0.5f)
             ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1)
             ->DefOSC(String("ch_eq_") + String(i + 1) + String("g"));
     
-            DefParameter(MpCalcId(CHANNEL_EQ_Q1, i), cat, String("EQ Q[") + String(i) + String("]"), MAX_VCHANNELS)
-            ->DefNameShort(String("EQ Q") + String(i))
+            DefParameter(MpCalcId(CHANNEL_EQ_Q1, i), cat, String("EQ Q ") + String(i + 1), MAX_VCHANNELS)
+            ->DefNameShort(String("EQ Q") + String(i + 1))
             ->DefStepsize(0.1f)
             ->DefMinMaxStandard_Float(0.3f, 10.0f, 2.0f, 1)
             ->DefOSC(String("ch_eq_") + String(i + 1) + String("q"));
@@ -905,6 +961,18 @@ namespace OMC
         DefParameter(CHANNEL_METER_DECAYED_POST_GAIN, cat, String("Meter Decayed"), MAX_VCHANNELS)
         ->DefUOM(MP_UOM::DBFS)
         ->DefMinMaxStandard_Int(-120, 0, -120)
+        ->DefSilent();
+
+        DefParameter(CHANNEL_GATE_GAINREDUCTION, cat, String("Gate Reduction"), MAX_VCHANNELS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefNoConfig()
+        ->DefMinMaxStandard_Float(0.0f, GAINREDUCTION_MAX, 0.0f, 1)
+        ->DefSilent();
+
+        DefParameter(CHANNEL_DYNAMICS_GAINREDUCTION, cat, String("Dynamics Reduction"), MAX_VCHANNELS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefNoConfig()
+        ->DefMinMaxStandard_Float(0.0f, GAINREDUCTION_MAX, 0.0f, 1)
         ->DefSilent();
 
         DefParameter(MAIN_L_METER_DECAYED_POST_GAIN, cat, String("Meter Main L"))
@@ -1829,6 +1897,24 @@ namespace OMC
     // Calculate the Mixerparameter ID (usefull for loops or other iterative situations)
     MP_ID Config::MpCalcId(MP_ID mp_id, int amount)
     {
+        // the parameters of EQ-band 5 and 6 have been added later, so their IDs do not follow band 1 to 4
+        if (amount >= CHANNEL_EQ_BANDS && amount < MAX_CHAN_EQS)
+        {
+            switch (mp_id)
+            {
+                case CHANNEL_EQ_TYPE1:
+                    return (MP_ID)((uint)CHANNEL_EQ_TYPE5 + (amount - CHANNEL_EQ_BANDS));
+                case CHANNEL_EQ_FREQ1:
+                    return (MP_ID)((uint)CHANNEL_EQ_FREQ5 + (amount - CHANNEL_EQ_BANDS));
+                case CHANNEL_EQ_GAIN1:
+                    return (MP_ID)((uint)CHANNEL_EQ_GAIN5 + (amount - CHANNEL_EQ_BANDS));
+                case CHANNEL_EQ_Q1:
+                    return (MP_ID)((uint)CHANNEL_EQ_Q5 + (amount - CHANNEL_EQ_BANDS));
+                default:
+                    break;
+            }
+        }
+
         return (MP_ID)(((uint)mp_id) + amount);
     }
 

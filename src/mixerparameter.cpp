@@ -55,6 +55,9 @@ namespace OMC
             case CARD_AUDIO_SOURCE:
             case BANKING_EQ:
             case DSP_CHANNEL:
+            case GATE_MODE:
+            case DYNAMICS_MODE:
+            case KEY_SOURCE:
                 return GetUnitOfMeasurement(false, index, isResetLabel);
                 break;
 
@@ -136,6 +139,12 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                         break;
                     case 3:
                         result += "HIGH";
+                        break;
+                    case 4:
+                        result += "BAND 5";
+                        break;
+                    case 5:
+                        result += "BAND 6";
                         break;
                     default:
                         result += "Unknown EQ Bank";
@@ -260,6 +269,47 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                     }
                 }
                 break;
+            case DB_PER_OCTAVE:
+                result += "dB/oct";
+                break;
+            case GATE_MODE:
+                switch ((enum GATE_MODE) (isResetLabel ? value_standard : value[index]))
+                {
+                    case GATE_MODE::GATE:
+                        result += "Gate";
+                        break;
+                    case GATE_MODE::EXPANDER_2:
+                        result += "Exp 2:1";
+                        break;
+                    case GATE_MODE::EXPANDER_3:
+                        result += "Exp 3:1";
+                        break;
+                    case GATE_MODE::EXPANDER_4:
+                        result += "Exp 4:1";
+                        break;
+                    case GATE_MODE::DUCKER:
+                        result += "Ducker";
+                        break;
+                }
+                break;
+            case DYNAMICS_MODE:
+                switch ((enum DYNAMICS_MODE) (isResetLabel ? value_standard : value[index]))
+                {
+                    case DYNAMICS_MODE::COMPRESSOR:
+                        result += "Comp";
+                        break;
+                    case DYNAMICS_MODE::EXPANDER:
+                        result += "Expander";
+                        break;
+                }
+                break;
+            case KEY_SOURCE:
+                if ((uint) (isResetLabel ? value_standard : value[index]) == 0)
+                {
+                    result += "Self";
+                    break;
+                }
+                [[fallthrough]]; // same names as DSP_CHANNEL
             case DSP_CHANNEL:
                 {
                     uint chan = (uint) (isResetLabel ? value_standard : value[index]);

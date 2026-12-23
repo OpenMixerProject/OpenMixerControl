@@ -51,32 +51,71 @@ class PageSends : public Page
 
         void OnChange(bool force_update) override
         {
+            uint lastBank = GetSendCount() / 2;
+            if (lastBank > 0) { lastBank--; }
+
             if (config->HasParameterChanged(DISPLAY_UP))
             {
-                bankingSends = helper->CheckBoundaries(bankingSends, -1, 0, 7);
+                bankingSends = helper->CheckBoundaries(bankingSends, -1, 0, lastBank);
                 UpdateBinding();
             }
-
             if (config->HasParameterChanged(DISPLAY_DOWN))
             {
-                bankingSends = helper->CheckBoundaries(bankingSends, 1, 0, 7);
+                bankingSends = helper->CheckBoundaries(bankingSends, 1, 0, lastBank);
+                UpdateBinding();
+            }
+            if (config->HasParameterChanged(SELECTED_CHANNEL))
+            {
+                bankingSends = min(bankingSends, lastBank);
                 UpdateBinding();
             }
         }
 
+        // channels: 16 Mixbusses, Mixbusses, Main L/R and Sub: 6 matrices
+        uint GetSendCount()
+        {
+            uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+
+            if (chanIndex < (uint)X32_VCHANNEL_BLOCK::BUS)
+            {
+                return BUS_SENDS;
+            }
+            if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::BUS) ||
+                helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAIN) ||
+                helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAINSUB))
+            {
+                return MAX_MATRIX;
+            }
+            return 0;
+        }
+
         void UpdateBinding()
         {
+            if (AreEncodersOccupied())
+            {
+                return;
+            }
+
+            ResetEncoderBinding();
+
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_INSERT_SOURCE);
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::RESET_SELECTED_CHANNEL, CHANNEL_INSERT_SOURCE);
 
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02_TAPPOINT, bankingSends * 2));
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5, MixerparameterAction::RESET_SELECTED_CHANNEL, config->MpCalcId(CHANNEL_BUS_SEND02_TAPPOINT, bankingSends * 2));
+            if (GetSendCount() == 0)
+            {
+                return;
+            }
+
+            for (uint i = 0; i < 2; i++)
+            {
+                MP_ID sendId = config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2 + i);
+                MP_ID tapPointId = config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, bankingSends * 2 + i);
+
+                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_2, i * 2), MixerparameterAction::CHANGE_SELECTED_CHANNEL, sendId);
+                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, i * 2), MixerparameterAction::RESET_SELECTED_CHANNEL, sendId);
+                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_3, i * 2), MixerparameterAction::CHANGE_SELECTED_CHANNEL, tapPointId);
+                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3, i * 2), MixerparameterAction::RESET_SELECTED_CHANNEL, tapPointId);
+            }
         }
 };
 

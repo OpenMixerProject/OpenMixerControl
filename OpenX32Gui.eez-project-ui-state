@@ -84,7 +84,7 @@
           },
           {
             "type": "border",
-            "selected": 0,
+            "selected": 1,
             "size": 260.5,
             "location": "bottom",
             "children": [
@@ -242,7 +242,8 @@
                       },
                       "icon": "svg:user_widget"
                     }
-                  ]
+                  ],
+                  "active": true
                 }
               ]
             },
@@ -259,8 +260,7 @@
                   "enableClose": false,
                   "icon": "svg:properties"
                 }
-              ],
-              "active": true
+              ]
             }
           ]
         }
@@ -1104,14 +1104,12 @@
       "selectionFront": {},
       "selectionBack": {
         "0": {
-          "2": {
-            "$selected": true
-          },
+          "2": {},
           "4": {},
           "5": {
-            "3": {
+            "0": {
               "0": {
-                "3": {}
+                "2": {}
               }
             }
           },

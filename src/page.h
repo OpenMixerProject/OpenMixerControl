@@ -43,6 +43,9 @@ class Page : public X32Base
         map<SurfaceElementId, LVGLEncoderWidget*> lvgl_encoder_widgets;
         sDisplayEncoder custom_encoder[MAX_DISPLAY_ENCODER];
 
+        // Mute-Group-Mode uses the encoders of all pages, OnShow() is called when this mode is left
+        bool AreEncodersOccupied() { return config->GetBool(MP_ID::DISPLAY_MUTE_GROUP); }
+
         bool initDone = false;
         bool utilityMode = false;
 

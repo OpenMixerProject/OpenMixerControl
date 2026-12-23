@@ -84,7 +84,13 @@ typedef struct _objects_t {
     lv_obj_t *config_dca_group_8;
     lv_obj_t *config_phantom_button;
     lv_obj_t *current_channel_gate;
+    lv_obj_t *current_channel_gate_gr;
+    lv_obj_t *current_channel_gate_gr_text;
+    lv_obj_t *current_channel_gate_info;
     lv_obj_t *current_channel_comp;
+    lv_obj_t *current_channel_comp_gr;
+    lv_obj_t *current_channel_comp_gr_text;
+    lv_obj_t *current_channel_comp_info;
     lv_obj_t *eqtab;
     lv_obj_t *current_channel_eq;
     lv_obj_t *meterstab;

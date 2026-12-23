@@ -1042,6 +1042,18 @@ uint32_t SPI::GetDspTxQueueLength(uint8_t dsp) {
     return spiTxRingBuffer[dsp].level;
 }
 
+// returns the newest matching message, that is waiting for transmission (used by the unit-tests)
+const sSpiTxBufferElement* SPI::FindQueuedDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index) {
+    sSpiTxRingBuffer* ringBuffer = &spiTxRingBuffer[dsp];
+    for (int i = 1; i <= ringBuffer->level; i++) {
+        const sSpiTxBufferElement* element = &ringBuffer->buffer[(ringBuffer->head - i + SPI_TX_BUFFER_SIZE) % SPI_TX_BUFFER_SIZE];
+        if (element->classId == classId && element->channel == channel && element->index == index) {
+            return element;
+        }
+    }
+    return nullptr;
+}
+
 void SPI::ProcessDspTxQueue(uint8_t dsp)
 {
     // this function is called every 10ms, except once when we are reading from DSP via DMA-Access
@@ -1094,28 +1106,27 @@ bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer) {
     }
 
     struct spi_ioc_transfer tr = {0};
-    uint32_t spiTxData[buffer->valueCount + 3]; // '*' + parameter + values + '#'
-    uint8_t spiTxDataRaw[(buffer->valueCount + 3) * sizeof(uint32_t)];
+    uint32_t spiTxData[SPI_TX_MAX_WORD_COUNT + 3]; // '*' + parameter + values + '#'
+    const uint32_t txBytes = (buffer->valueCount + 3) * sizeof(uint32_t);
 
     // configure SPI-system for this transmission
-    tr.tx_buf = (unsigned long)spiTxDataRaw;
+    tr.tx_buf = (unsigned long)spiTxData;
     tr.rx_buf = 0; // we dont want to receive
     tr.bits_per_word = 32;
     tr.delay_usecs = 0; // microseconds to delay after this transfer before (optionally) changing the chipselect status
     tr.cs_change = 0; // disable CS between two messages
-    tr.len = sizeof(spiTxDataRaw);
+    tr.len = txBytes;
 
     // prepare TxBuffer
     spiTxData[0] = SPI_START_MARKER; // add StartMarker = '*'
     spiTxData[1] = ((uint32_t)buffer->valueCount << 24) + ((uint32_t)buffer->index << 16) + ((uint32_t)buffer->channel << 8) + (uint32_t)buffer->classId; // some header-information
     memcpy(&spiTxData[2], &buffer->values[0], buffer->valueCount * sizeof(uint32_t));
     spiTxData[(buffer->valueCount + 3) - 1] = SPI_END_MARKER; // add EndMarker = '#'
-    memcpy(&spiTxDataRaw[0], &spiTxData[0], sizeof(spiTxDataRaw)); // TODO: check if we can omit the spiTxDataRaw buffer and use only the spiTxData-buffer
 
     if (helper->DEBUG_SPI(DEBUGLEVEL_TRACE)) {
         printf("SendDspData: ");
-        for(int v = 0; v < ((buffer->valueCount + 3) * sizeof(uint32_t)); v++) {
-            printf("0x%.2X ", spiTxDataRaw[v]);
+        for(uint32_t v = 0; v < txBytes; v++) {
+            printf("0x%.2X ", ((uint8_t*)spiTxData)[v]);
             if (!((v+1) % 4)) {
                 printf("| ");
             }
