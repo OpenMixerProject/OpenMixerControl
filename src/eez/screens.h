@@ -93,6 +93,7 @@ typedef struct _objects_t {
     lv_obj_t *current_channel_comp_info;
     lv_obj_t *eqtab;
     lv_obj_t *current_channel_eq;
+    lv_obj_t *current_channel_sends_info;
     lv_obj_t *meterstab;
     lv_obj_t *meters_1_8;
     lv_obj_t *meters_1_8__obj1;
