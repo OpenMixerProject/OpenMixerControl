@@ -589,7 +589,7 @@ class Knob {
 
 let channelStrip = [];                          // the strip on the left side
 let band = 1;                                   // selected EQ-band, 0 = lowcut
-const TABS = { EQ: "eq", Gate: "gate", Dynamics: "dyn", Sends: "", Config: "" };
+const TABS = { Config: "", Gate: "gate", Dynamics: "dyn", EQ: "eq", Sends: "" };
 
 const hasTab = name => functions && (name === "EQ" ? functions.bands > 0 : name === "Gate" ? functions.gate : name === "Dynamics" ? functions.dyn : name === "Sends" ? functions.sends > 0 : true);
 const param = (name, index = channel) => num(defs[name]?.id, index);
