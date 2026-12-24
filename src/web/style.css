@@ -18,7 +18,7 @@ button {
 button.on { background: var(--accent); border-color: var(--accent); color: #17130a; }
 button:active, button.pressed { filter: brightness(1.35); }
 
-header { display: flex; gap: 4px; padding: 6px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+header { display: flex; gap: 6px; padding: 6px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 nav { display: flex; flex-wrap: wrap; gap: 4px; }
 nav + nav { padding-left: 6px; border-left: 1px solid var(--line); }
 header button { padding: 0 7px; }
