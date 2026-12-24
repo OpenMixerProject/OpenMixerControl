@@ -1615,7 +1615,7 @@ function drawRouting() {
       const path = pathTo(stage, tile.key), list = used.get(tile.key) ?? [];
       setText(tile.top, path.length > 1 ? path[0] : stage !== "FPGA" && sourceChannel(tile.key) >= 0 ? get(NAME, sourceChannel(tile.key)) : "");
       setText(tile.middle, sourceName(stage, tile.key));
-      setText(tile.bottom, list.length ? "▸ " + (list.length === 1 ? list[0] : `${list.length} dest.`) : "");
+      setText(tile.bottom, list.length ? "▸ " + list.join(", ") : "");
       tile.element.classList.toggle("on", currentSources.has(tile.key));
       tile.element.classList.toggle("used", list.length > 0);
     }
