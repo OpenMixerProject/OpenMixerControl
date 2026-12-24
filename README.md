@@ -45,13 +45,13 @@ Linux and Custom Firmware for the Behringer WING Audio-Mixing-Consoles
 
 ## Branches
 
-- develop - Development of all the new stuff, unstable, sometimes it does not compile. Default branch of the repository.
-- stable - Stable version of OMC and used for regular releases.
-- dev-XXX - Development of a feature or fix, only created if needed.
+- main - development
+- main-v1 - OpenX32 1.0.0
 
 ## Folder Structure
 
 - **build:** build artifacts
+- **Doc:** various docs for development
 - **files:** patches, configs, …
 - **lib:** libraries
 - **lib_ext:** libraries we load from external sources in the build process, folder is created on buildtime
@@ -62,7 +62,3 @@ Linux and Custom Firmware for the Behringer WING Audio-Mixing-Consoles
 The big plan on one page :-)
 
 <img width="666" height="500" alt="grafik" src="https://github.com/user-attachments/assets/4a6cf4b3-30f2-4f33-a738-9d827689afaf" />
-
-                        
-## Stargazers over time
-[![Stargazers over time](https://starchart.cc/OpenMixerProject/OpenMixerControl.svg?variant=adaptive)](https://starchart.cc/OpenMixerProject/OpenMixerControl)
