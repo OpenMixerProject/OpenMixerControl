@@ -45,7 +45,7 @@ void create_screen_main() {
             // channel_box
             lv_obj_t *obj = lv_obj_create(parent_obj);
             objects.channel_box = obj;
-            lv_obj_set_pos(obj, 0, 0);
+            lv_obj_set_pos(obj, 1, 1);
             lv_obj_set_size(obj, 262, 40);
             lv_obj_add_event_cb(obj, action_action_key, LV_EVENT_KEY, (void *)0);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE);
@@ -74,7 +74,7 @@ void create_screen_main() {
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
                     add_style_ui_name(obj);
                     lv_obj_set_style_text_font(obj, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
-                    lv_label_set_text_static(obj, "CH01");
+                    lv_label_set_text_static(obj, "CH1");
                 }
                 {
                     // current_channel_number
@@ -85,7 +85,7 @@ void create_screen_main() {
                     lv_label_set_long_mode(obj, LV_LABEL_LONG_CLIP);
                     lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
                     add_style_ui_value(obj);
-                    lv_label_set_text_static(obj, "Channel");
+                    lv_label_set_text_static(obj, "Kanal 1");
                 }
             }
         }
@@ -116,11 +116,11 @@ void create_screen_main() {
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.header_statustext = obj;
             lv_obj_set_pos(obj, 388, 7);
-            lv_obj_set_size(obj, 206, 28);
+            lv_obj_set_size(obj, 159, 28);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
             add_style_ui_name(obj);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text_static(obj, "");
+            lv_label_set_text_static(obj, "DSP1 38%  v3.25  G 0\nDSP2 34.3%  v1.17  G 0  H 7506");
         }
         {
             // header_ip
@@ -133,38 +133,38 @@ void create_screen_main() {
             add_style_ui_name(obj);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text_static(obj, "");
+            lv_label_set_text_static(obj, "IP: 192.168.188.104");
         }
         {
             // header_aes50_info
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.header_aes50_info = obj;
-            lv_obj_set_pos(obj, 596, 21);
-            lv_obj_set_size(obj, 120, 13);
+            lv_obj_set_pos(obj, 547, 18);
+            lv_obj_set_size(obj, 169, 13);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_CLIP);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
             add_style_ui_name(obj);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text_static(obj, "");
+            lv_label_set_text_static(obj, "AES50A: S16 | n/a | n/a | n/a");
         }
         {
             // header_time
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.header_time = obj;
-            lv_obj_set_pos(obj, 720, 10);
+            lv_obj_set_pos(obj, 723, 9);
             lv_obj_set_size(obj, 76, 20);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_CLIP);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
             add_style_ui_title(obj);
-            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_RIGHT, LV_PART_MAIN | LV_STATE_DEFAULT);
+            lv_obj_set_style_text_align(obj, LV_TEXT_ALIGN_LEFT, LV_PART_MAIN | LV_STATE_DEFAULT);
             lv_label_set_text_static(obj, "00:00:00");
         }
         {
             // tab_1
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_1 = obj;
-            lv_obj_set_pos(obj, 1, 42);
+            lv_obj_set_pos(obj, 2, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -175,7 +175,7 @@ void create_screen_main() {
             // tab_2
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_2 = obj;
-            lv_obj_set_pos(obj, 85, 42);
+            lv_obj_set_pos(obj, 86, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -186,7 +186,7 @@ void create_screen_main() {
             // tab_3
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_3 = obj;
-            lv_obj_set_pos(obj, 169, 42);
+            lv_obj_set_pos(obj, 170, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -197,7 +197,7 @@ void create_screen_main() {
             // tab_4
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_4 = obj;
-            lv_obj_set_pos(obj, 253, 42);
+            lv_obj_set_pos(obj, 254, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -208,7 +208,7 @@ void create_screen_main() {
             // tab_5
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_5 = obj;
-            lv_obj_set_pos(obj, 337, 42);
+            lv_obj_set_pos(obj, 338, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -219,7 +219,7 @@ void create_screen_main() {
             // tab_6
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_6 = obj;
-            lv_obj_set_pos(obj, 421, 42);
+            lv_obj_set_pos(obj, 422, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -230,7 +230,7 @@ void create_screen_main() {
             // tab_7
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_7 = obj;
-            lv_obj_set_pos(obj, 505, 42);
+            lv_obj_set_pos(obj, 506, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -241,7 +241,7 @@ void create_screen_main() {
             // tab_8
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.tab_8 = obj;
-            lv_obj_set_pos(obj, 589, 42);
+            lv_obj_set_pos(obj, 590, 42);
             lv_obj_set_size(obj, 82, 22);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_DOT);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
@@ -265,7 +265,7 @@ void create_screen_main() {
             // maintab
             lv_obj_t *obj = lv_tabview_create(parent_obj);
             objects.maintab = obj;
-            lv_obj_set_pos(obj, 0, 68);
+            lv_obj_set_pos(obj, 0, 69);
             lv_obj_set_size(obj, LV_PCT(100), 328);
             lv_tabview_set_tab_bar_position(obj, LV_DIR_TOP);
             lv_tabview_set_tab_bar_size(obj, 0);
@@ -287,7 +287,7 @@ void create_screen_main() {
                             // home_1
                             lv_obj_t *obj = lv_obj_create(parent_obj);
                             objects.home_1 = obj;
-                            lv_obj_set_pos(obj, 1, 0);
+                            lv_obj_set_pos(obj, 2, 0);
                             lv_obj_set_size(obj, 131, 326);
                             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -303,7 +303,7 @@ void create_screen_main() {
                             // home_2
                             lv_obj_t *obj = lv_obj_create(parent_obj);
                             objects.home_2 = obj;
-                            lv_obj_set_pos(obj, 134, 0);
+                            lv_obj_set_pos(obj, 135, 0);
                             lv_obj_set_size(obj, 131, 326);
                             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -367,7 +367,7 @@ void create_screen_main() {
                             // home_6
                             lv_obj_t *obj = lv_obj_create(parent_obj);
                             objects.home_6 = obj;
-                            lv_obj_set_pos(obj, 668, 0);
+                            lv_obj_set_pos(obj, 667, 0);
                             lv_obj_set_size(obj, 131, 326);
                             lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -3775,7 +3775,7 @@ void create_screen_main() {
                             lv_obj_set_size(obj, 197, 104);
                             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
                             lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
-                            add_style_ui_cell(obj);
+                            add_style_ui_card(obj);
                             lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_border_width(obj, 1, LV_PART_MAIN | LV_STATE_DEFAULT);
                             {
@@ -3844,7 +3844,7 @@ void create_screen_main() {
                             lv_obj_set_size(obj, 197, 104);
                             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
                             lv_obj_set_scrollbar_mode(obj, LV_SCROLLBAR_MODE_OFF);
-                            add_style_ui_cell(obj);
+                            add_style_ui_card(obj);
                             lv_obj_set_style_bg_opa(obj, 255, LV_PART_MAIN | LV_STATE_DEFAULT);
                             lv_obj_set_style_border_width(obj, 1, LV_PART_MAIN | LV_STATE_DEFAULT);
                             {
@@ -4238,7 +4238,7 @@ void create_screen_main() {
                     // widget1
                     lv_obj_t *obj = lv_obj_create(parent_obj);
                     objects.widget1 = obj;
-                    lv_obj_set_pos(obj, 1, 1);
+                    lv_obj_set_pos(obj, 2, 1);
                     lv_obj_set_size(obj, 131, 80);
                     lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -4254,7 +4254,7 @@ void create_screen_main() {
                     // widget2
                     lv_obj_t *obj = lv_obj_create(parent_obj);
                     objects.widget2 = obj;
-                    lv_obj_set_pos(obj, 134, 1);
+                    lv_obj_set_pos(obj, 135, 1);
                     lv_obj_set_size(obj, 131, 80);
                     lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
@@ -4318,7 +4318,7 @@ void create_screen_main() {
                     // widget6
                     lv_obj_t *obj = lv_obj_create(parent_obj);
                     objects.widget6 = obj;
-                    lv_obj_set_pos(obj, 668, 1);
+                    lv_obj_set_pos(obj, 667, 1);
                     lv_obj_set_size(obj, 131, 80);
                     lv_obj_set_style_pad_left(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);
                     lv_obj_set_style_pad_top(obj, 0, LV_PART_MAIN | LV_STATE_DEFAULT);

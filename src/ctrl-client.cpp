@@ -277,7 +277,7 @@ void CtrlClient::Tick100ms()
 		{
 			// show DSP debug infos
 			char text[160];
-			snprintf(text, sizeof(text), "DSP1 %.0f %%  v%.2f  Glitches %.0f\nDSP2 %.1f %%  v%.2f  Glitches %.0f  H %.0f", 
+			snprintf(text, sizeof(text), "DSP1 %.0f %%  v%.2f  G %.0f\nDSP2 %.1f %%  v%.2f  G %.0f  H %.0f", 
 				(double)((state->dspLoad[0] * 100)/DSP1_100_PERCENT_CYCLES), (double)state->dspVersion[0], (double)state->dspAudioGlitchCounter[0], /*mixer->dsp->spi->GetDspTxQueueLength(0),*/
 				(double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
 			);

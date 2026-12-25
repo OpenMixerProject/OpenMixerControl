@@ -158,7 +158,6 @@ void init_style_slider_fader_solo_INDICATOR_DEFAULT(lv_style_t *style) {
     init_style_slider_fader_INDICATOR_DEFAULT(style);
     
     lv_style_set_bg_color(style, lv_color_hex(0xffff00));
-    lv_style_set_bg_opa(style, 51);
 };
 
 lv_style_t *get_style_slider_fader_solo_INDICATOR_DEFAULT() {
@@ -174,8 +173,6 @@ lv_style_t *get_style_slider_fader_solo_INDICATOR_DEFAULT() {
 void init_style_slider_fader_solo_KNOB_DEFAULT(lv_style_t *style) {
     init_style_slider_fader_KNOB_DEFAULT(style);
     
-    lv_style_set_radius(style, 0);
-    lv_style_set_bg_color(style, lv_color_hex(0x838383));
 };
 
 lv_style_t *get_style_slider_fader_solo_KNOB_DEFAULT() {
@@ -210,7 +207,6 @@ void init_style_slider_fader_mute_KNOB_DEFAULT(lv_style_t *style) {
     init_style_slider_fader_KNOB_DEFAULT(style);
     
     lv_style_set_bg_color(style, lv_color_hex(0xff0000));
-    lv_style_set_radius(style, 0);
 };
 
 lv_style_t *get_style_slider_fader_mute_KNOB_DEFAULT() {
@@ -226,8 +222,6 @@ lv_style_t *get_style_slider_fader_mute_KNOB_DEFAULT() {
 void init_style_slider_fader_mute_INDICATOR_DEFAULT(lv_style_t *style) {
     init_style_slider_fader_INDICATOR_DEFAULT(style);
     
-    lv_style_set_bg_color(style, lv_color_hex(0xffffff));
-    lv_style_set_bg_opa(style, 51);
 };
 
 lv_style_t *get_style_slider_fader_mute_INDICATOR_DEFAULT() {
@@ -243,7 +237,6 @@ lv_style_t *get_style_slider_fader_mute_INDICATOR_DEFAULT() {
 void init_style_slider_fader_mute_MAIN_DEFAULT(lv_style_t *style) {
     init_style_slider_fader_MAIN_DEFAULT(style);
     
-    lv_style_set_bg_color(style, lv_color_hex(0xffffff));
 };
 
 lv_style_t *get_style_slider_fader_mute_MAIN_DEFAULT() {
@@ -279,8 +272,6 @@ void init_style_slider_config_KNOB_DEFAULT(lv_style_t *style) {
     
     lv_style_set_pad_left(style, 0);
     lv_style_set_pad_right(style, 0);
-    lv_style_set_radius(style, 0);
-    lv_style_set_bg_color(style, lv_color_hex(0x838383));
 };
 
 lv_style_t *get_style_slider_config_KNOB_DEFAULT() {
