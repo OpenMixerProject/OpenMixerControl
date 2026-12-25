@@ -60,6 +60,7 @@ void LcdMenu::OnInit() {
     menuItems.push_back(LED_BRIGHTNESS);
     menuItems.push_back(SAMPLERATE);
     menuItems.push_back(CARD_NUMBER_OF_CHANNELS);
+    menuItems.push_back(CARD_AUDIO_SOURCE);
     menuItems.push_back(MONITOR_VOLUME);
 
     initDone = true;

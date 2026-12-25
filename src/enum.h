@@ -203,7 +203,17 @@ enum class MP_ID {
     CARD_NUMBER_OF_CHANNELS = 13,
     CARD_AUDIO_SOURCE = 14,
     CARD_SDCARD = 15,
-    CARD_POSITION = 16,
+    CARD_POSITION = 16,             // seconds
+    CARD_TRANSPORT = 342,           // state of the X-LIVE, see CARD_TRANSPORT_STATE
+    CARD_COMMAND = 343,             // triggers a function of the X-LIVE, see CARD_COMMAND_ID
+    CARD_SEEK = 344,                // jumps to this position in seconds
+    CARD_SESSION = 345,             // selected session, 0 = newest one
+    CARD_SESSION_COUNT = 346,
+    CARD_SESSION_NAME = 347,        // date and time of the recording
+    CARD_LENGTH = 348,              // of the selected session in seconds
+    CARD_SESSION_CHANNELS = 349,
+    CARD_MARKER_COUNT = 350,
+    CARD_MESSAGE = 351,             // result of the last function
 
     // Routing
     ROUTING_FPGA = 17,
@@ -578,7 +588,7 @@ enum class MP_ID {
     AES50B_DEVICE_NAME = 284,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 342
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 352
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
@@ -1150,6 +1160,30 @@ enum class CARD_STATE : int
     WRITE_PROTECTED = 3,
     WRONG_FORMAT = 4,
     ERROR = 8,
+
+    __ELEMENT_COUNTER_DO_NOT_MOVE
+};
+
+enum class CARD_TRANSPORT_STATE : int
+{
+    STOP,
+    PLAY,
+    PAUSE,
+    RECORD
+};
+
+enum class CARD_COMMAND_ID : int
+{
+    NONE,
+    PLAY_PAUSE,
+    STOP,
+    RECORD,
+    MARKER_ADD,
+    MARKER_PREVIOUS,
+    MARKER_NEXT,
+    DELETE_SESSION,
+    FORMAT,
+    RELOAD,
 
     __ELEMENT_COUNTER_DO_NOT_MOVE
 };

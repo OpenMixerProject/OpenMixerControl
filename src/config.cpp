@@ -418,7 +418,8 @@ namespace OMC
         DefParameter(CARD_TYPE, cat, "Card Type")
         ->DefMinMaxStandard_Uint(0, (uint)CARD::__ELEMENT_COUNTER_DO_NOT_MOVE -1, (uint)CARD::NONE)
         ->DefCycleMode(1, 1)
-        ->DefUOM(MP_UOM::CARD_TYPE);
+        ->DefUOM(MP_UOM::CARD_TYPE)
+        ->DefNoConfig(); // detected at startup
 
         DefParameter(CARD_SDCARD_STATE, cat, "Card SD-Card State", CARD_SDCARDS)
         ->DefMinMaxStandard_Uint(0, (uint)CARD_STATE::__ELEMENT_COUNTER_DO_NOT_MOVE, (uint)CARD_STATE::REMOVED)
@@ -459,6 +460,46 @@ namespace OMC
         ->DefMinMaxStandard_Uint(0, 24*60*60, 0) // max. 1 day in seconds
         //->DefStepsize(1)
         //->DefUOM(MP_UOM::CARD_SDCARD)
+        ->DefNoConfig();
+
+        DefParameter(CARD_TRANSPORT, cat, "Card Transport")
+        ->DefMinMaxStandard_Uint(0, (uint)CARD_TRANSPORT_STATE::RECORD, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_COMMAND, cat, "Card Command")
+        ->DefMinMaxStandard_Uint(0, (uint)CARD_COMMAND_ID::__ELEMENT_COUNTER_DO_NOT_MOVE - 1, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_SEEK, cat, "Card Seek")
+        ->DefMinMaxStandard_Uint(0, 24*60*60, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_SESSION, cat, "Card Session")
+        ->DefMinMaxStandard_Uint(0, CARD_MAX_SESSIONS - 1, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_SESSION_COUNT, cat, "Card Sessions")
+        ->DefMinMaxStandard_Uint(0, CARD_MAX_SESSIONS, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_SESSION_NAME, cat, "Card Session Name", CARD_MAX_SESSIONS)
+        ->DefStandard_String("")
+        ->DefNoConfig();
+
+        DefParameter(CARD_LENGTH, cat, "Card Session Length")
+        ->DefMinMaxStandard_Uint(0, 24*60*60, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_SESSION_CHANNELS, cat, "Card Session Channels")
+        ->DefMinMaxStandard_Uint(0, 32, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_MARKER_COUNT, cat, "Card Markers")
+        ->DefMinMaxStandard_Uint(0, 999, 0)
+        ->DefNoConfig();
+
+        DefParameter(CARD_MESSAGE, cat, "Card Message")
+        ->DefStandard_String("")
         ->DefNoConfig();
 
         // ##########

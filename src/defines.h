@@ -216,6 +216,7 @@ typedef unsigned int uint;
 #define CARD_CHANNELMODE_2IN_2OUT       5
 
 #define CARD_SDCARDS 2
+#define CARD_MAX_SESSIONS 100
 
 #define XM32_MAX_FADERS 25   // counted on X32 Full
 #define WING_MAX_FADERS 24   // counted on WING Full

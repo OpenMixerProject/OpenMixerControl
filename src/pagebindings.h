@@ -30,6 +30,7 @@ inline String GetDisplayValue(Mixerparameter* parameter, uint index)
     {
         case MP_ID::CHANNEL_COLOR: return colors[parameter->GetUint(index) % std::size(colors)];
         case MP_ID::CARD_TYPE:     return cards[parameter->GetUint(index) % std::size(cards)];
+        case MP_ID::CARD_AUDIO_SOURCE: return parameter->GetUint(index) ? "SD card" : "USB";
         case MP_ID::CARD_SDCARD:   return String("Card ") + String(parameter->GetUint(index) + 1);
         default:                   break;
     }

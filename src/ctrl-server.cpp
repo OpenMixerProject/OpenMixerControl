@@ -117,6 +117,7 @@ void CtrlServer::Tick10ms()
 
 	// read incoming data from adda-boards and expansion-card
 	ProcessUartDataAdda();
+	mixer->card->Tick10ms();
 
 	// read incoming data from AES50 devices
 	ProcessUartDataAES50();
@@ -218,11 +219,11 @@ void CtrlServer::ProcessUartDataAdda()
 	while ((newCommand = mixer->adda->Receive()).length() > 0) {
 		helper->DEBUG_ADDA(DEBUGLEVEL_TRACE, "Received ADDA command: %s", newCommand.c_str());
 
-		if (newCommand.indexOf("*9") > -1) {
+		if (newCommand.startsWith("*8") || newCommand.startsWith("*9")) {
 			// we are receiving an answer from the expansion-card
 
 			// only add to debug-text when not sample-index-update
-			if (newCommand.indexOf("*9N22") == -1) {
+			if (!newCommand.startsWith("*9N22") && !newCommand.startsWith("*8BE")) {
 				mixer->debugText += String("\n") + newCommand;
 				if (mixer->debugText.length() > 1000) {
 					mixer->debugText = "";

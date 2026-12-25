@@ -24,8 +24,23 @@
 
 #include "card.h"
 
+#include <algorithm>
+#include <ctime>
+
+#include "../lib_ext/doctest/doctest/doctest.h"
+
 namespace OMC
 {
+
+using namespace std::chrono_literals;
+
+static constexpr uint TIMEOUT = 1000;           // ms
+static constexpr uint TIMEOUT_SDCARD = 6000;    // the card has to access the filesystem
+static constexpr uint TIMEOUT_FORMAT = 120000;
+static constexpr uint IDENTIFY_TRIES = 10;
+static constexpr uint MAX_MARKERS = 99;         // number of the marker has two digits
+static constexpr uint MAX_READ_SESSIONS = 1000;
+static constexpr uint MIN_RECORD_SPACE = 50;    // MB
 
 Card::Card(X32BaseParameter* basepar, Adda* _adda) : X32Base(basepar) {
     this->adda = _adda;
@@ -33,111 +48,141 @@ Card::Card(X32BaseParameter* basepar, Adda* _adda) : X32Base(basepar) {
 
 void Card::Init()
 {
-    // detect type of card
+    Identify(adda->GetExpansion());
+}
 
-    if (!adda->HasExpansion())
-    {
-        return;
-    }
-
+void Card::Identify(const String& name)
+{
     // all known cards (X32 Firmware 4.13)
     /*
         1 = x-ufw, x-uf      <--- implemented
-        2 = x-usb
+        2 = x-usb            <--- implemented
         3 = x-dante
-        4 = x-adat           <--- implemented
-        5 = x-madi           <--- implemented
-        6 = dn32-usb
+        4 = x-adat           <--- detected
+        5 = x-madi           <--- detected
+        6 = dn32-usb         <--- implemented
         7 = dn32-dante
         8 = dn32-adat
         9 = dn32-madi
         10 = x-urec, x-live  <--- implemented
         11 = x-wsg
-        12 = dn32-urec, dn32-live
+        12 = dn32-urec, dn32-live <--- implemented
         13 = dn32-wsg
     */
 
-    String typeString = adda->GetExpansion();
-    if ((typeString.indexOf("X-UF") > 0) || (typeString.indexOf("X-USB") > 0))
+    if (name.length() == 0 || name.startsWith("*8BE"))
     {
-        config->Set(CARD_TYPE, (uint)CARD::XUSB);
+        // no answer or only the sign of life of the X-LIVE (once per 5 seconds) -> Tick10ms() will ask again
+        type = CARD::NONE;
     }
-    else if ((typeString.indexOf("X-UREC") > 0) || (typeString.indexOf("X-LIVE") > 0))
+    else if (name.indexOf("UREC") > 0 || name.indexOf("LIVE") > 0) { type = CARD::XLIVE; }
+    else if (name.indexOf("X-UF") > 0 || name.indexOf("USB") > 0) { type = CARD::XUSB; }
+    else if (name.indexOf("X-ADAT") > 0) { type = CARD::XADAT; }
+    else if (name.indexOf("X-MADI") > 0) { type = CARD::XMADI; }
+    else { type = CARD::UNKNOWN; }
+
+    config->Set(CARD_TYPE, (uint)type);
+    helper->DEBUG_CARD(DEBUGLEVEL_NORMAL, "CARD: detected \"%s\"", name.c_str());
+
+    if (type == CARD::XLIVE)
     {
-        config->Set(CARD_TYPE, (uint)CARD::XLIVE);
+        // The answers are processed in OnCardState(), which reads the content if there is a SD-card
+        for (uint i = 0; i < CARD_SDCARDS; i++) { Send(String("*9N") + String(i) + "#", String("*9N") + String(i), TIMEOUT_SDCARD); }
     }
-    else if (typeString.indexOf("X-ADAT") > 0)
-    {
-        config->Set(CARD_TYPE, (uint)CARD::XADAT);
-    }
-    else if (typeString.indexOf("X-MADI") > 0)
-    {
-        config->Set(CARD_TYPE, (uint)CARD::XMADI);
-    }
-    else
-    {
-        config->Set(CARD_TYPE, (uint)CARD::UNKNOWN);
-    }    
 }
 
-void Card::Sync()
+// ###########################################################################
+// # Queue
+// ###########################################################################
+
+void Card::Send(const String& command, const String& answer, uint timeout, AnswerFunction onAnswer, bool urgent)
 {
-    if (config->HasParameterChanged(CARD_NUMBER_OF_CHANNELS) || config->HasParameterChanged(CARD_AUDIO_SOURCE))
+    sCommand entry = { command, answer, timeout, std::move(onAnswer) };
+    if (urgent) { queue.insert(queue.begin() + (waiting ? 1 : 0), std::move(entry)); }
+    else { queue.push_back(std::move(entry)); }
+}
+
+void Card::Tick10ms()
+{
+    const auto now = Clock::now();
+
+    if (waiting && now > deadline)
     {
-        XUSB_XLIVE_SetConfig(config->GetUint(CARD_NUMBER_OF_CHANNELS), config->GetUint(CARD_AUDIO_SOURCE));
+        helper->DEBUG_CARD(DEBUGLEVEL_NORMAL, "CARD: no answer to %s", queue.front().command.c_str());
+        waiting = false;
+        AnswerFunction onAnswer = std::move(queue.front().onAnswer);
+        queue.pop_front();
+        if (onAnswer) { onAnswer(""); }
     }
-}
 
-void Card::Tick100ms()
-{
-    // // put Card state into Mixerparameters
+    if (type == CARD::NONE && queue.empty() && identifyTries < IDENTIFY_TRIES)
+    {
+        // the card needs some time after power-on
+        identifyTries++;
+        Send("*8I#", "*8", TIMEOUT, [this](const String& answer) { if (answer.length() > 0) { Identify(answer); } });
+    }
 
-    // // request card-information
-    // XLIVE_ReadTotalCardSpaceMB(0);
-    // XLIVE_ReadTotalCardSpaceMB(1);
+    SyncSettings();
 
-    // // // get all files from CARD
-    // // numberOfEntries = 0;
-    // // TOC = mixer->card->XLIVE_RequestToc(&numberOfEntries);
-}
+    if (type == CARD::XLIVE)
+    {
+        const CARD_TRANSPORT_STATE transport = Transport();
 
-String Card::SendCommand(String command){
-	return adda->SendReceive(command);
-}
+        // load the session when the encoder stands still
+        if (sessionChanged && now - sessionChangeTime > 400ms && transport == CARD_TRANSPORT_STATE::STOP && !busy) { LoadSession(); }
 
-bool Card::ProcessReturnCode(String returnCode)
-{
-    /*
-        Successfull Returncodes: *9X00#
+        if (transport == CARD_TRANSPORT_STATE::RECORD)
+        {
+            SetIfChanged(CARD_POSITION, std::chrono::duration_cast<std::chrono::seconds>(now - recordStart).count());
+        }
+        else if (transport == CARD_TRANSPORT_STATE::PLAY && now - positionTime > 2s &&
+            config->GetUint(CARD_LENGTH) > 0 && config->GetUint(CARD_POSITION) + 1 >= config->GetUint(CARD_LENGTH))
+        {
+            // the card sends no position anymore: end of the session
+            SetTransport(CARD_TRANSPORT_STATE::STOP);
+            XLIVE_Seek(0);
+        }
+    }
 
-        "*9D00#"
-
-    */
-
-    uint Error_ID = (returnCode[3]-'0')*10 + (returnCode[4]-'0') + 100;
-
-    return true;
+    if (!waiting && !queue.empty())
+    {
+        waiting = true;
+        deadline = now + std::chrono::milliseconds(queue.front().timeout);
+        helper->DEBUG_CARD(DEBUGLEVEL_VERBOSE, "CARD: send %s", queue.front().command.c_str());
+        adda->Send(queue.front().command);
+    }
 }
 
 void Card::ProcessCommand(String command)
 {
-    // Received X-LIVE command
     helper->DEBUG_CARD(DEBUGLEVEL_VERBOSE, "CARD: Received Command: %s", command.c_str());
 
-    // #################################
-    // # SD-Card - Inserted or removed #
-    // #################################
-    if ((command.indexOf("*9N0") > -1) || (command.indexOf("*9N1") > -1))
+    if (command.startsWith("*8BE"))
+    {
+        // sign of life, every 5 seconds
+        return;
+    }
+
+    if (command.startsWith("*9N22") && command.length() >= 14)
+    {
+        // current position: *9N22xxxxxxxx#
+        if (Transport() == CARD_TRANSPORT_STATE::PLAY) { SetPosition(helper->hexToInt(command.substring(5, 13))); }
+        return;
+    }
+
+    if (command.startsWith("*9N0") || command.startsWith("*9N1"))
     {
         /*
-            Command is send when a new card is inserted or removed
+            Answer to *9N0# and *9N1#, but also sent by the card itself: SD-card is inserted or removed, remaining space has changed
 
-            Format: *9N<CARD#[1]{0, 1}><STATE[1]><Remaining Space[8]>00000000#
+            Format: *9N<CARD#[1]{0, 1}><STATE[1]><Remaining Space[8]><Used Space(?)[8]>#
+            The space is given in sectors with 512 bytes. The last value is missing in some messages and not reliable.
 
             States: 0 - Ok
                     1 - Removed
                     3 - Write Protect
                     4 - Wrong Format
+                    7 - Card has been formatted
                     8 - Error
 
             Examples
@@ -145,394 +190,626 @@ void Card::ProcessCommand(String command)
 
             *9N030A335F8000000000# <- 128GB Write Protected Card Slot 1
             *9N100A335F8000000000# <- 128GB Card Slot 2
-
+            *9N0003B2348000002459# <- 32GB card with four files
+            *9N0003A6D300#         <- during and after recording
         */
+        OnCardState(command[3] - '0', command[4], command.length() >= 14 ? command.substring(5, 13) : String(""));
+    }
 
-        uint card = command.substring(3, 4).toInt();
-        enum CARD_STATE card_state = (CARD_STATE)command.substring(4, 5).toInt();
-        uint remaining_space = helper->hexToInt(command.substring(5, 5+8));
+    if (waiting && command.startsWith(queue.front().answer))
+    {
+        waiting = false;
+        AnswerFunction onAnswer = std::move(queue.front().onAnswer);
+        queue.pop_front();
+        if (onAnswer) { onAnswer(command); }
+    }
 
-        config->Set(CARD_SDCARD_STATE, (uint)card_state, card);
+    // not used: *9N24xxxxxxxx# is sent several times after stopping a recording
+}
 
-        if (card_state == CARD_STATE::OK)
+// ###########################################################################
+// # Mixerparameters
+// ###########################################################################
+
+// is called if any Mixerparameter has changed
+void Card::Sync()
+{
+    if (config->HasParameterChanged(CARD_COMMAND) && config->GetUint(CARD_COMMAND) != (uint)CARD_COMMAND_ID::NONE)
+    {
+        const CARD_COMMAND_ID command = (CARD_COMMAND_ID)config->GetUint(CARD_COMMAND);
+        config->Set(CARD_COMMAND, (uint)CARD_COMMAND_ID::NONE);
+        Execute(command);
+    }
+
+    if (config->HasParameterChanged(CARD_SEEK))
+    {
+        XLIVE_Seek((uint32_t)std::min((uint64_t)config->GetUint(CARD_SEEK) * Samplerate(), (uint64_t)UINT32_MAX));
+    }
+
+    if (config->HasParameterChanged(CARD_SESSION) && !sessions.empty())
+    {
+        const uint session = std::min(config->GetUint(CARD_SESSION), (uint)sessions.size() - 1);
+        const CARD_TRANSPORT_STATE transport = Transport();
+        if (transport == CARD_TRANSPORT_STATE::PLAY || transport == CARD_TRANSPORT_STATE::RECORD)
         {
-            config->Set(CARD_SDCARD_REMAINING_SPACE, remaining_space, card);
+            // do not interrupt the show by touching the encoder
+            auto active = std::find(sessions.begin(), sessions.end(), loadedSession);
+            if (active != sessions.end()) { SetIfChanged(CARD_SESSION, active - sessions.begin()); }
         }
         else
         {
-            // no card installed
-            config->Set(CARD_SDCARD_REMAINING_SPACE, 0, card);
+            SetIfChanged(CARD_SESSION, session);
+            if (sessions[session] != loadedSession)
+            {
+                if (transport == CARD_TRANSPORT_STATE::PAUSE) { SetTransport(CARD_TRANSPORT_STATE::STOP); }
+                sessionChanged = true;
+                sessionChangeTime = Clock::now();
+            }
+            else { sessionChanged = false; }
         }
     }
-    // #############################
-    // # SD-Card - Sample Position #
-    // #############################
-    else if (command.indexOf("*9N22") > -1)
-    {
-        // we received current sample-position from expansion-card
-        // *9N22xxxxxxxx#
-        currentSongPositionSeconds = XLIVE_SampleIndexToSeconds(command.substring(5, command.length()-1));
-        config->Refresh(CARD_POSITION);
-    }
-    else if (command.indexOf("*9N24") > -1)
-    {
-        // command after stop of recording
-    }
-    else if (command.indexOf("*9N07") > -1)
-    {
-        // command after formatting the card
-        // *9N0700000000#
-    }
 }
 
-void Card::FlushRxBuffer() {
-    adda->FlushRxBuffer();
-}
-
-void Card::XUSB_XLIVE_SetConfig(uint8_t channelparameter, uint source)
+// Source, number of channels and SD-card. Loading a scene can change them as well
+void Card::SyncSettings()
 {
-    CARD card_type = (CARD)config->GetUint(CARD_TYPE);
+    SetIfChanged(CARD_TYPE, (uint)type); // was part of older scenes
 
-    if ((card_type != CARD::XUSB) && (card_type != CARD::XLIVE))
+    if (type != CARD::XUSB && type != CARD::XLIVE) { return; }
+
+    const CARD_TRANSPORT_STATE transport = Transport();
+    if (transport == CARD_TRANSPORT_STATE::RECORD || busy)
     {
-        // only X-LIVE and X-USB support this command
+        // never touch a running recording
+        const bool changed = config->GetUint(CARD_AUDIO_SOURCE) != activeSource || config->GetUint(CARD_NUMBER_OF_CHANNELS) != activeChannels || config->GetUint(CARD_SDCARD) != activeCard;
+        SetIfChanged(CARD_AUDIO_SOURCE, activeSource);
+        SetIfChanged(CARD_NUMBER_OF_CHANNELS, activeChannels);
+        SetIfChanged(CARD_SDCARD, activeCard);
+        if (changed) { Message(transport == CARD_TRANSPORT_STATE::RECORD ? "Not possible while recording" : "Card is busy"); }
         return;
     }
 
-	// "X-USB:A:3"
-	//
-	// channelparameter - in / out
-	// 0 - 32 / 32
-	// 1 - 16 / 16
-	// 2 - 32 / 8
-	// 3 - 8 / 32
-	// 4 - 8 / 8
-	// 5 - 2 / 2
+    // channelparameter - in / out
+    // 0 - 32 / 32
+    // 1 - 16 / 16
+    // 2 - 32 / 8
+    // 3 - 8 / 32
+    // 4 - 8 / 8
+    // 5 - 2 / 2
+    //
+    // The number in front of it depends on the samplerate, see Adda::SetSamplerate()
+    activeSource = config->GetUint(CARD_AUDIO_SOURCE);
+    activeChannels = config->GetUint(CARD_NUMBER_OF_CHANNELS);
+    String command = String("*8C") + (Samplerate() == 44100 ? "4" : "8") + String(activeChannels);
+    if (type == CARD::XLIVE) { command += activeSource == 0 ? "U" : "C"; } // USB-interface or SD-Card
+    command += "#";
 
-	String command = "*8C8" + String(channelparameter);
-
-    if (card_type == CARD::XLIVE)
+    if (command != activeConfig)
     {
-        // for X-LIVE we need to set the source as well (SD-Card or USB-Interface)
-        // only X-Live
-        if (source == 0)
+        activeConfig = command;
+        Message("");
+        Send(command, "*8Y", TIMEOUT, [this, command](const String& answer)
         {
-            command += "U"; // USB-Interface
+            if (answer.length() > 0 || type != CARD::XLIVE) { return; }
+            // try it a second time
+            Send(command, "*8Y", TIMEOUT, [this](const String& answer) { if (answer.length() == 0) { Message("Card does not accept the source"); } });
+        });
+    }
+
+    if (type == CARD::XLIVE && config->GetUint(CARD_SDCARD) != activeCard)
+    {
+        if (transport == CARD_TRANSPORT_STATE::PLAY)
+        {
+            SetIfChanged(CARD_SDCARD, activeCard);
+            Message("Stop the playback first");
+            return;
         }
-        else
+        activeCard = std::min(config->GetUint(CARD_SDCARD), (uint)CARD_SDCARDS - 1);
+        SetTransport(CARD_TRANSPORT_STATE::STOP);
+        ClearSessions();
+        Send(String("*9R") + String(activeCard) + "#", "*9R", TIMEOUT_SDCARD);
+        if (State(activeCard) == CARD_STATE::OK || State(activeCard) == CARD_STATE::WRITE_PROTECTED) { ReadSessions(); }
+    }
+}
+
+void Card::Execute(CARD_COMMAND_ID command)
+{
+    Message("");
+    switch (command)
+    {
+        case CARD_COMMAND_ID::PLAY_PAUSE:       XLIVE_PlayPause(); break;
+        case CARD_COMMAND_ID::STOP:             XLIVE_Stop(); break;
+        case CARD_COMMAND_ID::RECORD:           XLIVE_RecordNewSession(); break;
+        case CARD_COMMAND_ID::MARKER_ADD:       XLIVE_AddMarker(); break;
+        case CARD_COMMAND_ID::MARKER_PREVIOUS:  XLIVE_JumpToMarker(-1); break;
+        case CARD_COMMAND_ID::MARKER_NEXT:      XLIVE_JumpToMarker(1); break;
+        case CARD_COMMAND_ID::DELETE_SESSION:   XLIVE_DeleteSession(); break;
+        case CARD_COMMAND_ID::FORMAT:           XLIVE_FormatCard(); break;
+        case CARD_COMMAND_ID::RELOAD:
+            if (type == CARD::XLIVE && Transport() == CARD_TRANSPORT_STATE::STOP && !busy)
+            {
+                ClearSessions();
+                for (uint i = 0; i < CARD_SDCARDS; i++) { SetIfChanged(CARD_SDCARD_STATE, (uint)CARD_STATE::REMOVED, i); }
+                Identify("*8X-LIVE#");
+            }
+            break;
+        default: break;
+    }
+}
+
+// a changed Mixerparameter triggers a sync of the whole system, so only set it if there is something new
+void Card::SetIfChanged(MP_ID id, uint value, uint index)
+{
+    if (config->GetUint(id, index) != value) { config->Set(id, value, index); }
+}
+
+bool Card::Message(const String& text)
+{
+    if (config->GetString(CARD_MESSAGE) != text) { config->Set(CARD_MESSAGE, text); }
+    return false;
+}
+
+void Card::SetTransport(CARD_TRANSPORT_STATE transport)
+{
+    if (transport == Transport()) { return; }
+    config->Set(CARD_TRANSPORT, (uint)transport);
+    Message("");
+}
+
+void Card::SetPosition(uint32_t samples)
+{
+    positionSamples = samples;
+    positionTime = Clock::now();
+    SetIfChanged(CARD_POSITION, samples / Samplerate());
+}
+
+// ###########################################################################
+// # SD-Cards
+// ###########################################################################
+
+void Card::OnCardState(uint card, char stateChar, const String& remaining)
+{
+    if (type != CARD::XLIVE || card >= CARD_SDCARDS || stateChar == '7') { return; }
+
+    CARD_STATE state;
+    switch (stateChar)
+    {
+        case '0': state = CARD_STATE::OK; break;
+        case '1': state = CARD_STATE::REMOVED; break;
+        case '3': state = CARD_STATE::WRITE_PROTECTED; break;
+        case '4': state = CARD_STATE::WRONG_FORMAT; break;
+        default:  state = CARD_STATE::ERROR; break;
+    }
+    const bool readable = state == CARD_STATE::OK || state == CARD_STATE::WRITE_PROTECTED;
+    const uint space = readable ? (uint)((uint64_t)helper->hexToInt(remaining) * 512 / 1000000) : 0;
+    const uint total = readable ? config->GetUint(CARD_SDCARD_TOTAL_SPACE, card) : 0;
+    SetIfChanged(CARD_SDCARD_REMAINING_SPACE, space, card);
+    SetIfChanged(CARD_SDCARD_TOTAL_SPACE, total, card);
+    SetIfChanged(CARD_SDCARD_USED_SPACE, total > space ? total - space : 0, card);
+
+    if (state == State(card)) { return; }
+    SetIfChanged(CARD_SDCARD_STATE, (uint)state, card);
+
+    if (card == activeCard)
+    {
+        if (Transport() != CARD_TRANSPORT_STATE::STOP)
         {
-            command += "C"; // SD-Card
+            SetTransport(CARD_TRANSPORT_STATE::STOP);
+            Message("Stopped, SD card has been changed");
+        }
+        ClearSessions();
+    }
+    if (readable) { ReadCard(card); }
+}
+
+// size and content of a SD-card
+void Card::ReadCard(uint card)
+{
+    const String number = String(card) + "#";
+    const auto readSize = [this, card](const String& answer)
+    {
+        // *9G0003B70600# for a 32GB card
+        if (answer.length() < 14 || (uint)(answer[3] - '0') != card) { return; }
+        const uint total = (uint64_t)helper->hexToInt(answer.substring(5, 13)) * 512 / 1000000;
+        const uint remaining = config->GetUint(CARD_SDCARD_REMAINING_SPACE, card);
+        if (total < 10) { return; } // no card will report as 4 MB
+        SetIfChanged(CARD_SDCARD_TOTAL_SPACE, total, card);
+        SetIfChanged(CARD_SDCARD_USED_SPACE, total > remaining ? total - remaining : 0, card);
+    };
+
+    if (Transport() == CARD_TRANSPORT_STATE::STOP) // selecting another SD-card would interrupt playback and recording
+    {
+        Send(String("*9R") + number, "*9R", TIMEOUT_SDCARD);
+        Send(String("*9G") + number, "*9G", TIMEOUT_SDCARD, readSize);
+        if (card != activeCard) { Send(String("*9R") + String(activeCard) + "#", "*9R", TIMEOUT_SDCARD); }
+    }
+    Send(String("*9N") + number, String("*9N") + String(card), TIMEOUT_SDCARD);
+    if (card == activeCard) { ReadSessions(); }
+}
+
+void Card::ClearSessions()
+{
+    sessions.clear();
+    loadedSession = 0;
+    sessionChanged = false;
+    playAfterLoad = false;
+    ShowSessions();
+}
+
+void Card::ReadSessions()
+{
+    Send("*9AF#", "*9A", TIMEOUT_SDCARD, [this](const String& answer) // first entry
+    {
+        newSessions.clear();
+        OnSessionEntry(answer);
+    });
+}
+
+void Card::OnSessionEntry(const String& answer)
+{
+    // *9ASF582100A0# for the first entry, *9ASN582100A0# for the other ones, *9AEN00# at the end
+    if (answer.startsWith("*9AS") && answer.length() >= 14 && newSessions.size() < MAX_READ_SESSIONS)
+    {
+        const uint32_t session = helper->hexToInt(answer.substring(5, 13));
+        if (std::find(newSessions.begin(), newSessions.end(), session) == newSessions.end())
+        {
+            newSessions.push_back(session);
+            Send("*9AN#", "*9A", TIMEOUT_SDCARD, [this](const String& answer) { OnSessionEntry(answer); }, true);
+            return;
         }
     }
-	
-	command += "#";
 
-	SendCommand(command);
+    if (answer.length() == 0) { Message("Card does not send the list of sessions"); }
+
+    sessions = newSessions;
+    std::sort(sessions.begin(), sessions.end(), std::greater<uint32_t>());
+    if (sessions.size() > CARD_MAX_SESSIONS) { sessions.resize(CARD_MAX_SESSIONS); } // the newest ones
+    ShowSessions();
+
+    // keep the selection
+    if (wantedSession == 0) { wantedSession = loadedSession; }
+    auto selected = std::find(sessions.begin(), sessions.end(), wantedSession);
+    SetIfChanged(CARD_SESSION, selected != sessions.end() ? selected - sessions.begin() : 0);
+    wantedSession = 0;
+    if (!sessions.empty()) { LoadSession(); }
+}
+
+void Card::ShowSessions()
+{
+    for (uint i = 0; i < CARD_MAX_SESSIONS; i++)
+    {
+        const String name = i < sessions.size() ? SessionToString(sessions[i]) : String("");
+        if (config->GetString(CARD_SESSION_NAME, i) != name) { config->Set(CARD_SESSION_NAME, name, i); }
+    }
+    SetIfChanged(CARD_SESSION_COUNT, sessions.size());
+    if (sessions.empty())
+    {
+        markers.clear();
+        positionSamples = 0;
+        for (MP_ID id : { CARD_SESSION, CARD_LENGTH, CARD_SESSION_CHANNELS, CARD_MARKER_COUNT, CARD_POSITION }) { SetIfChanged(id, 0); }
+    }
+}
+
+// opens the selected session and reads its length and markers
+void Card::LoadSession()
+{
+    sessionChanged = false;
+    if (sessions.empty()) { return; }
+
+    const uint32_t session = sessions[std::min(config->GetUint(CARD_SESSION), (uint)sessions.size() - 1)];
+    Send(String("*9B") + helper->intToHex(session, 8) + "#", "*9B", TIMEOUT_SDCARD, [this, session](const String& answer)
+    {
+        // *9B000 MARKERCOUNT[2] CHANNELCOUNT[2] 0 NUMBEROFTOTALSAMPLES[8] ...
+        // *9B0000232000F4E900000000000#
+        const bool play = playAfterLoad;
+        playAfterLoad = false;
+        if (answer.length() < 20)
+        {
+            loadedSession = 0;
+            Message("Session can not be opened");
+            return;
+        }
+        loadedSession = session;
+        markers.clear();
+        const uint count = std::min((uint)std::max(0L, answer.substring(6, 8).toInt()), MAX_MARKERS);
+        SetIfChanged(CARD_MARKER_COUNT, count);
+        SetIfChanged(CARD_SESSION_CHANNELS, answer.substring(8, 10).toInt());
+        SetIfChanged(CARD_LENGTH, helper->hexToInt(answer.substring(11, 19)) / Samplerate());
+        SetPosition(0);
+        if (count > 0) { ReadMarker(1, count); }
+        if (play) { Play(); }
+    });
+}
+
+void Card::ReadMarker(uint number, uint count)
+{
+    const uint32_t session = loadedSession;
+    const String text = helper->intToStringTwoDigits(number);
+    Send(String("*9C") + text + "#", "*9C", TIMEOUT, [this, session, text, number, count](const String& answer)
+    {
+        // *9C00 MARKERINDEX[2] SAMPLEINDEX[8]#
+        if (session != loadedSession || answer.length() < 16 || answer.substring(5, 7) != text) { return; }
+        markers.push_back(helper->hexToInt(answer.substring(7, 15)));
+        std::sort(markers.begin(), markers.end());
+        if (number < count) { ReadMarker(number + 1, count); }
+    });
+}
+
+// ###########################################################################
+// # Recorder
+// ###########################################################################
+
+bool Card::IsReady()
+{
+    if (type != CARD::XLIVE) { return Message("No X-LIVE installed"); }
+    if (busy) { return Message("Card is busy"); }
+    switch (State(activeCard))
+    {
+        case CARD_STATE::OK:
+        case CARD_STATE::WRITE_PROTECTED: return true;
+        case CARD_STATE::REMOVED:         return Message(String("No SD card in slot ") + String(activeCard + 1));
+        case CARD_STATE::WRONG_FORMAT:    return Message("SD card has to be formatted");
+        default:                          return Message("SD card has an error");
+    }
+}
+
+bool Card::IsWritable()
+{
+    if (!IsReady()) { return false; }
+    if (State(activeCard) == CARD_STATE::WRITE_PROTECTED) { return Message("SD card is write protected"); }
+    return true;
+}
+
+bool Card::XLIVE_PlayPause()
+{
+    if (!IsReady()) { return false; }
+
+    switch (Transport())
+    {
+        case CARD_TRANSPORT_STATE::RECORD:
+            return Message("Not possible while recording");
+
+        case CARD_TRANSPORT_STATE::PLAY:
+            Send("*9E#", "*9E", TIMEOUT, [this](const String& answer)
+            {
+                if (answer.startsWith("*9E00")) { if (Transport() == CARD_TRANSPORT_STATE::PLAY) { SetTransport(CARD_TRANSPORT_STATE::PAUSE); } }
+                else { Message("Pause failed"); }
+            }, true);
+            return true;
+
+        default:
+            if (sessions.empty()) { return Message("No session on this SD card"); }
+            if (sessionChanged || loadedSession == 0)
+            {
+                // the selected session is not opened yet
+                playAfterLoad = true;
+                LoadSession();
+            }
+            else { Play(); }
+            return true;
+    }
+}
+
+void Card::Play()
+{
+    Send("*9D#", "*9D", TIMEOUT_SDCARD, [this](const String& answer)
+    {
+        if (!answer.startsWith("*9D00")) { Message("Playback failed"); return; }
+        positionTime = Clock::now();
+        SetTransport(CARD_TRANSPORT_STATE::PLAY);
+        Message(config->GetUint(CARD_AUDIO_SOURCE) == 0 ? "Not audible, source is USB" : "");
+    });
 }
 
 bool Card::XLIVE_Stop()
 {
-    if (XLIVE_Recording) {
-        SendCommand("*9F#");
-        XLIVE_Recording = false;
-        XLIVE_Playing = false;
+    if (type != CARD::XLIVE) { return Message("No X-LIVE installed"); }
+    playAfterLoad = false;
 
-        /*
-        Card answers with a bunch of results if recording is stopped
-        *9N24003F38D0# -> probably info-command for new entries?
-
-        *9N0003A6DD80#
-        *9N0003A6D300#
-
-        *9N24003F47D0#
-
-        *9N0003A6D300#
-        *9N24003F50A0#
-
-        *9N24003F56D0#
-        */
-    }else if (XLIVE_Playing) {
-        XLIVE_PlayPause(); // pause playback
-        XLIVE_Seek(0); // jump back to beginning of track
-    }
-
-    config->Refresh(CARD_SDCARD_STATE);
-
-	return true;
-}
-
-bool Card::XLIVE_PlayPause() {
-    String ans;
-    if (XLIVE_Playing) {
-        ans = SendCommand("*9E#");
-        XLIVE_Playing = false;
-        config->Refresh(CARD_SDCARD_STATE);
-        return (ans == String("*9E00#"));
-    } else {
-        ans = SendCommand("*9D#");
-        XLIVE_Playing = true;
-        config->Refresh(CARD_SDCARD_STATE);
-        return ProcessReturnCode(ans);
-    }
-}
-
-bool Card::XLIVE_Seek(uint sampleIndex) {
-	//*9M0009EDC0#Q#
-	return (SendCommand("*9M" + helper->intToHex(sampleIndex, 8) + "#") == String("*9M00#"));
-}
-
-String Card::XLIVE_RequestToc(uint* numberOfEntries) {
-	// request entries
-	String TOC;
-	String newEntry;
-    *numberOfEntries = 0;
-
-    // Request first entry of TOC
-	newEntry = SendCommand("*9AF#");
-    if (newEntry.indexOf("AEN00") > 0) {
-        // no entries here
-        return "";
-    }
-
-    if (newEntry.indexOf("ASF") > 0) {
-        // received first entry
-        // *#
-        TOC += newEntry.substring(5, 5+8) + ",";
-        (*numberOfEntries)++;
-    }
-
-	for (uint i = 0; i < 100; i++) {
-		newEntry = SendCommand("*9AN#");
-
-        // check if we reached end of TOC
-		if (newEntry == String("*9AEN00#")) {
-			// end of TOC
-			break;
-		}else if (newEntry.indexOf("ASN") > 0){
-			// received entry in the form *9ASN________#
-			TOC += newEntry.substring(5, 5+8) + ",";
-            (*numberOfEntries)++;
-		}else{
-            // unexpected answer, stop requesting more entries to avoid infinite loop
-            break;
-        }
-	}
-
-	return TOC;
-}
-
-void Card::XLIVE_ReadRemainingCardSpace(uint card)
-{
-	String ans = SendCommand("*9N" + String(card) + "#");
-    //                              cardMissing
-	// *9N" + intToHex(cardNumber, 1) + "0" + intToHex((cardSize-usedSpace)*2, 8) + intToHex(usedSpace*2, 8) + "#"
-	// *9N00xxxxxxxxyyyyyyyy#
-    // *9N0003B68500000024EB# -> empty 32GB card -> 62326272 MB total, 0 MB used
-    // *9N0003B2348000002459# -> 32GB card with four files
-
-	//uint remaining = helper->hexToInt(ans.substring(5, 5+8)) / 2;
-	//uint used = helper->hexToInt(ans.substring(13, 13+8)) / 2;
-
-    bool cardPresent = (ans.substring(4, 4).toInt() == 0);
-
-    if (cardPresent != config->GetBool(CARD_SDCARD_STATE, card))
+    switch (Transport())
     {
-        // 
+        case CARD_TRANSPORT_STATE::RECORD:
+            if (busy) { return true; }
+            busy = true;
+            Send("*9F#", "*9F", TIMEOUT_SDCARD, [this](const String& answer)
+            {
+                busy = false;
+                if (!answer.startsWith("*9F00"))
+                {
+                    // it is still recording as far as we know, so Stop can be pressed again
+                    Message("Card did not confirm the stop");
+                    return;
+                }
+                SetTransport(CARD_TRANSPORT_STATE::STOP);
+                Message("Recording saved");
+                wantedSession = recordingSession;
+                ReadCard(activeCard);
+            }, true);
+            return true;
+
+        case CARD_TRANSPORT_STATE::PLAY:
+            Send("*9E#", "*9E", TIMEOUT, [this](const String& answer)
+            {
+                if (!answer.startsWith("*9E00")) { Message("Stop failed"); return; }
+                SetTransport(CARD_TRANSPORT_STATE::STOP);
+                XLIVE_Seek(0);
+            }, true);
+            return true;
+
+        default:
+            SetTransport(CARD_TRANSPORT_STATE::STOP);
+            if (loadedSession != 0) { XLIVE_Seek(0); }
+            return true;
     }
-
-
-    // if (XLIVE_CardPresent[card])
-    // {
-    //     XLIVE_CardRemaingSpaceMB[card] = helper->hexToInt(ans.substring(5, 5+8)) / 2000;
-    //     if (ans.length() == 22)
-    //     {
-    //         // we have information about the used space as well
-    //         XLIVE_CardUsedSpaceMB[card] = helper->hexToInt(ans.substring(13, 13+8)) / 2000;
-    //     }
-    // }
-    // else
-    // {
-    //     // no card installed
-    //     XLIVE_CardRemaingSpaceMB[card] = 0;
-    //     XLIVE_CardUsedSpaceMB[card] = 0;
-    // }
-
-    // if ((XLIVE_CardRemaingSpaceMB[card] < 10) && (XLIVE_CardUsedSpaceMB[card] < 10))
-    // {
-    //     // no card installed
-    //     config->Set(CARD_SDCARD_STATE, false, card);
-    //     config->Set(CARD_SDCARD_REMAINING_SPACE, 0, card);
-    //     config->Set(CARD_SDCARD_USED_SPACE, 0, card);
-    //     config->Set(CARD_SDCARD_TOTAL_SPACE, 0, card);
-    // }
 }
 
-void Card::XLIVE_ReadTotalCardSpaceMB(uint card)
+bool Card::XLIVE_Seek(uint sampleIndex)
 {
-    // first update the card-state with this command (at least I guess that this command is doing this)
-    SendCommand("*9R" + String(card) + "#");
+    if (type != CARD::XLIVE || loadedSession == 0 || Transport() == CARD_TRANSPORT_STATE::RECORD) { return false; }
 
-	String ans = SendCommand("*9G" + String(card) + "#");
-    //                          cardMissing
-	// "*9G" + String(cardNumber) + "0" + intToHex(cardSize*2, 8) + "#"
-	// *9G00xxxxxxxx#
-    // *9G0003B70600# for a 32GB card -> 62326272 / (2*32 / 1000000) = 
-
-	uint CardTotalSpaceMB = helper->hexToInt(ans.substring(5, 5+8)) / 2000;
-
-    // check if we read valid data. No card will report as 4 MB somehow...
-    if (CardTotalSpaceMB < 10) {
-        //TODO XLIVE_CardPresent[card] = false;
-        CardTotalSpaceMB = 0;
+    // turning the encoder is faster than the card, only the last position is important
+    for (size_t i = waiting ? 1 : 0; i < queue.size(); )
+    {
+        if (queue[i].answer == "*9M") { queue.erase(queue.begin() + i); }
+        else { i++; }
     }
-
-    config->Set(CARD_SDCARD_TOTAL_SPACE, CardTotalSpaceMB, card);
-}
-
-bool Card::XLIVE_SelectInterface(uint option, uint interface) {
-	// command is *8C8od#
-	// o = options between 0 ... 5
-	// d = interface 0 = USB, 1 = CARD
-
-	return (String("*8Y#") == SendCommand("*8C8" + String(option) + String(interface) + "#"));
-}
-
-bool Card::XLIVE_DeleteSession(String session) {
-	return (String("*9Y00#") == SendCommand("*9X" + session + "#"));
-}
-
-bool Card::XLIVE_RecordNewSession() {
-    // first calculate new session name based on current date and time
-    std::time_t jetzt = std::time(nullptr);
-    std::tm* tm = std::localtime(&jetzt);
-	String session = XLIVE_DateTimeToSessionName(tm->tm_mday, tm->tm_mon + 1, tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
-
-    // now start recording with this session name
-    XLIVE_Recording = true;
-
-    String channelcount;
-    switch (config->GetUint(CARD_NUMBER_OF_CHANNELS)) {
-        case 0:
-            channelcount = "32";
-            break;
-        case 1:
-            channelcount = "16";
-            break;
-        case 2:
-            channelcount = "08";
-            break;
-        case 3:
-            channelcount = "32";
-            break;
-        case 4:
-            channelcount = "08";
-            break;
-        case 5:
-            channelcount = "02";
-            break;
-    }
-
-    config->Refresh(CARD_SDCARD_STATE);
-
-    return (String("*9Y00#") == SendCommand("*9H" + session + channelcount + "0" +  "#")); // TODO: check what the trailing zero before the "#" does
-}
-
-bool Card::XLIVE_FormatCard() {
-	return (String("*9Y00#") == SendCommand("*9Q~#"));
-}
-
-bool Card::XLIVE_SelectCard(uint card) {
-	return (String("*9R0" + String(card) + "#") == SendCommand("*9R" + String(card) + "#"));
-}
-
-bool Card::XLIVE_SelectSession(String session) {
-    String ans = SendCommand("*9B" + session +  "#"); // maybe add #Q at this command?
-
-    // ans contain the following information:
-    // *9B000 00             32        0     0BD1A300 20ED80900# // -> zero markers
-    // *9B000 02             32        0     00F4E900 000000000# // two markers
-    // *9B000 MARKERCOUNT CHANNELCOUNT 0 NUMBEROFTOTALSAMPLES 0 ???
-
-    //uint currentSongMarkerCount = ans.substring(6, 6+2).toInt();
-    currentSongNumberChannels = ans.substring(8, 8+2).toInt();
-    currentSongTotalSeconds = (float)helper->hexToInt(ans.substring(11, 11+8)) / (float)config->GetUint(SAMPLERATE);
-
+    SetPosition(sampleIndex);
+    Send(String("*9M") + helper->intToHex(sampleIndex, 8) + "#", "*9M", TIMEOUT, [this](const String& answer)
+    {
+        if (!answer.startsWith("*9M00")) { Message("Position can not be set"); }
+    }, true);
     return true;
 }
 
-String Card::XLIVE_SecondsToSampleIndex(uint seconds) {
-    // X-Live works with 48kHz (or 44.1kHz) sample rate, so we can calculate the sample index from the time in seconds
-    uint32_t sampleIndex = seconds * (float)config->GetUint(SAMPLERATE);
+bool Card::XLIVE_RecordNewSession()
+{
+    if (Transport() == CARD_TRANSPORT_STATE::RECORD) { return true; }
+    if (Transport() == CARD_TRANSPORT_STATE::PLAY) { return Message("Stop the playback first"); }
+    if (!IsWritable()) { return false; }
+    if (config->GetUint(CARD_SDCARD_REMAINING_SPACE, activeCard) < MIN_RECORD_SPACE) { return Message("SD card is full"); }
 
-    return helper->intToHex(sampleIndex, 8);
+    // the name is the current date and time in steps of 2 seconds and has to be unique
+    const std::time_t now = std::time(nullptr);
+    const std::tm* tm = std::localtime(&now);
+    uint32_t session = DateTimeToSession(tm->tm_mday, tm->tm_mon + 1, tm->tm_year + 1900, tm->tm_hour, tm->tm_min, tm->tm_sec);
+    while (std::find(sessions.begin(), sessions.end(), session) != sessions.end()) { session++; }
+
+    static const char* channels[] = { "32", "16", "08", "32", "08", "02" }; // see SyncSettings()
+
+    busy = true;
+    // TODO: the zero behind the number of channels is not part of the documentation
+    Send(String("*9H") + helper->intToHex(session, 8) + channels[std::min(activeChannels, 5u)] + "0#", "*9Y", TIMEOUT_SDCARD, [this, session](const String& answer)
+    {
+        busy = false;
+        if (!answer.startsWith("*9Y00")) { Message("Recording failed"); return; }
+        recordingSession = session;
+        recordStart = Clock::now();
+        loadedSession = 0;
+        sessionChanged = false;
+        markers.clear();
+        SetIfChanged(CARD_MARKER_COUNT, 0);
+        SetIfChanged(CARD_POSITION, 0);
+        SetIfChanged(CARD_LENGTH, 0);
+        SetTransport(CARD_TRANSPORT_STATE::RECORD);
+        Message("");
+    });
+    return true;
 }
 
-uint Card::XLIVE_SampleIndexToSeconds(String sampleIndexHex) {
-    uint32_t sampleIndex = helper->hexToInt(sampleIndexHex);
+bool Card::XLIVE_AddMarker()
+{
+    if (!IsWritable()) { return false; }
 
-    // X-Live works with 48kHz (or 44.1kHz) sample rate, so we can calculate the time from the sample index
-    uint32_t seconds = sampleIndex / (float)config->GetUint(SAMPLERATE);
+    const bool recording = Transport() == CARD_TRANSPORT_STATE::RECORD;
+    if (!recording && loadedSession == 0) { return Message("No session selected"); }
+    if (markers.size() >= MAX_MARKERS) { return Message("Too many markers"); }
 
-    return seconds;
+    const uint32_t samples = recording ?
+        (uint32_t)(std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now() - recordStart).count() * Samplerate() / 1000) : positionSamples;
+    Send(String("*9I") + helper->intToHex(samples, 8) + "#", "*9Y", TIMEOUT_SDCARD, [this, samples](const String& answer)
+    {
+        if (!answer.startsWith("*9Y00")) { Message("Marker can not be set"); return; }
+        markers.push_back(samples);
+        std::sort(markers.begin(), markers.end());
+        SetIfChanged(CARD_MARKER_COUNT, markers.size());
+        Message("Marker added");
+    });
+    return true;
 }
 
-String Card::XLIVE_SessionNameToString(String timecodeHex) {
-  uint32_t timecode = helper->hexToInt(timecodeHex);
+bool Card::XLIVE_JumpToMarker(int direction)
+{
+    if (!IsReady()) { return false; }
+    if (Transport() == CARD_TRANSPORT_STATE::RECORD) { return Message("Not possible while recording"); }
 
-  uint16_t year = (timecode >> 25) + 1980;
-  uint8_t month =  (timecode & 0x1FFFFFF) >> 21;
-  uint8_t day = (timecode & 0x1FFFFF) >> 16;
-  uint8_t hour = (timecode & 0xFFFF) >> 11;
-  uint8_t minute =  (timecode & 0x7FF) >> 5;
-  uint8_t second =  (timecode & 0x1F) << 1;
-
-  return helper->intToStringTwoDigits(day) + "." + helper->intToStringTwoDigits(month) + "." + String(year) + " " + helper->intToStringTwoDigits(hour) + ":" + helper->intToStringTwoDigits(minute) + ":" + helper->intToStringTwoDigits(second);
-}
-
-String Card::XLIVE_DateTimeToSessionName(uint8_t day, uint8_t month, uint16_t year, uint8_t hour, uint8_t minute, uint8_t second) {
-  uint32_t timecode = (uint32_t)((year - 1980)) << 25;
-  timecode += (uint32_t)month << 21;
-  timecode += (uint32_t)day << 16;
-  timecode += (uint32_t)hour << 11;
-  timecode += (uint32_t)minute << 5;
-  timecode += (uint32_t)second << 1;
-
-  return helper->intToHex(timecode, 8);
-}
-
-String Card::XLIVE_CardUsedSpaceToString(uint card) {
-    uint sizeMB = XLIVE_CardUsedSpaceMB[card];
-    if (sizeMB < 1024) {
-        return String(sizeMB) + "MB";
-    }else{
-        return String((float)sizeMB / 1024.0f, 2) + "GB";
+    // the beginning is always a target. During playback there must be some time to jump to the marker before the last one
+    const uint32_t tolerance = Transport() == CARD_TRANSPORT_STATE::PLAY ? Samplerate() * 2 : 0;
+    if (direction > 0)
+    {
+        for (uint32_t marker : markers) { if (marker > positionSamples) { return XLIVE_Seek(marker); } }
+        return Message("No further marker");
     }
+    for (auto marker = markers.rbegin(); marker != markers.rend(); ++marker)
+    {
+        if ((uint64_t)*marker + tolerance < positionSamples) { return XLIVE_Seek(*marker); }
+    }
+    return XLIVE_Seek(0);
 }
 
-String Card::XLIVE_GetCardNominalSizeString(uint card) {
-    if (XLIVE_CardTotalSpaceMB[card] < 16) {
-        return "No Card";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 512) {
-        return "512 MB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 1100) {
-        return "1 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 2100) {
-        return "2 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 4200) {
-        return "4 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 8300) {
-        return "8 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 17000) {
-        return "16 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 33000) {
-        return "32 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 65000) {
-        return "64 GB";
-    }else if (XLIVE_CardTotalSpaceMB[card] < 130000) {
-        return "128 GB";
-    }else{
-        return "Unsupported Card?";
-    }
+bool Card::XLIVE_DeleteSession()
+{
+    if (Transport() != CARD_TRANSPORT_STATE::STOP) { return Message("Stop the recorder first"); }
+    if (!IsWritable()) { return false; }
+    if (sessions.empty()) { return Message("No session on this SD card"); }
+
+    const uint index = std::min(config->GetUint(CARD_SESSION), (uint)sessions.size() - 1);
+    const uint32_t session = sessions[index];
+    wantedSession = index + 1 < sessions.size() ? sessions[index + 1] : index > 0 ? sessions[index - 1] : 0;
+    busy = true;
+    sessionChanged = false;
+    Send(String("*9X") + helper->intToHex(session, 8) + "#", "*9Y", TIMEOUT_SDCARD, [this](const String& answer)
+    {
+        busy = false;
+        Message(answer.startsWith("*9Y00") ? "Session deleted" : "Deleting failed");
+        loadedSession = 0;
+        ReadCard(activeCard);
+    });
+    return true;
+}
+
+bool Card::XLIVE_FormatCard()
+{
+    if (type != CARD::XLIVE) { return Message("No X-LIVE installed"); }
+    if (Transport() != CARD_TRANSPORT_STATE::STOP) { return Message("Stop the recorder first"); }
+    if (State(activeCard) != CARD_STATE::WRONG_FORMAT && !IsWritable()) { return false; }
+    if (busy) { return Message("Card is busy"); }
+
+    busy = true;
+    ClearSessions();
+    Message("Formatting ...");
+
+    // be sure that the right card is formatted
+    Send(String("*9R") + String(activeCard) + "#", "*9R", TIMEOUT_SDCARD, [this](const String& answer)
+    {
+        if (!answer.startsWith("*9R0"))
+        {
+            busy = false;
+            Message("SD card can not be selected");
+            return;
+        }
+        Send("*9Q~#", "*9Y", TIMEOUT_FORMAT, [this](const String& answer)
+        {
+            busy = false;
+            Message(answer.startsWith("*9Y00") ? "SD card formatted" : "Formatting failed");
+            ReadCard(activeCard);
+        }, true);
+    });
+    return true;
+}
+
+// ###########################################################################
+// # Names of the sessions
+// ###########################################################################
+
+// date and time in the format of a FAT-filesystem: years since 1980, steps of 2 seconds
+uint32_t Card::DateTimeToSession(uint day, uint month, uint year, uint hour, uint minute, uint second)
+{
+    return (uint32_t)(std::max(year, 1980u) - 1980) << 25 | month << 21 | day << 16 | hour << 11 | minute << 5 | std::min(second, 59u) >> 1;
+}
+
+String Card::SessionToString(uint32_t session)
+{
+    char text[32];
+    snprintf(text, sizeof(text), "%02u.%02u.%04u  %02u:%02u:%02u", (uint)(session >> 16) & 0x1F, (uint)(session >> 21) & 0xF, (uint)(session >> 25) + 1980,
+        (uint)(session >> 11) & 0x1F, (uint)(session >> 5) & 0x3F, (uint)(session & 0x1F) << 1);
+    return text;
+}
+
+TEST_CASE("CARD session names")
+{
+    CHECK(Card::SessionToString(0x582100A0) == "01.01.2024  00:05:00");
+    CHECK(Card::SessionToString(Card::DateTimeToSession(31, 12, 2026, 23, 59, 58)) == "31.12.2026  23:59:58");
+    CHECK(Card::DateTimeToSession(1, 1, 1970, 0, 0, 0) == 0x00210000);
 }
 
 }
