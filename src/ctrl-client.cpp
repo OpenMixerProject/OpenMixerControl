@@ -442,9 +442,6 @@ void CtrlClient::syncGuiOrLcd() {
 		lv_label_set_text(objects.current_channel_name, config->GetString(CHANNEL_NAME_INTERN, chanIndex).c_str());
 		lv_obj_set_style_bg_color(objects.current_channel_color, UiColor::Channel(config->GetUint(CHANNEL_COLOR, chanIndex)), 0);
 	}
-
-	SetIndicator(objects.header_solo, config->GetBool(SOLO_ACTIVE));
-	SetIndicator(objects.header_mute, config->GetBool(CHANNEL_MUTE, chanIndex), true);
 }
 
 // sync mixer state to Surface
@@ -542,8 +539,8 @@ void CtrlClient::syncSurface(bool fullSync)
 		}
 
 		// Some surface firmwares assert the main Select LED while changing
-		// layers. Re-evaluate every Select binding after the new bank is loaded
-		// so the LEDs continue to represent SELECTED_CHANNEL.
+		// layers. Refresh bindings after the new bank is loaded
+		// so the LEDs represent SELECTED_CHANNEL.
 		if (faderBankChanged)
 		{
 			config->Refresh(SELECTED_CHANNEL);

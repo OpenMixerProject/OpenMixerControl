@@ -21,8 +21,6 @@ typedef struct _objects_t {
     lv_obj_t *current_channel_color;
     lv_obj_t *current_channel_name;
     lv_obj_t *current_channel_number;
-    lv_obj_t *header_solo;
-    lv_obj_t *header_mute;
     lv_obj_t *header_statustext;
     lv_obj_t *header_ip;
     lv_obj_t *header_aes50_info;
