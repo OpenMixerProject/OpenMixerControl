@@ -503,6 +503,7 @@ void Card::LoadSession()
         // *9B0000232000F4E900000000000#
         const bool play = playAfterLoad;
         playAfterLoad = false;
+        if (std::find(sessions.begin(), sessions.end(), session) == sessions.end()) { return; } // SD-card has been changed or formatted meanwhile
         if (answer.length() < 20)
         {
             loadedSession = 0;

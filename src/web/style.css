@@ -143,6 +143,45 @@ button:disabled { opacity: .35; }
   #info, #rtabar .info { flex-basis: 100%; }
 }
 
+/* ---- recorder ---- */
+#recorder, #sessionlist, #deck { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#recorder section { background: var(--panel); border-radius: 6px; padding: 10px; }
+#sessions { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+#sessionlist { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 4px; }
+#sessionlist button { flex: none; min-height: 46px; text-align: left; font-size: 15px; font-variant-numeric: tabular-nums; white-space: pre; touch-action: pan-y; }
+#deck { flex: 2 1 0; min-width: 0; overflow-y: auto; touch-action: pan-y; display: flex; flex-direction: column; gap: 8px; }
+#transport { display: flex; flex-direction: column; gap: 12px; }
+#recstate { min-width: 110px; padding: 9px 12px; border-radius: 5px; background: var(--raised); font-weight: 700; text-align: center; }
+#recstate.play { background: #2f9e52; }
+#recstate.pause { background: var(--accent); color: #17130a; }
+#recstate.record, #recrecord.on { background: #e0342b; border-color: #e0342b; color: #fff; opacity: 1; }
+#recmessage { flex: 1; min-width: 0; color: var(--accent); font-weight: 600; }
+#rectimes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+#rectime { font-size: 54px; line-height: 1; font-variant-numeric: tabular-nums; }
+#recinfo { color: var(--dim); font-size: 15px; font-variant-numeric: tabular-nums; }
+#recbar { height: 34px; border-radius: 5px; background: #101316; border: 1px solid var(--line); overflow: hidden; touch-action: none; }
+#recbar i { display: block; height: 100%; width: 0; background: var(--accent); }
+#reckeys { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+#reckeys button { min-height: 60px; padding: 0 4px; }
+#recplay, #recstop, #recrecord { font-size: 16px; }
+#slotsd { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sdcard { display: flex; flex-direction: column; gap: 6px; padding: 10px; text-align: left; background: var(--panel); touch-action: pan-y; }
+button.sdcard.on { background: #33290f; color: var(--text); }
+.sdcard span { font-size: 15px; font-weight: 400; }
+.sdcard small { color: var(--dim); font-weight: 400; min-height: 15px; }
+.space { height: 6px; border-radius: 3px; background: #101316; overflow: hidden; }
+.space i { display: block; height: 100%; background: var(--accent); }
+#cardsettings .source { min-width: 100px; }
+#cardsettings .select { flex-direction: row; align-items: center; margin-left: auto; white-space: nowrap; }
+#cardtools > button { flex: 1; }
+
+@media (max-width: 700px) {
+  #recorder { flex-direction: column; overflow-y: auto; touch-action: pan-y; }
+  #sessions { flex: none; order: 1; max-height: 50vh; }
+  #deck { flex: none; overflow: visible; }
+  #reckeys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 /* ---- display ---- */
 #screen { align-items: stretch; }
 #display { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; container-type: size; }

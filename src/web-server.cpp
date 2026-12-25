@@ -42,6 +42,7 @@ struct WebParameter
 // all parameters the browser knows. Has to match with web/app.js
 static constexpr WebParameter webParameters[] =
 {
+    { CARD_TYPE, false },
     { SELECTED_CHANNEL, true },
     { SOLO_ACTIVE, false },
     { CLEAR_SOLO_COMMAND, true },
@@ -53,13 +54,14 @@ static constexpr WebParameter webParameters[] =
     { CHANNEL_SOLO, true },
 };
 
-static_assert((uint)SELECTED_CHANNEL == 24 && (uint)SOLO_ACTIVE == 42 && (uint)CLEAR_SOLO_COMMAND == 43 && (uint)CHANNEL_NAME == 72 &&
+static_assert((uint)CARD_TYPE == 8 && (uint)SELECTED_CHANNEL == 24 && (uint)SOLO_ACTIVE == 42 && (uint)CLEAR_SOLO_COMMAND == 43 && (uint)CHANNEL_NAME == 72 &&
     (uint)CHANNEL_COLOR == 74 && (uint)CHANNEL_COLOR_INVERTED == 75 && (uint)CHANNEL_VOLUME == 78 && (uint)CHANNEL_MUTE == 80 &&
     (uint)CHANNEL_SOLO == 81, "adapt the constants at the beginning of web/app.js");
 
 static constexpr uint GROUP_ROUTING = 1;
 static constexpr uint GROUP_EFFECTS = 2;
 static constexpr uint GROUP_ANALYZER = 4;
+static constexpr uint GROUP_RECORDER = 8;
 
 struct NamedParameter
 {
@@ -117,6 +119,21 @@ static const NamedParameter routingParameters[] =
     { ROUTING_DSP_OUTPUT, "route.out" }, { ROUTING_DSP_OUTPUT_TAPPOINT, "route.out.tap" }, { DELAY_DSP_OUTPUT, "route.out.delay" },
 };
 
+// expansion-card and recorder of the X-LIVE, see class Card
+static const NamedParameter recorderControls[] =
+{
+    { CARD_COMMAND, "card.command" }, { CARD_SEEK, "card.seek" }, { CARD_SESSION, "card.session" }, { CARD_SDCARD, "card.slot" },
+    { CARD_AUDIO_SOURCE, "card.source" }, { CARD_NUMBER_OF_CHANNELS, "card.channels" },
+};
+
+// can not be changed by the browser
+static const NamedParameter recorderStates[] =
+{
+    { CARD_TRANSPORT, "card.transport" }, { CARD_POSITION, "card.position" }, { CARD_LENGTH, "card.length" }, { CARD_MESSAGE, "card.message" },
+    { CARD_SESSION_COUNT, "card.sessions" }, { CARD_SESSION_NAME, "card.name" }, { CARD_SESSION_CHANNELS, "card.tracks" }, { CARD_MARKER_COUNT, "card.markers" },
+    { CARD_SDCARD_STATE, "card.state" }, { CARD_SDCARD_TOTAL_SPACE, "card.total" }, { CARD_SDCARD_REMAINING_SPACE, "card.free" },
+};
+
 struct WebServer::Client
 {
     uint id = 0;
@@ -134,7 +151,7 @@ struct WebServer::Client
     int send = -1;              // receives this send of all channels
     bool needsChannel = false;
     bool needsSend = false;
-    uint groups = 0;            // GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER
+    uint groups = 0;            // GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER, GROUP_RECORDER
     uint neededGroups = 0;      // these are sent completely with the next tick
     bool wantsMeters = false;
     bool wantsScreen = false;
@@ -301,11 +318,12 @@ void WebServer::Tick10ms()
             wakeup |= !text.empty();
         }
 
-        for (uint group : { GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER })
+        for (uint group : { GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER, GROUP_RECORDER })
         {
             const bool complete = client->neededGroups & group;
             if (!(client->groups & group) || (!complete && !anyChange)) { continue; }
-            const std::string text = group == GROUP_ROUTING ? BuildRouting(complete) : group == GROUP_EFFECTS ? BuildEffects(complete) : BuildAnalyzer(complete);
+            const std::string text = group == GROUP_ROUTING ? BuildRouting(complete) : group == GROUP_EFFECTS ? BuildEffects(complete) :
+                group == GROUP_ANALYZER ? BuildAnalyzer(complete) : BuildRecorder(complete);
             client->parameters += text;
             wakeup |= !text.empty();
         }
@@ -502,7 +520,7 @@ void WebServer::ProcessCommand(uint clientId, Role role, const std::string& line
             if (!client) { return; }
 
             std::lock_guard<std::mutex> lock(client->mutex);
-            client->groups = index & (GROUP_ROUTING | GROUP_EFFECTS | GROUP_ANALYZER);
+            client->groups = index & (GROUP_ROUTING | GROUP_EFFECTS | GROUP_ANALYZER | GROUP_RECORDER);
             client->neededGroups = client->groups;
             return;
         }
@@ -589,6 +607,7 @@ bool WebServer::IsWritable(uint id)
     auto sameId = [id](const NamedParameter& p) { return (uint)p.id == id; };
     return std::ranges::any_of(webParameters, [id](const WebParameter& p) { return p.writable && (uint)p.id == id; }) ||
         std::ranges::any_of(GetChannelParameters(), sameId) || std::ranges::any_of(routingParameters, sameId) ||
+        std::ranges::any_of(recorderControls, sameId) ||
         id == (uint)MP_ID::FX_TYPE || (id < effectParameters.size() && effectParameters[id]);
 }
 
@@ -639,7 +658,8 @@ void WebServer::AddDefinition(std::string& text, const std::string& name, MP_ID 
         default: break;
     }
     const bool hasOptions = std::ranges::contains(std::initializer_list<MP_UOM>{ MP_UOM::EQ_TYPE, MP_UOM::GATE_MODE, MP_UOM::DYNAMICS_MODE,
-        MP_UOM::KEY_SOURCE, MP_UOM::DSP_CHANNEL, MP_UOM::TAPPOINT, MP_UOM::FPGA_ROUTING, MP_UOM::DSP_ROUTING, MP_UOM::FX_TYPE }, unit);
+        MP_UOM::KEY_SOURCE, MP_UOM::DSP_CHANNEL, MP_UOM::TAPPOINT, MP_UOM::FPGA_ROUTING, MP_UOM::DSP_ROUTING, MP_UOM::FX_TYPE,
+        MP_UOM::CARD_NUMBER_OF_CHANNELS }, unit);
     if (hasOptions) { kind = "list"; }
     if (parameter->GetType() == MP_VALUE_TYPE::BOOL) { kind = "switch"; }
 
@@ -659,6 +679,8 @@ std::string WebServer::BuildDefinitions()
     std::string text;
     for (const NamedParameter& p : GetChannelParameters()) { AddDefinition(text, p.name, p.id); }
     for (const NamedParameter& p : routingParameters) { AddDefinition(text, p.name, p.id); }
+    for (const NamedParameter& p : recorderControls) { AddDefinition(text, p.name, p.id); }
+    for (const NamedParameter& p : recorderStates) { AddDefinition(text, p.name, p.id); }
 
     // parameters of the effects: "fx<type>.<number>"
     AddDefinition(text, "fx", MP_ID::FX_TYPE);
@@ -730,6 +752,18 @@ std::string WebServer::BuildRouting(bool all)
 {
     std::string text;
     for (const NamedParameter& p : routingParameters) { AddParameters(text, p.id, all); }
+    return text;
+}
+
+std::string WebServer::BuildRecorder(bool all)
+{
+    std::string text;
+    for (const NamedParameter& p : recorderControls)
+    {
+        // these are only used to trigger something
+        if (p.id != CARD_COMMAND && p.id != CARD_SEEK) { AddParameters(text, p.id, all); }
+    }
+    for (const NamedParameter& p : recorderStates) { AddParameters(text, p.id, all); }
     return text;
 }
 

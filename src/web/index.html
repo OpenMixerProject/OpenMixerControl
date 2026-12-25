@@ -19,6 +19,7 @@
     <button data-view="meters">Meters</button>
     <button data-view="routing">Routing</button>
     <button data-view="effects">Effects</button>
+    <button data-view="recorder" hidden>Recorder</button>
     <button data-view="screen">Display</button>
   </nav>
   <nav id="banks"></nav>
@@ -84,6 +85,32 @@
   <div id="fx">
     <div class="row"><button id="fxtype"></button><button id="fxinput"></button><button id="fxoutput"></button></div>
     <div id="fxcontrols"></div>
+  </div>
+</main>
+
+<main id="recorder" hidden>
+  <section id="sessions"><b id="sessiontitle"></b><div id="sessionlist"></div></section>
+  <div id="deck">
+    <section id="transport">
+      <div class="row"><span id="recstate"></span><span id="recmessage"></span></div>
+      <div id="rectimes"><b id="rectime"></b><span id="recinfo"></span></div>
+      <div id="recbar" title="Position"><i></i></div>
+      <div id="reckeys">
+        <button id="markerprev" title="Previous marker or beginning">&#9664; Marker</button>
+        <button id="recplay">Play</button>
+        <button id="recstop">Stop</button>
+        <button id="recrecord">Record</button>
+        <button id="markernext" title="Next marker">Marker &#9654;</button>
+        <button id="markeradd" title="Set a marker at the current position">+ Marker</button>
+      </div>
+    </section>
+    <div id="slotsd"></div>
+    <section id="cardsettings"></section>
+    <div id="cardtools" class="row">
+      <button id="sessiondelete">Delete Session</button>
+      <button id="cardreload" title="Read the SD cards again">Read Again</button>
+      <button id="cardformat">Format SD Card</button>
+    </div>
   </div>
 </main>
 

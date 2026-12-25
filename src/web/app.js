@@ -2,7 +2,7 @@
 // Protocol: see web-server.h
 
 // MP_IDs, checked by static_assert in web-server.cpp. All other parameters are defined by the server (see "defs")
-const SELECTED = 24, SOLO_ACTIVE = 42, CLEAR_SOLO = 43, NAME = 72, COLOR = 74, INVERTED = 75, VOLUME = 78, MUTE = 80, SOLO = 81;
+const CARD_TYPE = 8, SELECTED = 24, SOLO_ACTIVE = 42, CLEAR_SOLO = 43, NAME = 72, COLOR = 74, INVERTED = 75, VOLUME = 78, MUTE = 80, SOLO = 81;
 
 const BUS = 48, MATRIX = 64, SUB = 71, DCA = 72, MAIN = 80;
 const range = (first, count) => Array.from({ length: count }, (_, i) => first + i);
@@ -41,7 +41,7 @@ let size = +load("size", innerWidth >= 1000 ? 16 : 8) === 16 ? 16 : 8;
 let first = +load("first", 0);
 let channel = clamp(+load("channel", 0) || 0, 0, MAIN);
 let view = load("view", "mixer");
-if (!["mixer", "channel", "meters", "routing", "effects", "screen"].includes(view)) view = "mixer";
+if (!["mixer", "channel", "meters", "routing", "effects", "recorder", "screen"].includes(view)) view = "mixer";
 let tab = load("tab", "EQ");
 let meterTab = load("metertab", "Levels") === "RTA" ? "RTA" : "Levels";
 let target = 0;                                 // sends on fader: bus or matrix, 0 = off
@@ -93,7 +93,7 @@ function subscribe() {
     `v ${visible && view === "screen" ? 1 : 0}`,
     `c ${view === "channel" ? channel : -1}`,
     `b ${view === "mixer" && target ? sendNumber : -1}`,
-    `g ${view === "effects" ? 3 : view === "routing" ? 1 : visible && rtaVisible() ? 4 : 0}`,
+    `g ${view === "effects" ? 3 : view === "routing" ? 1 : view === "recorder" ? 8 : visible && rtaVisible() ? 4 : 0}`,
   ].join("\n"));
 }
 
@@ -142,6 +142,7 @@ function receive(data) {
       if (view === "channel") showEditor();
       if (view === "routing") showRouting();
       if (view === "effects") showEffects();
+      if (view === "recorder") showRecorder();
       if (view === "meters") showMeterTab();
       break;
     case "C": {
@@ -700,11 +701,13 @@ $("after").onclick = () => step(1);
 function update(id, index) {
   if (id === SOLO_ACTIVE) $("clearsolo").classList.toggle("on", isOn(SOLO_ACTIVE));
   if (id === SELECTED || id === NAME) showSelected();
+  if (id === CARD_TYPE) showCardType();
   if (id === NAME && index === target) drawTarget();
   for (const strip of view === "channel" ? [...channelStrip, ...sendStrips] : strips) strip.update(id, index);
   if (view === "meters" && [NAME, COLOR, INVERTED, MUTE].includes(id)) bridgeLayer = null;
   for (const control of controls) if (control.id === id && control.index === index) control.update();
   if (view === "routing") drawRouting();
+  if (view === "recorder") drawRecorder();
   if (index === RTA_OUTPUT) updateAnalyzer(id);
   if (view === "effects") {
     if (id === defs.fx?.id && index === slot) showEffects();
@@ -1820,6 +1823,180 @@ $("fxoutput").onclick = () => {
   else toast("Select this effect as insert in the settings of a channel");
 };
 
+// ---------------------------------------------------------------- recorder (X-LIVE) and expansion card, see class Card
+
+const XUSB = 2, XLIVE = 3;                      // CARD
+const STOP = 0, PLAY = 1, PAUSE = 2, RECORD = 3; // CARD_TRANSPORT_STATE
+const DO = { playPause: 1, stop: 2, record: 3, markerAdd: 4, markerPrevious: 5, markerNext: 6, remove: 7, format: 8, reload: 9 }; // CARD_COMMAND_ID
+const SD_STATES = { 0: "Ready", 1: "No SD card", 3: "Write protected", 4: "Wrong format, has to be formatted" };
+const RECORD_TRACKS = [32, 16, 8, 32, 8, 2];    // per channel mode, see Card::XLIVE_RecordNewSession()
+
+const card = (name, index = 0) => num(defs["card." + name]?.id, index);
+const cardText = (name, index = 0) => get(defs["card." + name]?.id, index);
+const order = number => command(`s ${defs["card.command"].id} 0 ${number}`);
+const clock = seconds => [seconds / 3600, seconds / 60 % 60, seconds % 60].map(part => String(Math.floor(part)).padStart(2, "0")).join(":");
+let seekTo = null;                              // seconds, as long as the bar is touched
+
+// there is only something to show with an X-LIVE or X-USB
+function showCardType() {
+  const available = [XUSB, XLIVE].includes(num(CARD_TYPE));
+  document.querySelector("[data-view=recorder]").hidden = !available;
+  if (view === "recorder") available ? showRecorder() : show("mixer");
+}
+
+function showRecorder() {
+  controls = [];
+  $("cardsettings").replaceChildren();
+  $("slotsd").replaceChildren();
+  if (!defs["card.command"]) return;
+
+  const isRecorder = num(CARD_TYPE) === XLIVE;
+  for (const id of ["sessions", "transport", "slotsd", "cardtools"]) $(id).hidden = !isRecorder;
+
+  if (isRecorder) {
+    $("slotsd").append(...range(0, 2).map(index => {
+      const button = create("button", "sdcard");
+      button.append(create("b", "", `SD Card ${index + 1}`), create("span"), create("small"), create("div", "space"));
+      button.lastChild.append(create("i"));
+      button.onclick = () => edit(defs["card.slot"].id, 0, index);
+      return button;
+    }));
+  }
+
+  const sources = ["USB", "SD Card"].map((title, value) => {
+    const button = create("button", "source", title);
+    button.onclick = () => edit(defs["card.source"].id, 0, value);
+    return button;
+  });
+  addRow($("cardsettings"), ...(isRecorder ? [create("span", "title", "Card Inputs"), ...sources] : [create("span", "title", "X-USB")]), new Select("card.channels", 0, "Channels In/Out"));
+  drawRecorder();
+}
+
+let recorderRequested = false;
+function drawRecorder() {
+  if (recorderRequested) return;
+  recorderRequested = true;
+  requestAnimationFrame(() => {
+    recorderRequested = false;
+    if (view !== "recorder" || !defs["card.command"] || num(CARD_TYPE) !== XLIVE) return;
+
+    const state = card("transport"), length = card("length"), count = card("sessions"), selected = card("session"), slot = card("slot");
+    const position = seekTo ?? card("position");
+
+    // sessions
+    const list = $("sessionlist");
+    while (list.children.length > count) list.lastChild.remove();
+    while (list.children.length < count) {
+      const index = list.children.length;
+      const button = create("button");
+      button.onclick = () => { if ([STOP, PAUSE].includes(card("transport"))) edit(defs["card.session"].id, 0, index); else toast("Stop the recorder first"); };
+      list.append(button);
+    }
+    [...list.children].forEach((button, index) => {
+      setText(button, cardText("name", index));
+      const on = index === selected && state !== RECORD;
+      if (on && !button.classList.contains("on")) button.scrollIntoView({ block: "nearest" });
+      button.classList.toggle("on", on);
+    });
+    setText($("sessiontitle"), count ? `${count} ${count === 1 ? "Session" : "Sessions"} on SD Card ${slot + 1}` : [0, 3].includes(card("state", slot)) ? "No sessions on this SD card" : SD_STATES[card("state", slot)] ?? "SD card has an error");
+
+    // transport
+    setText($("recstate"), ["Stop", "Play", "Pause", "Recording"][state]);
+    $("recstate").className = ["", "play", "pause", "record"][state];
+    setText($("recmessage"), cardText("message"));
+    setText($("rectime"), clock(position));
+    const tracks = card("tracks"), markers = card("markers"), markerText = `${markers} ${markers === 1 ? "marker" : "markers"}`;
+    setText($("recinfo"), state === RECORD ? `${RECORD_TRACKS[card("channels")]} channels, ${markerText}` : length ? `of ${clock(length)}, ${tracks} channels, ${markerText}` : "");
+    $("recbar").firstElementChild.style.width = `${length ? clamp(position / length, 0, 1) * 100 : 0}%`;
+    setText($("recplay"), state === PLAY ? "Pause" : "Play");
+    $("recplay").classList.toggle("on", state === PLAY);
+    $("recrecord").classList.toggle("on", state === RECORD);
+    $("recplay").disabled = state === RECORD || !count;
+    $("recrecord").disabled = state === PLAY || state === RECORD || card("state", slot) !== 0;
+    $("recstop").disabled = state === STOP && !card("position");
+    $("markerprev").disabled = $("markernext").disabled = state === RECORD || !length;
+    $("markeradd").disabled = state !== RECORD && !length;
+    $("sessiondelete").disabled = state !== STOP || !count;
+    $("cardreload").disabled = state !== STOP;
+    $("cardformat").disabled = state !== STOP || ![0, 4].includes(card("state", slot));
+
+    // SD-cards and source
+    [...$("slotsd").children].forEach((button, index) => {
+      const sd = card("state", index), total = card("total", index), free = card("free", index), readable = sd === 0 || sd === 3;
+      const minutes = Math.floor(free * 1e6 / (RECORD_TRACKS[card("channels")] * 4 * samplerate) / 60);
+      button.classList.toggle("on", index === slot);
+      button.disabled = index !== slot && (state === PLAY || state === RECORD);
+      setText(button.children[1], readable ? `${(free / 1000).toFixed(1)}${total ? ` of ${(total / 1000).toFixed(1)}` : ""} GB free` : SD_STATES[sd] ?? "Error");
+      setText(button.children[2], sd === 0 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min to record` : sd === 3 ? SD_STATES[sd] : "");
+      button.children[3].firstElementChild.style.width = `${readable && total ? clamp(1 - free / total, 0, 1) * 100 : 0}%`;
+    });
+    [...document.querySelectorAll(".source")].forEach((button, value) => {
+      button.classList.toggle("on", card("source") === value);
+      button.disabled = state === RECORD;
+    });
+    $("cardsettings").querySelector("select").disabled = state === RECORD;
+  });
+}
+
+$("recplay").onclick = () => order(DO.playPause);
+$("recstop").onclick = () => {
+  if (role !== 2) return;
+  if (card("transport") === RECORD) ask("Stop the recording?", () => { if (card("transport") === RECORD) order(DO.stop); });
+  else order(DO.stop);
+};
+$("recrecord").onclick = () => order(DO.record);
+$("markerprev").onclick = () => order(DO.markerPrevious);
+$("markernext").onclick = () => order(DO.markerNext);
+$("markeradd").onclick = () => order(DO.markerAdd);
+$("cardreload").onclick = () => order(DO.reload);
+
+// somebody else could have selected something different while the question was shown
+$("sessiondelete").onclick = () => {
+  if (role !== 2) return;
+  const slot = card("slot"), name = cardText("name", card("session"));
+  ask(`Delete the session ${name} on SD card ${slot + 1}?`, () => {
+    if (slot === card("slot") && name === cardText("name", card("session"))) order(DO.remove);
+    else toast("Nothing deleted, the selection has changed");
+  });
+};
+$("cardformat").onclick = () => {
+  if (role !== 2) return;
+  const slot = card("slot");
+  ask(`Format SD card ${slot + 1}? All recordings on this SD card will be lost!`, () => {
+    if (slot === card("slot")) order(DO.format);
+    else toast("Nothing formatted, the selection has changed");
+  });
+};
+
+{
+  const bar = $("recbar");
+  const move = event => {
+    const { left, width } = bar.getBoundingClientRect();
+    seekTo = Math.round(clamp((event.clientX - left) / width, 0, 1) * card("length"));
+    drawRecorder();
+  };
+  let pointer = null;
+  ownGestures(bar);
+  bar.onpointerdown = event => {
+    if (pointer !== null || role !== 2 || !card("length") || card("transport") === RECORD) return;
+    pointer = event.pointerId;
+    bar.setPointerCapture(pointer);
+    move(event);
+  };
+  bar.onpointermove = event => { if (event.pointerId === pointer) move(event); };
+  // the position is set when the finger is lifted
+  bar.onpointerup = bar.onpointercancel = event => {
+    if (event.pointerId !== pointer) return;
+    pointer = null;
+    if (event.type === "pointerup" && card("transport") !== RECORD) {
+      command(`s ${defs["card.seek"].id} 0 ${seekTo}`);
+      setValue(defs["card.position"].id, 0, seekTo);
+    }
+    seekTo = null;
+    drawRecorder();
+  };
+}
+
 // ---------------------------------------------------------------- questions
 
 let answer = null;
@@ -1855,14 +2032,15 @@ function show(name) {
   controls = [];
   store("view", view);
   for (const button of $("tabs").children) button.classList.toggle("on", button.dataset.view === view);
-  for (const id of ["mixer", "channel", "meters", "routing", "effects", "screen"]) $(id).hidden = view !== id;
+  for (const id of ["mixer", "channel", "meters", "routing", "effects", "recorder", "screen"]) $(id).hidden = view !== id;
   for (const id of ["banks", "sends", "size"]) $(id).hidden = view !== "mixer";
   $("subtabs").hidden = !["channel", "meters", "routing"].includes(view);
-  $("fine").hidden = view === "screen" || view === "meters";
+  $("fine").hidden = ["screen", "meters", "recorder"].includes(view);
   $("clearpeaks").hidden = view !== "meters";
   if (view === "channel") showEditor();
   if (view === "routing") showRouting();
   if (view === "effects") showEffects();
+  if (view === "recorder") showRecorder();
   if (view === "meters") showMeterTab();
   if (view === "mixer") showBank();
   subscribe();
