@@ -7,31 +7,22 @@ using namespace std;
 namespace OMC
 {
 
-// Common parts of the pages "Gate" and "Dynamics":
-// transfer curve, audio-level, gain-reduction-meter and two layers of encoder-functions (Up/Down)
+// Common parts of the pages "Gate" and "Dynamics", both are using the same tab of the EEZ-project:
+// transfer curve with the current audio-level, gain-reduction-meter, all parameters and layers of encoder-functions (Up/Down)
 class PageDynamicsBase: public Page {
     using enum MP_ID;
 
     public:
-        // Widgets of the page, designed in EEZ Studio (OpenX32Gui.eez-project)
-        struct sWidgets {
-            lv_obj_t* chart;          // transfer curve and audio-level
-            lv_obj_t* barReduction;   // gain-reduction in 0.1 dB (mode RANGE): 0dB at the top
-            lv_obj_t* labelReduction;
-            lv_obj_t* labelInfo;
-        };
 
-        PageDynamicsBase(PageBaseParameter* pagebasepar, const sWidgets& pageWidgets, MP_ID pageThresholdId, MP_ID pageGainReductionId, const vector<MP_ID>& pageCurveIds)
-            : Page(pagebasepar), chart(pageWidgets.chart), barReduction(pageWidgets.barReduction), labelReduction(pageWidgets.labelReduction), labelInfo(pageWidgets.labelInfo),
-              thresholdId(pageThresholdId), gainReductionId(pageGainReductionId), curveIds(pageCurveIds)
+        PageDynamicsBase(PageBaseParameter* pagebasepar, MP_ID pageEnableId, MP_ID pageGainReductionId, const vector<MP_ID>& pageParameterIds, float pageMinimum)
+            : Page(pagebasepar), enableId(pageEnableId), gainReductionId(pageGainReductionId), parameterIds(pageParameterIds), minimum(pageMinimum)
         {
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 0;
-            tabLayer1 = objects.hometab;
+            tabIndex0 = 2;
             noLedOnRack = true;
         }
 
     protected:
+
         // Settings of the transfer curve, see dynamics.h of OpenAudioDSP
         struct sCurve {
             float threshold = 0.0f;  // dB
@@ -44,141 +35,156 @@ class PageDynamicsBase: public Page {
         };
 
         uint layer = 0; // selected encoder-functions
-        lv_color_t colorActive = lv_palette_main(LV_PALETTE_ORANGE);       // audio is above the threshold
-        lv_color_t colorInactive = lv_palette_main(LV_PALETTE_BLUE_GREY);
 
         virtual bool IsAvailable(uint chanIndex) = 0;
-        virtual void BindEncoders() = 0;
         virtual sCurve GetCurve(uint chanIndex) = 0;
+        // Mixerparameter for each encoder of the layer, NONE = not used
+        virtual vector<MP_ID> GetLayer(uint layerIndex) = 0;
 
-        void OnInit() override {
-            lv_chart_set_type(chart, LV_CHART_TYPE_LINE);
-            lv_obj_set_style_size(chart, 0, 0, LV_PART_INDICATOR);
-            lv_obj_set_style_line_width(chart, 5, LV_PART_ITEMS);
-            seriesCurve = lv_chart_add_series(chart, lv_color_hex(0xef7900), LV_CHART_AXIS_PRIMARY_Y);
-            seriesAudio = lv_chart_add_series(chart, colorInactive, LV_CHART_AXIS_PRIMARY_Y);
-            lv_chart_set_div_line_count(chart, 5, 7);
-            lv_chart_set_range(chart, LV_CHART_AXIS_PRIMARY_Y, -6000, 0);
-            lv_chart_set_point_count(chart, POINTS); // with incoming audio every 10ms we see 2 seconds of audio-history
+        void OnInit() override
+        {
+            lv_obj_t* widgets[] = { objects.dyn_1, objects.dyn_2, objects.dyn_3, objects.dyn_4, objects.dyn_5, objects.dyn_6, objects.dyn_7, objects.dyn_8, objects.dyn_9 };
+            for (lv_obj_t* widget : widgets) { parameterCells.push_back(LVGLParameterCell(widget)); }
 
-            // register draw event callback to change color of audio level depending on the threshold
-            lv_obj_add_event_cb(chart, draw_event_cb, LV_EVENT_DRAW_TASK_ADDED, this);
-            lv_obj_add_flag(chart, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+            // the widgets are shared by two pages, so only the visible one is allowed to draw
+            graph.Attach(objects.dyn_graph, [this](Canvas& canvas) { if (IsActive()) { DrawGraph(canvas); } });
+            reductionMeter.Attach(objects.dyn_reduction, [this](Canvas& canvas) { if (IsActive()) { DrawReduction(canvas); } });
         }
 
         void OnShow() override
         {
             UpdateBinding();
+            graph.Invalidate();
+            reductionMeter.Invalidate();
         }
 
         void OnChange(bool force_update) override
         {
-            uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+            const uint chanIndex = config->GetUint(SELECTED_CHANNEL);
 
-            if (config->HasParameterChanged(DISPLAY_UP) || config->HasParameterChanged(DISPLAY_DOWN))
-            {
-                layer = config->HasParameterChanged(DISPLAY_UP) ? 0 : 1;
-                UpdateBinding();
-            }
-            else if (config->HasParameterChanged(SELECTED_CHANNEL))
+            if (ChangeLayer(layer, LAYERS) || config->HasParameterChanged(SELECTED_CHANNEL))
             {
                 // other channels can have other functions
                 UpdateBinding();
+                force_update = true;
             }
 
-            if (force_update || config->HasParameterChanged(SELECTED_CHANNEL) || config->HasParametersChanged(curveIds, chanIndex))
+            if (force_update || config->HasParametersChanged(parameterIds, chanIndex) || config->HasParameterChanged(enableId, chanIndex))
             {
-                DrawCurve(chanIndex);
+                UpdateCells(chanIndex);
+                CalcCurve(chanIndex);
+                graph.Invalidate();
             }
         }
 
         void OnUpdateMeters() override
         {
-            uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+            const uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+            if (!IsAvailable(chanIndex)) { return; }
 
-            // add new value to chart, chart is scaled by 100
-            lv_chart_set_next_value(chart, seriesAudio, config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, chanIndex) * 100);
-
-            int reduction = (int)(config->GetFloat(gainReductionId, chanIndex) * 10.0f); // 0.1 dB
-            if (reduction != lastReduction)
+            // audio-level: only the area around the old and the new position is redrawn
+            const float level = config->GetFloat(CHANNEL_METER_DECAYED_POST_GAIN, chanIndex);
+            const float reduction = max(0.0f, config->GetFloat(gainReductionId, chanIndex));
+            const int newX = level > minimum ? LevelToX(min(level, 0.0f)) : -1;
+            const int newY = LevelToY(max(minimum, min(level - reduction, 0.0f)));
+            if (newX != dotX || newY != dotY)
             {
-                lastReduction = reduction;
-                int barMax = lv_bar_get_max_value(barReduction);
-                lv_bar_set_value(barReduction, barMax, LV_ANIM_OFF);
-                lv_bar_set_start_value(barReduction, max(0, barMax - reduction), LV_ANIM_OFF);
-                lv_label_set_text(labelReduction, (String("GR ") + String(reduction / 10.0f, 1) + String("dB")).c_str());
+                if (dotX >= 0) { graph.Invalidate(dotX - DOT, dotY - DOT, 2 * DOT + 1, 2 * DOT + 1); }
+                dotX = newX;
+                dotY = newY;
+                if (dotX >= 0) { graph.Invalidate(dotX - DOT, dotY - DOT, 2 * DOT + 1, 2 * DOT + 1); }
+            }
+
+            const int newReduction = (int)(reduction * 10.0f); // 0.1 dB
+            if (newReduction != lastReduction)
+            {
+                const int before = ReductionToPixel(lastReduction), now = ReductionToPixel(newReduction);
+                lastReduction = newReduction;
+                reductionMeter.Invalidate(6, 6 + min(before, now), 14, abs(now - before));
+                SetLabelTextIfChanged(objects.dyn_reduction_text, String(newReduction / 10.0f, 1).c_str());
             }
         }
 
     private:
-        static constexpr uint POINTS = 200;
 
-        lv_obj_t* chart;
-        lv_obj_t* barReduction;
-        lv_obj_t* labelReduction;
-        lv_obj_t* labelInfo;
-        MP_ID thresholdId;
+        static constexpr uint LAYERS = 2;
+        static constexpr int GRAPH_X = 32, GRAPH_Y = 8, GRAPH_W = 350, GRAPH_H = 294;
+        static constexpr int STEP = 5; // pixel per point of the curve
+        static constexpr int DOT = 7;
+
+        MP_ID enableId;
         MP_ID gainReductionId;
-        vector<MP_ID> curveIds; // Mixerparameters that are changing the curve
+        vector<MP_ID> parameterIds;
+        float minimum; // of the graph in dB
 
-        lv_chart_series_t* seriesCurve = nullptr;
-        lv_chart_series_t* seriesAudio = nullptr;
-        int lastReduction = -1;
+        vector<LVGLParameterCell> parameterCells;
+        Canvas graph;
+        Canvas reductionMeter;
+        int curveY[GRAPH_W / STEP + 1] = {};
+        int thresholdX = 0;
+        int dotX = -1;
+        int dotY = 0;
+        int lastReduction = 0;
+
+        bool IsActive() { return config->GetUint(ACTIVE_PAGE) == (uint)GetPage(); }
+        virtual X32_PAGE GetPage() = 0;
+
+        int LevelToX(float level) { return GRAPH_X + (int)(GRAPH_W * (1.0f - level / minimum)); }
+        int LevelToY(float level) { return GRAPH_Y + (int)(GRAPH_H * level / minimum); }
+        int ReductionToPixel(int reduction) { return min(reduction, 300) * 290 / 300; }
 
         void UpdateBinding()
         {
-            bool available = IsAvailable(config->GetUint(SELECTED_CHANNEL));
+            const uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+            const bool available = IsAvailable(chanIndex);
 
-            if (!AreEncodersOccupied())
+            if (available) { SetHint("", layer, LAYERS); }
+            else { SetHint("Not available for this channel"); }
+
+            if (AreEncodersOccupied()) { return; }
+            ResetEncoderBinding();
+            if (!available) { return; }
+
+            const vector<MP_ID> ids = GetLayer(layer);
+            for (uint i = 0; i < ids.size(); i++)
             {
-                ResetEncoderBinding();
-                if (available)
+                if (ids[i] == NONE) { continue; }
+                BindEncoderSelected(i, ids[i]);
+                if (i > 0) { BindResetSelected(i, ids[i]); }
+            }
+            BindToggleSelected(0, enableId);
+        }
+
+        void UpdateCells(uint chanIndex)
+        {
+            const bool available = IsAvailable(chanIndex);
+            const bool enabled = config->GetBool(enableId, chanIndex);
+            const vector<MP_ID> active = GetLayer(layer);
+            for (uint i = 0; i < parameterCells.size(); i++)
+            {
+                if (!available || i >= parameterIds.size())
                 {
-                    BindEncoders();
+                    parameterCells[i].Hide();
+                    continue;
                 }
+                parameterCells[i].Set(config->GetParameter(parameterIds[i]), chanIndex);
+                parameterCells[i].SetActive(find(active.begin(), active.end(), parameterIds[i]) != active.end());
             }
-
-            lv_obj_set_flag(chart, LV_OBJ_FLAG_HIDDEN, !available);
-            lv_obj_set_flag(barReduction, LV_OBJ_FLAG_HIDDEN, !available);
-            lv_obj_set_flag(labelReduction, LV_OBJ_FLAG_HIDDEN, !available);
-            lv_label_set_text(labelInfo, available ?
-                (String(layer == 0 ? LV_SYMBOL_DOWN : LV_SYMBOL_UP) + String(" more functions with Up/Down (") + String(layer + 1) + String("/2)")).c_str() :
-                "Not available for this channel");
+            SetHidden(objects.dyn_state, !available);
+            SetLabelTextIfChanged(objects.dyn_state, enabled ? "ON" : "OFF");
+            SetIndicator(objects.dyn_state, enabled);
+            SetLabelTextIfChanged(objects.dyn_info, available ? "Dot: current level of this channel" : "This function is not available for the selected channel.");
         }
 
-        static void draw_event_cb(lv_event_t * e) {
-            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
+        void CalcCurve(uint chanIndex)
+        {
+            if (!IsAvailable(chanIndex)) { return; }
 
-            // only change audio-level line (series_id 1)
-            if (base_dsc->part != LV_PART_ITEMS || lv_draw_task_get_type(draw_task) != LV_DRAW_TASK_TYPE_LINE || base_dsc->id1 != 1) {
-                return;
-            }
-
-            PageDynamicsBase* page = (PageDynamicsBase*)lv_event_get_user_data(e);
-            lv_draw_line_dsc_t* line_dsc = lv_draw_task_get_line_dsc(draw_task);
-            if (!line_dsc) {
-                return;
-            }
-
-            // newest value of the moving chart
-            uint32_t point_id = (lv_chart_get_x_start_point(page->chart, page->seriesAudio) + POINTS - 1) % POINTS;
-            int32_t value = lv_chart_get_series_y_array(page->chart, page->seriesAudio)[point_id];
-            float threshold = page->config->GetFloat(page->thresholdId, page->config->GetUint(SELECTED_CHANNEL)) * 100.0f;
-            line_dsc->color = (value >= threshold) ? page->colorActive : page->colorInactive;
-        }
-
-        void DrawCurve(uint chanIndex) {
-            if (!IsAvailable(chanIndex)) {
-                return;
-            }
-
-            sCurve curve = GetCurve(chanIndex);
-            float kneeHalf = 0.5f * curve.knee;
-            int32_t* points = lv_chart_get_series_y_array(chart, seriesCurve);
-
-            for (uint pixel = 0; pixel < POINTS; pixel++) {
-                float inputLevel = (60.0f * ((float)pixel/(float)(POINTS - 1))) - 60.0f; // from -60 dB to 0 dB
+            const sCurve curve = GetCurve(chanIndex);
+            const float kneeHalf = 0.5f * curve.knee;
+            for (uint i = 0; i < std::size(curveY); i++)
+            {
+                const float inputLevel = minimum * (1.0f - (float)(i * STEP) / (float)GRAPH_W);
 
                 // same calculation as in the DSP
                 float over = curve.direction * (inputLevel - curve.threshold);
@@ -187,13 +193,43 @@ class PageDynamicsBase: public Page {
                 } else if (over < kneeHalf) {
                     over = (over + kneeHalf) * (over + kneeHalf) / (2.0f * curve.knee);
                 }
-                float reduction = min(over * curve.slope, curve.range);
-                float gain = curve.dry + curve.wet * powf(10.0f, reduction / -20.0f);
-                float outputLevel = inputLevel + 20.0f * log10f(max(gain, 1e-6f));
-
-                points[pixel] = max(-12000.0f, min(outputLevel * 100.0f, 0.0f)); // chart is scaled by 100
+                const float reduction = min(over * curve.slope, curve.range);
+                const float gain = curve.dry + curve.wet * powf(10.0f, reduction / -20.0f);
+                const float outputLevel = inputLevel + 20.0f * log10f(max(gain, 1e-6f));
+                curveY[i] = LevelToY(max(minimum, min(outputLevel, 0.0f)));
             }
-            lv_chart_refresh(chart);
+            thresholdX = LevelToX(max(minimum, min(curve.threshold, 0.0f)));
+        }
+
+        void DrawGraph(Canvas& canvas)
+        {
+            const uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+            for (int db = (int)minimum; db <= 0; db += 10)
+            {
+                canvas.Fill(LevelToX(db), GRAPH_Y, 1, GRAPH_H, UiColor::Grid());
+                canvas.Fill(GRAPH_X, LevelToY(db), GRAPH_W, 1, UiColor::Grid());
+                canvas.Text(LevelToX(db) - 15, GRAPH_Y + GRAPH_H + 6, 30, String(db), UiColor::Dim(), LV_TEXT_ALIGN_CENTER);
+                canvas.Text(0, LevelToY(db) - 6, GRAPH_X - 5, String(db), UiColor::Dim(), LV_TEXT_ALIGN_RIGHT);
+            }
+            if (!IsAvailable(chanIndex)) { return; }
+
+            canvas.Line(LevelToX(minimum), LevelToY(minimum), LevelToX(0), LevelToY(0), UiColor::Axis(), 1);
+            canvas.Fill(thresholdX, GRAPH_Y, 1, GRAPH_H, UiColor::Text());
+
+            const lv_color_t color = config->GetBool(enableId, chanIndex) ? UiColor::Accent() : UiColor::Axis();
+            for (uint i = 1; i < std::size(curveY); i++)
+            {
+                canvas.Line(GRAPH_X + (i - 1) * STEP, curveY[i - 1], GRAPH_X + i * STEP, curveY[i], color, 3);
+            }
+            if (dotX >= 0) { canvas.Fill(dotX - DOT, dotY - DOT, 2 * DOT + 1, 2 * DOT + 1, UiColor::Green(), DOT); }
+        }
+
+        void DrawReduction(Canvas& canvas)
+        {
+            const int reduction = ReductionToPixel(lastReduction);
+            canvas.Fill(6, 6, 14, reduction, UiColor::Accent());
+            canvas.Fill(6, 6 + reduction, 14, 290 - reduction, UiColor::Off());
+            for (int db = 10; db < 30; db += 10) { canvas.Fill(1, 6 + ReductionToPixel(db * 10), 5, 1, UiColor::Dim()); }
         }
 };
 

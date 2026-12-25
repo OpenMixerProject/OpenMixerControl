@@ -1,4 +1,7 @@
 #pragma once
+
+#include <sys/stat.h>
+#include <time.h>
 #include "page.h"
 
 using namespace std;
@@ -7,51 +10,140 @@ using enum MP_ID;
 namespace OMC
 {
 
+// List of the scene-files. Loading and overwriting has to be confirmed. Also used for the button "Library"
 class PageScenes: public Page
 {
     private:
+
+        static constexpr int SCENES = 100;
+        static constexpr int ROWS = 8;
+
+        lv_obj_t* rows[ROWS] = {};
         int configindex = 0;
+        String message;
+        bool failed = false;
+        uint32_t messageTime = 0;
 
     public:
+
         PageScenes(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 7;
+            tabIndex0 = 11;
+        }
+
+        void OnInit() override
+        {
+            lv_obj_t* widgets[ROWS] = { objects.scene_1, objects.scene_2, objects.scene_3, objects.scene_4, objects.scene_5, objects.scene_6, objects.scene_7, objects.scene_8 };
+            std::copy(begin(widgets), end(widgets), rows);
+        }
+
+        vector<String> GetTabs(uint& activeTab) override
+        {
+            activeTab = 0;
+            return { "Scenes" };
         }
 
         void OnShow() override
         {
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, "Select Scene");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, "Load");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, "Save");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6);
+            // a loaded scene selects its page again, the result has to stay visible
+            if (lv_tick_elaps(messageTime) > 2000) { message = ""; }
+            SetHint(String(LV_SYMBOL_UP) + LV_SYMBOL_DOWN + " Scene");
+            if (!AreEncodersOccupied())
+            {
+                ResetEncoderBinding();
+                SetButton(1, "Load");
+                SetButton(5, "Save");
+            }
+            UpdateView();
+        }
+
+        void OnChange(bool force_update) override
+        {
+            if (config->HasParameterChanged(DISPLAY_UP)) { Select(-1); }
+            if (config->HasParameterChanged(DISPLAY_DOWN)) { Select(1); }
         }
 
         void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
         {
-            switch (surface_element_id)
-            {
-                case SurfaceElementId::DISPLAY_ENCODER_1:
-                    configindex = helper->CheckBoundaries(configindex, amount, 0, 99);
-                    break;
-                default:
-                    break;
-            }
+            if (surface_element_id == EncoderId(0)) { Select(amount); }
         }
 
         void OnChangeCustomButton(SurfaceElementId surface_element_id) override
         {
-            switch (surface_element_id)
+            struct stat info;
+            const bool exists = GetInfo(configindex, info);
+
+            if (surface_element_id == ButtonId(1))
             {
-                case SurfaceElementId::DISPLAY_ENCODER_BUTTON_2:
-                    config->Load(configindex);
-                    break;
-                case SurfaceElementId::DISPLAY_ENCODER_BUTTON_6:
-                    config->Save(configindex);
-                    break;
-                default:
-                    break;
+                if (!exists) { SetMessage("This scene is empty", true); }
+                else if (Confirm(1)) { const bool ok = config->Load(configindex); SetMessage(ok ? "Scene loaded" : "Loading failed", !ok); }
+                else { SetMessage("Press \"Load\" again to replace all current settings", false); }
             }
+            else if (surface_element_id == ButtonId(5))
+            {
+                if (!exists || Confirm(5)) { const bool ok = config->Save(configindex); SetMessage(ok ? "Scene saved" : "Saving failed", !ok); }
+                else { SetMessage("Press \"Save\" again to overwrite this scene", false); }
+            }
+        }
+
+        void OnConfirmTimeout() override
+        {
+            SetMessage("", false);
+        }
+
+    private:
+
+        void Select(int amount)
+        {
+            CancelConfirm();
+            configindex = helper->CheckBoundaries(configindex, amount, 0, SCENES - 1);
+            SetMessage("", false);
+        }
+
+        void SetMessage(const String& text, bool isError)
+        {
+            message = text;
+            failed = isError;
+            messageTime = lv_tick_get();
+            UpdateView();
+        }
+
+        // same filename as in Config::Save()
+        static bool GetInfo(int scene, struct stat& info)
+        {
+            return stat((String("scene") + String(scene) + ".json").c_str(), &info) == 0;
+        }
+
+        static String GetDate(const struct stat& info)
+        {
+            char text[32];
+            const time_t changed = info.st_mtime;
+            strftime(text, sizeof(text), "%d.%m.%Y  %H:%M", localtime(&changed));
+            return text;
+        }
+
+        void UpdateView()
+        {
+            const int first = max(0, min(configindex - ROWS / 2, SCENES - ROWS));
+            for (int i = 0; i < ROWS; i++)
+            {
+                // Widgets of the EEZ-Userwidget "ui_row"
+                const int scene = first + i;
+                struct stat info;
+                const bool exists = GetInfo(scene, info);
+                SetLabelTextIfChanged(lv_obj_get_child(rows[i], 0), String(scene).c_str());
+                SetLabelTextIfChanged(lv_obj_get_child(rows[i], 1), scene == 0 ? "Autosave" : exists ? (String("Scene ") + String(scene)).c_str() : "-");
+                SetLabelTextIfChanged(lv_obj_get_child(rows[i], 2), exists ? GetDate(info).c_str() : "empty");
+                lv_obj_set_state(rows[i], LV_STATE_CHECKED, scene == configindex);
+            }
+
+            struct stat info;
+            const bool exists = GetInfo(configindex, info);
+            SetLabelTextIfChanged(objects.scene_number, String(configindex).c_str());
+            SetLabelTextIfChanged(objects.scene_info, ((exists ? GetDate(info) : String("empty")) + (configindex == 0 ? "\nis overwritten automatically" : "")).c_str());
+            SetHidden(objects.scene_message, message.length() == 0);
+            SetLabelTextIfChanged(objects.scene_message, message.c_str());
+            SetIndicator(objects.scene_message, true, failed);
+            SetEncoder(0, "Select scene", String(configindex), configindex * 100 / (SCENES - 1));
         }
 };
 

@@ -1,146 +1,149 @@
 #pragma once
+
 #include "page.h"
+
 using namespace std;
 
 namespace OMC
 {
 
+// Six freely assignable channels, each one directly above its display-encoder
+//   Up/Down  -> next/previous six channels
+//   Utility  -> select a channel for each strip (encoder), Solo (button)
 class PageHome : public Page
 {
     using enum MP_ID;
 
     private:
 
-        lv_obj_t* vumeters[MAX_DISPLAY_ENCODER] =
-        {
-            objects.home_vumeter_1,
-            objects.home_vumeter_2,
-            objects.home_vumeter_3,
-            objects.home_vumeter_4,
-            objects.home_vumeter_5,
-            objects.home_vumeter_6
+        // Widgets of the EEZ-Userwidget "ui_strip"
+        struct sStrip {
+            lv_obj_t* widget;
+            lv_obj_t* color;
+            lv_obj_t* name;
+            lv_obj_t* intern;
+            lv_obj_t* fader;
+            lv_obj_t* value;
+            lv_obj_t* mute;
+            lv_obj_t* solo;
+            Canvas canvas;
+            MeterBar meter{6, 6, 16, 210};
         };
 
-        uint lastImageOffset[MAX_DISPLAY_ENCODER] = {0, 0, 0, 0, 0, 0};
-
-        uint channelindex[6] = {0, 1, 2, 3, 4, 5};
-
+        sStrip strips[MAX_DISPLAY_ENCODER];
+        uint channelindex[MAX_DISPLAY_ENCODER] = {0, 1, 2, 3, 4, 5};
 
     public:
 
         PageHome(PageBaseParameter* pagebasepar) : Page(pagebasepar)
         {
             nextPage = X32_PAGE::CONFIG;
-            tabLayer0 = objects.maintab;
             tabIndex0 = 0;
-            tabLayer1 = objects.hometab;
-            tabIndex1 = 0;
+            hasUtility = true;
         }
 
-        void OnShow() override 
+        void OnInit() override
         {
-            EncoderBind_NormalMode();
+            lv_obj_t* widgets[MAX_DISPLAY_ENCODER] = { objects.home_1, objects.home_2, objects.home_3, objects.home_4, objects.home_5, objects.home_6 };
+            for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
+            {
+                sStrip& strip = strips[i];
+                strip.widget = widgets[i];
+                strip.color = lv_obj_get_child(widgets[i], 0);
+                strip.name = lv_obj_get_child(widgets[i], 1);
+                strip.intern = lv_obj_get_child(widgets[i], 2);
+                strip.canvas.Attach(lv_obj_get_child(widgets[i], 3), [&strip](Canvas& canvas) { strip.meter.Draw(canvas); });
+                strip.fader = lv_obj_get_child(widgets[i], 4);
+                strip.value = lv_obj_get_child(widgets[i], 5);
+                strip.mute = lv_obj_get_child(widgets[i], 6);
+                strip.solo = lv_obj_get_child(widgets[i], 7);
+            }
         }
 
-        void EncoderBind_NormalMode()
+        void OnShow() override
         {
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, CHANNEL_VOLUME, channelindex[0]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE, CHANNEL_VOLUME, channelindex[1]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE, CHANNEL_VOLUME, channelindex[2]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE, CHANNEL_VOLUME, channelindex[3]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE, CHANNEL_VOLUME, channelindex[4]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, CHANNEL_VOLUME, channelindex[5]);
-
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::TOGGLE, CHANNEL_MUTE, channelindex[0]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, MixerparameterAction::TOGGLE, CHANNEL_MUTE, channelindex[1]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3, MixerparameterAction::TOGGLE, CHANNEL_MUTE, channelindex[2]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4, MixerparameterAction::TOGGLE, CHANNEL_MUTE, channelindex[3]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5, MixerparameterAction::TOGGLE, CHANNEL_MUTE, channelindex[4]);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6, MixerparameterAction::TOGGLE, CHANNEL_MUTE, channelindex[5]);
+            UpdateBinding();
         }
 
-        void EncoderBind_EditMode()
+        void OnUtility(bool active) override
         {
-            String edittext = String("\n\nSelect ") + String(LV_SYMBOL_REFRESH);
-
-            // Show the Channelname
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, config->GetString(CHANNEL_NAME, channelindex[0]) + edittext);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, config->GetString(CHANNEL_NAME, channelindex[1]) + edittext);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, config->GetString(CHANNEL_NAME, channelindex[2]) + edittext);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, config->GetString(CHANNEL_NAME, channelindex[3]) + edittext);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, config->GetString(CHANNEL_NAME, channelindex[4]) + edittext);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, config->GetString(CHANNEL_NAME, channelindex[5]) + edittext);
-
-            // Button has no function in this mode
-            config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1);
-            config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2);
-            config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3);
-            config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4);
-            config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5);
-            config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6);
+            UpdateBinding();
         }
 
         void OnChange(bool force_update) override
         {
-            if (config->HasParameterChanged(CHANNEL_NAME) || force_update)
-            {
-                lv_label_set_text(objects.home_ch_1, config->GetString(CHANNEL_NAME, channelindex[0]).c_str());
-                lv_label_set_text(objects.home_ch_2, config->GetString(CHANNEL_NAME, channelindex[1]).c_str());
-                lv_label_set_text(objects.home_ch_3, config->GetString(CHANNEL_NAME, channelindex[2]).c_str());
-                lv_label_set_text(objects.home_ch_4, config->GetString(CHANNEL_NAME, channelindex[3]).c_str());
-                lv_label_set_text(objects.home_ch_5, config->GetString(CHANNEL_NAME, channelindex[4]).c_str());
-                lv_label_set_text(objects.home_ch_6, config->GetString(CHANNEL_NAME, channelindex[5]).c_str());
-            }
+            if (config->HasParameterChanged(DISPLAY_UP)) { ShiftChannels(-1); force_update = true; }
+            if (config->HasParameterChanged(DISPLAY_DOWN)) { ShiftChannels(1); force_update = true; }
 
-            if (config->HasParameterChanged(DISPLAY_UTILITY))
+            for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
             {
-                if (config->GetBool(DISPLAY_UTILITY))
+                const uint channel = channelindex[i];
+                if (force_update || config->HasParametersChanged({CHANNEL_NAME, CHANNEL_NAME_INTERN, CHANNEL_COLOR, CHANNEL_VOLUME, CHANNEL_MUTE, CHANNEL_SOLO}, channel))
                 {
-                    EncoderBind_EditMode();
+                    sStrip& strip = strips[i];
+                    SetLabelTextIfChanged(strip.name, config->GetString(CHANNEL_NAME, channel).c_str());
+                    SetLabelTextIfChanged(strip.intern, config->GetString(CHANNEL_NAME_INTERN, channel).c_str());
+                    SetLabelTextIfChanged(strip.value, config->GetParameter(CHANNEL_VOLUME)->GetFormatedValue(channel).c_str());
+                    lv_obj_set_style_bg_color(strip.color, UiColor::Channel(config->GetUint(CHANNEL_COLOR, channel)), 0);
+                    lv_slider_set_value(strip.fader, config->GetFloat(CHANNEL_VOLUME, channel), LV_ANIM_OFF);
+                    SetIndicator(strip.mute, config->GetBool(CHANNEL_MUTE, channel), true);
+                    SetIndicator(strip.solo, config->GetBool(CHANNEL_SOLO, channel));
                 }
-                else
-                {
-                    EncoderBind_NormalMode();
-                }
+                lv_obj_set_state(strips[i].widget, LV_STATE_CHECKED, channel == config->GetUint(SELECTED_CHANNEL));
             }
         }
 
-        void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount)
+        void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
         {
-            switch(surface_element_id)
-            {
-                case SurfaceElementId::DISPLAY_ENCODER_1:
-                case SurfaceElementId::DISPLAY_ENCODER_2:
-                case SurfaceElementId::DISPLAY_ENCODER_3:
-                case SurfaceElementId::DISPLAY_ENCODER_4:
-                case SurfaceElementId::DISPLAY_ENCODER_5:
-                case SurfaceElementId::DISPLAY_ENCODER_6:
-                    {
-                        uint array_index = (uint)surface_element_id - (uint)SurfaceElementId::DISPLAY_ENCODER_1;
-                        channelindex[array_index] = helper->CheckBoundaries(channelindex[array_index], amount, 0, MAX_VCHANNELS-1);
-
-                        EncoderBind_EditMode();
-                        OnChange(true);
-                    }
-                    break;
-                default:
-                    break;
-            }
+            const uint strip = (uint)surface_element_id - (uint)SurfaceElementId::DISPLAY_ENCODER_1;
+            if (strip >= MAX_DISPLAY_ENCODER) { return; }
+            channelindex[strip] = helper->CheckBoundaries(channelindex[strip], amount, 0, MAX_VCHANNELS - 1);
+            UpdateBinding();
+            OnChange(true);
         }
 
         void OnUpdateMeters() override
         {
             for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
             {
-                int dbValue = config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, channelindex[i]);
-                uint imageOffset = helper->GetVuPixelsNonLinear(dbValue);
-                uint newImageOffset = imageOffset * -lv_obj_get_width(vumeters[i]);
-          
-                // only set new offset if it has changed
-                if (newImageOffset != lastImageOffset[i])
+                strips[i].meter.Set(strips[i].canvas, config->GetFloat(CHANNEL_METER_DECAYED_POST_GAIN, channelindex[i]));
+            }
+        }
+
+    private:
+
+        // the order of the channels stays as it was selected by the user
+        void ShiftChannels(int direction)
+        {
+            uint lowest = MAX_VCHANNELS, highest = 0;
+            for (uint channel : channelindex)
+            {
+                lowest = min(lowest, channel);
+                highest = max(highest, channel);
+            }
+            const int amount = direction > 0 ? (int)min<uint>(MAX_DISPLAY_ENCODER, MAX_VCHANNELS - 1 - highest) : -(int)min<uint>(MAX_DISPLAY_ENCODER, lowest);
+            for (uint& channel : channelindex) { channel += amount; }
+            UpdateBinding();
+        }
+
+        void UpdateBinding()
+        {
+            const bool assign = config->GetBool(DISPLAY_UTILITY);
+            SetHint(String(LV_SYMBOL_UP) + LV_SYMBOL_DOWN + " Channels   " + (assign ? "UTILITY: back" : "UTILITY: Assign"));
+
+            if (AreEncodersOccupied()) { return; }
+            ResetEncoderBinding();
+            for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
+            {
+                if (assign)
                 {
-                    lv_image_set_offset_x(vumeters[i], newImageOffset);
-                    lastImageOffset[i] = newImageOffset;
+                    SetEncoder(i, "Select channel", config->GetString(CHANNEL_NAME_INTERN, channelindex[i]));
+                    BindToggle(i, CHANNEL_SOLO, channelindex[i]);
+                }
+                else
+                {
+                    BindEncoder(i, CHANNEL_VOLUME, channelindex[i]);
+                    BindToggle(i, CHANNEL_MUTE, channelindex[i]);
                 }
             }
         }

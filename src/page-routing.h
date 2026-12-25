@@ -1,44 +1,86 @@
 #pragma once
 
 #include "page.h"
+#include "routing-names.h"
 
 using namespace std;
 
 namespace OMC
 {
 
+// Summary of all connections and presets
 class PageRouting: public Page
 {
+    using enum MP_ID;
+
+    private:
+
+        RoutingNames names;
+        vector<LVGLParameterCell> presetCells;
+
+        static constexpr const char* PRESETS[MAX_DISPLAY_ENCODER][2] = {
+            {"Everything", "Demo config"},
+            {"XLR 1-32 to", "Channel 1-32"},
+            {"Card 1-32 to", "Channel 1-32"},
+            {"XLR 1-32 to", "AES50 A 1-32"},
+            {"Card 1-32 to", "AES50 A 1-32"},
+            {"AES50 A 1-32 to", "Channel 1-32"} };
+
     public:
 
-        PageRouting(PageBaseParameter* pagebasepar) : Page(pagebasepar)
+        PageRouting(PageBaseParameter* pagebasepar) : Page(pagebasepar), names(pagebasepar->config)
 		{
             prevPage = X32_PAGE::NONE;
             nextPage = X32_PAGE::ROUTING_FPGA;
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 2;
-            tabLayer1 = objects.routingtab;
-            tabIndex1 = 0;
+            tabIndex0 = 8;
+        }
+
+        void OnInit() override
+        {
+            lv_obj_t* widgets[] = { objects.preset_1, objects.preset_2, objects.preset_3, objects.preset_4, objects.preset_5, objects.preset_6 };
+            for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
+            {
+                presetCells.push_back(LVGLParameterCell(widgets[i]));
+                presetCells[i].Set(PRESETS[i][0], PRESETS[i][1]);
+            }
         }
 
 		void OnShow() override
         {
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, "Preset:\nDemo Config");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, "Preset:\nXLR 1 - 32 to\nChannel 1 - 32");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, "Preset:\nCARD 1 - 32 to\nChannel 1 - 32");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, "Preset:\nXLR 1 - 32 to\nAES50 1 - 32");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, "Preset:\nCARD 1 - 32 to\nAES50 1 - 32");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, "Preset:\nAES50 1 - 32 to\nChannel 1 - 32");
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6);
+            if (AreEncodersOccupied()) { return; }
+            ResetEncoderBinding();
+            for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++) { SetButton(i, "Load preset"); }
+        }
+
+        void OnChange(bool force_update) override
+        {
+            if (!force_update && !config->HasParametersChanged(MP_CAT::ROUTING)) { return; }
+
+            const vector<sRoutingGroup>& fpga = names.Targets(ROUTING_STAGE::FPGA);
+            String text = String("DSP In   ") + names.Summary(ROUTING_STAGE::FPGA, fpga[0], 5) + "\n\n";
+            for (const sRoutingGroup& group : names.Targets(ROUTING_STAGE::DSP_INPUT)) { text += String(group.name) + "   " + names.Summary(ROUTING_STAGE::DSP_INPUT, group, 4) + "\n\n"; }
+            SetLabelTextIfChanged(objects.routing_summary_1, text.c_str());
+
+            text = "";
+            for (uint i = 1; i < fpga.size(); i++) { text += String(fpga[i].name) + "   " + names.Summary(ROUTING_STAGE::FPGA, fpga[i], 2) + "\n"; }
+            for (const sRoutingGroup& group : names.Targets(ROUTING_STAGE::DSP_OUTPUT)) { text += String(group.name) + "   " + names.Summary(ROUTING_STAGE::DSP_OUTPUT, group, 2) + "\n"; }
+            SetLabelTextIfChanged(objects.routing_summary_2, text.c_str());
+        }
+
+        void OnConfirmTimeout() override
+        {
+            for (LVGLParameterCell& cell : presetCells) { cell.SetActive(false); }
         }
 
         void OnChangeCustomButton(SurfaceElementId surface_element_id) override
         {
+            // presets are changing many connections, so they have to be confirmed
+            const uint preset = (uint)surface_element_id - (uint)SurfaceElementId::DISPLAY_ENCODER_BUTTON_1;
+            if (preset >= MAX_DISPLAY_ENCODER) { return; }
+            const bool confirmed = Confirm(preset);
+            presetCells[preset].SetActive(!confirmed);
+            if (!confirmed) { return; }
+
             switch (surface_element_id)
             {
                 case SurfaceElementId::DISPLAY_ENCODER_BUTTON_1:

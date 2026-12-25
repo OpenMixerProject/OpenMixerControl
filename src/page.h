@@ -10,6 +10,7 @@
 #include "page-baseparameter.h"
 #include "mixer.h"
 #include "pagebindings.h"
+#include "canvas.h"
 
 #include "eez/screens.h"
 #include "eez/images.h"
@@ -33,41 +34,53 @@ class Page : public X32Base
 
         lv_obj_t* tabLayer0 = nullptr; 
         uint32_t tabIndex0 = 0;
-        lv_obj_t* tabLayer1 = nullptr;
-        uint32_t tabIndex1 = 0;
 
         bool hideEncoders = false;
-        bool encoder_binding = false;
 
-        // encoder binding
+        // function of a display-encoder that is not directly bound to a Mixerparameter
+        struct sCell {
+            String name;
+            String value;
+            int percent = -1;       // < 0: without bar
+            String button;
+            bool highlight = false; // of the button
+        };
+
         map<SurfaceElementId, LVGLEncoderWidget*> lvgl_encoder_widgets;
-        sDisplayEncoder custom_encoder[MAX_DISPLAY_ENCODER];
+        sCell cells[MAX_DISPLAY_ENCODER];
 
         // Mute-Group-Mode uses the encoders of all pages, OnShow() is called when this mode is left
         bool AreEncodersOccupied() { return config->GetBool(MP_ID::DISPLAY_MUTE_GROUP); }
 
         bool initDone = false;
-        bool utilityMode = false;
+        bool hasUtility = false; // page has alternative functions for the button "Utility"
 
-        void BindEncoder(uint encoder, MP_ID mp_id, uint mp_index = 0);
-        void BindEncoder(SurfaceElementId encoder, MP_ID mp_id, uint mp_index = 0);
-        void BindEncoder(uint encoder, MP_ID mp_id, MP_ID mp_id_button, uint mp_index = 0);
-        void BindEncoder(SurfaceElementId encoder, MP_ID mp_id, MP_ID mp_id_button, uint mp_index = 0);
-        
-        void SetEncoder(uint encoder, MP_ID mp, String buttonPressLabel);
-        void SetEncoder(uint encoder, String label, String buttonPressLabel);
-        void SetEncoderValue(uint encoder, float enc1);
-        void SetEncoderValue(uint encoder, uint enc1);
-        void SetEncoderValue(uint encoder, int enc1);
-        void SetEncoderValuesEmpty();
-        void UnbindEncoders();
-        void UnbindEncoder(uint encoder);
-        void SetEncoderHighlight(uint encoder, bool highlight);
+        // Binding of the display-encoders, encoder = 0..5
+        SurfaceElementId EncoderId(uint encoder) { return config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, encoder); }
+        SurfaceElementId ButtonId(uint encoder) { return config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, encoder); }
+        void BindEncoder(uint encoder, MP_ID id, uint index) { config->SurfaceBind(EncoderId(encoder), MixerparameterAction::CHANGE, id, index); }
+        void BindEncoderSelected(uint encoder, MP_ID id) { config->SurfaceBind(EncoderId(encoder), MixerparameterAction::CHANGE_SELECTED_CHANNEL, id); }
+        void BindToggle(uint encoder, MP_ID id, uint index) { config->SurfaceBind(ButtonId(encoder), MixerparameterAction::TOGGLE, id, index); }
+        void BindToggleSelected(uint encoder, MP_ID id) { config->SurfaceBind(ButtonId(encoder), MixerparameterAction::TOGGLE_SELECTED_CHANNEL, id); }
+        void BindReset(uint encoder, MP_ID id, uint index) { config->SurfaceBind(ButtonId(encoder), MixerparameterAction::RESET, id, index); }
+        void BindResetSelected(uint encoder, MP_ID id) { config->SurfaceBind(ButtonId(encoder), MixerparameterAction::RESET_SELECTED_CHANNEL, id); }
+
+        // Functions of the page itself: OnChangeCustomEncoder() and OnChangeCustomButton() are called
+        void SetEncoder(uint encoder, const String& name, const String& value, int percent = -1);
+        void SetButton(uint encoder, const String& text, bool highlight = false);
+
+        // Dangerous functions have to be pressed twice, returns true at the second time
+        bool Confirm(uint encoder);
+        bool IsConfirming(uint encoder) { return confirmEncoder == (int)encoder; }
+        void CancelConfirm();
+
+        // Text on the right side of the tabs. layerCount > 1: other functions are available with Up/Down
+        void SetHint(const String& text, uint layer = 0, uint layerCount = 0);
+        // handles the buttons Up/Down, returns true if the layer has changed
+        bool ChangeLayer(uint& layer, uint layerCount);
+
+        void ResetEncoderBinding();
         void SyncEncoderWidgets(bool force);
-        void SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId elementIdButton, bool force);
-
-        void ClearEncoder(LVGLEncoderWidget *binding);
-        void ClearEncoderButton(LVGLEncoderWidget *binding);
 
         //###################################################
         //# Default implementation of virtual functions,
@@ -80,22 +93,33 @@ class Page : public X32Base
         virtual void OnChange(bool force_update) {}
         virtual void OnChangeCustomButton(SurfaceElementId surface_element_id) {}
         virtual void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) {}
+        virtual void OnUtility(bool active) {}
+        virtual void OnConfirmTimeout() {}
+        // titles of the tabs that are selected with Left/Right
+        virtual vector<String> GetTabs(uint& activeTab);
+        void UpdateTabs();
 
     public:
         Page(PageBaseParameter* pagebasepar);
 
         void Init();
         void Show();
-        void ResetEncoderBinding();
         void UpdateMeters();
         void Change(bool syncAll = false);
         void ChangeCustomButton(SurfaceElementId surface_element_id);
         void ChangeCustomEncoder(SurfaceElementId surface_element_id, int amount);
 
-        void UtilityMode(bool mode);
 
         X32_PAGE GetNextPage();
         X32_PAGE GetPrevPage();
+
+    private:
+        int confirmEncoder = -1;
+        uint32_t confirmTime = 0;
+
+        void BindMuteGroups();
+        String GetEncoderName(Mixerparameter* parameter, uint index, MixerparameterAction action);
+        void SyncEncoderWidget(uint encoder, bool force);
 };
 
 }

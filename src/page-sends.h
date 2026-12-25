@@ -1,75 +1,85 @@
 #pragma once
 
 #include "page.h"
+
 using namespace std;
 
 namespace OMC
 {
 
+// All sends of the selected channel at once, Up/Down selects the six sends above the encoders.
+// Utility changes the encoders from level to tappoint.
 class PageSends : public Page
 {
     using enum MP_ID;
 
     private:
 
-        uint bankingSends = 0;
+        uint bank = 0; // six sends each
+        vector<lv_obj_t*> widgets;
 
     public:
+
         PageSends(PageBaseParameter* pagebasepar) : Page(pagebasepar)
         {
             prevPage = X32_PAGE::EQ;
             nextPage = X32_PAGE::MAIN;
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 0;
-            tabLayer1 = objects.hometab;
-            tabIndex1 = 5;
+            tabIndex0 = 4;
             noLedOnRack = true;
+            hasUtility = true;
         }
 
-        void OnShow()
+        void OnInit() override
         {
-            //config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_REFRESH));
+            widgets = { objects.send_1, objects.send_2, objects.send_3, objects.send_4, objects.send_5, objects.send_6, objects.send_7, objects.send_8,
+                objects.send_9, objects.send_10, objects.send_11, objects.send_12, objects.send_13, objects.send_14, objects.send_15, objects.send_16 };
+        }
+
+        void OnShow() override
+        {
             UpdateBinding();
         }
 
-        /*
-        void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
-        {   
-            switch (surface_element_id)
-            {
-                case SurfaceElementId::DISPLAY_ENCODER_1:
-                
-                    bankingSends = helper->CheckBoundaries(bankingSends, amount, 0, 7);
-
-                    UpdateBinding();
-                    break;
-                default:
-                    break;
-            }
+        void OnUtility(bool active) override
+        {
+            UpdateBinding();
         }
-        */
 
         void OnChange(bool force_update) override
         {
-            uint lastBank = GetSendCount() / 2;
-            if (lastBank > 0) { lastBank--; }
+            const uint chanIndex = config->GetUint(SELECTED_CHANNEL);
+            const uint sendCount = GetSendCount();
 
-            if (config->HasParameterChanged(DISPLAY_UP))
-            {
-                bankingSends = helper->CheckBoundaries(bankingSends, -1, 0, lastBank);
-                UpdateBinding();
-            }
-            if (config->HasParameterChanged(DISPLAY_DOWN))
-            {
-                bankingSends = helper->CheckBoundaries(bankingSends, 1, 0, lastBank);
-                UpdateBinding();
-            }
             if (config->HasParameterChanged(SELECTED_CHANNEL))
             {
-                bankingSends = min(bankingSends, lastBank);
+                bank = min(bank, GetBankCount() - 1);
                 UpdateBinding();
             }
+            if (ChangeLayer(bank, GetBankCount()))
+            {
+                UpdateBinding();
+                force_update = true;
+            }
+
+            for (uint i = 0; i < widgets.size(); i++)
+            {
+                const MP_ID sendId = config->MpCalcId(CHANNEL_BUS_SEND01, i);
+                const MP_ID tapPointId = config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, i);
+                SetHidden(widgets[i], i >= sendCount);
+                if (i >= sendCount || !(force_update || config->HasParametersChanged({sendId, tapPointId}, chanIndex) || config->HasParameterChanged(CHANNEL_NAME, GetDestination(i)))) { continue; }
+
+                // Widgets of the EEZ-Userwidget "ui_send"
+                SetLabelTextIfChanged(lv_obj_get_child(widgets[i], 0), config->GetString(CHANNEL_NAME, GetDestination(i)).c_str());
+                lv_bar_set_value(lv_obj_get_child(widgets[i], 1), config->GetFloat(sendId, chanIndex), LV_ANIM_OFF);
+                const float level = config->GetFloat(sendId, chanIndex);
+                SetLabelTextIfChanged(lv_obj_get_child(widgets[i], 2), level <= CHANNEL_VOLUME_MIN ? "Off" : String(level, 1).c_str());
+                SetLabelTextIfChanged(lv_obj_get_child(widgets[i], 3), config->GetParameter(tapPointId)->GetFormatedValue(chanIndex).c_str());
+                lv_obj_set_state(widgets[i], LV_STATE_CHECKED, i / MAX_DISPLAY_ENCODER == bank);
+            }
+            SetHidden(objects.sends_info, sendCount > 0);
         }
+
+    private:
 
         // channels: 16 Mixbusses, Mixbusses, Main L/R and Sub: 6 matrices
         uint GetSendCount()
@@ -89,35 +99,31 @@ class PageSends : public Page
             return 0;
         }
 
+        uint GetBankCount() { return max(1u, (GetSendCount() + MAX_DISPLAY_ENCODER - 1) / MAX_DISPLAY_ENCODER); }
+
+        // vchannel of the mixbus or matrix
+        uint GetDestination(uint send)
+        {
+            return send + (GetSendCount() == BUS_SENDS ? (uint)X32_VCHANNEL_BLOCK::BUS : (uint)X32_VCHANNEL_BLOCK::MATRIX);
+        }
+
         void UpdateBinding()
         {
-            if (AreEncodersOccupied())
-            {
-                return;
-            }
+            const bool tapPoint = config->GetBool(DISPLAY_UTILITY);
+            const uint sendCount = GetSendCount();
 
+            if (sendCount > 0) { SetHint(tapPoint ? "UTILITY: Level" : "UTILITY: Tappoint", bank, GetBankCount()); }
+            else { SetHint(""); }
+
+            if (AreEncodersOccupied()) { return; }
             ResetEncoderBinding();
-
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_INSERT_SOURCE);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::RESET_SELECTED_CHANNEL, CHANNEL_INSERT_SOURCE);
-
-            if (GetSendCount() == 0)
+            for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
             {
-                lv_label_set_text(objects.current_channel_sends_info,"Not available for this channel");
-                return;
-            }
-
-            lv_label_set_text(objects.current_channel_sends_info, (String("more Sends with Up/Down (") + String((bankingSends * 2) + 1) + String("/") + String((bankingSends * 2) + 2) + String(" from ") + String(GetSendCount()) + ")").c_str());
-
-            for (uint i = 0; i < 2; i++)
-            {
-                MP_ID sendId = config->MpCalcId(CHANNEL_BUS_SEND01, bankingSends * 2 + i);
-                MP_ID tapPointId = config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, bankingSends * 2 + i);
-
-                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_2, i * 2), MixerparameterAction::CHANGE_SELECTED_CHANNEL, sendId);
-                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, i * 2), MixerparameterAction::RESET_SELECTED_CHANNEL, sendId);
-                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_3, i * 2), MixerparameterAction::CHANGE_SELECTED_CHANNEL, tapPointId);
-                config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_3, i * 2), MixerparameterAction::RESET_SELECTED_CHANNEL, tapPointId);
+                const uint send = bank * MAX_DISPLAY_ENCODER + i;
+                if (send >= sendCount) { break; }
+                const MP_ID id = config->MpCalcId(tapPoint ? CHANNEL_BUS_SEND01_TAPPOINT : CHANNEL_BUS_SEND01, send);
+                BindEncoderSelected(i, id);
+                BindResetSelected(i, id);
             }
         }
 };

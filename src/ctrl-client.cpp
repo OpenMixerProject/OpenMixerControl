@@ -19,7 +19,6 @@
 #include "page-routing-fpga.h"
 #include "page-routing-channels.h"
 #include "page-routing-dsp.h"
-#include "page-library.h"
 #include "page-effects.h"
 #include "page-setup.h"
 #include "page-setup-card.h"
@@ -278,7 +277,7 @@ void CtrlClient::Tick100ms()
 		{
 			// show DSP debug infos
 			char text[160];
-			snprintf(text, sizeof(text), "DSP1 L: %.0f %% V: v%.2f G: %.0f DSP2 L: %.1f %% V: v%.2f G: %.0f H: %.0f free", 
+			snprintf(text, sizeof(text), "DSP1 %.0f %%  v%.2f  Glitches %.0f\nDSP2 %.1f %%  v%.2f  Glitches %.0f  H %.0f", 
 				(double)((state->dspLoad[0] * 100)/DSP1_100_PERCENT_CYCLES), (double)state->dspVersion[0], (double)state->dspAudioGlitchCounter[0], /*mixer->dsp->spi->GetDspTxQueueLength(0),*/
 				(double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
 			);
@@ -318,7 +317,7 @@ void CtrlClient::Tick1000ms()
 void CtrlClient::InitPagesAndGUI()
 {
 	// Show OMC Version and builddate in GUI Header -> OMC vX.X.X build on 01.01.1999 
-	lv_label_set_text_fmt(objects.header_omc_version, "OMC %s build on %s at %s", GIT_VERSION, __DATE__, __TIME__);
+	lv_label_set_text_fmt(objects.header_omc_version, "OMC %s built on %s at %s", GIT_VERSION, __DATE__, __TIME__);
 
 	PageBaseParameter* pagebasepar = new PageBaseParameter(app, config, state, helper, surface);
 	
@@ -341,7 +340,7 @@ void CtrlClient::InitPagesAndGUI()
 	pages[X32_PAGE::ABOUT] = new PageAbout(pagebasepar);
 	pages[X32_PAGE::DEBUG] = new PageDebug(pagebasepar);
 	pages[X32_PAGE::PROTOTYPEGUI] = new PagePrototypeGui(pagebasepar);
-	pages[X32_PAGE::LIBRARY] = new PageLibrary(pagebasepar);
+	pages[X32_PAGE::LIBRARY] = new PageScenes(pagebasepar);
 	pages[X32_PAGE::EFFECTS] = new PageEffects(pagebasepar);
 	pages[X32_PAGE::SCENES] = new PageScenes(pagebasepar);
 	
@@ -439,40 +438,13 @@ void CtrlClient::syncGuiOrLcd() {
 			CHANNEL_COLOR}, chanIndex)
 		)
 	{
-		lv_color_t color = lv_color_make(0, 0, 0);
-
-		switch (config->GetUint(CHANNEL_COLOR, chanIndex))
-		{
-			case SURFACE_COLOR_BLACK:
-				color = lv_color_make(0, 0, 0);
-				break;
-			case SURFACE_COLOR_RED:
-				color = lv_color_make(255, 0, 0);
-				break;
-			case SURFACE_COLOR_GREEN:
-				color = lv_color_make(0, 255, 0);
-				break;
-			case SURFACE_COLOR_YELLOW:
-				color = lv_color_make(255, 255, 0);
-				break;
-			case SURFACE_COLOR_BLUE:
-				color = lv_color_make(0, 0, 255);
-				break;
-			case SURFACE_COLOR_PINK:
-				color = lv_color_make(255, 0, 255);
-				break;
-			case SURFACE_COLOR_CYAN:
-				color = lv_color_make(0, 255, 255);
-				break;
-			case SURFACE_COLOR_WHITE:
-				color = lv_color_make(255, 255, 255);
-				break;
-		}
-
 		lv_label_set_text(objects.current_channel_number, config->GetString(CHANNEL_NAME, chanIndex).c_str());
 		lv_label_set_text(objects.current_channel_name, config->GetString(CHANNEL_NAME_INTERN, chanIndex).c_str());
-		lv_obj_set_style_bg_color(objects.current_channel_color, color, 0);
+		lv_obj_set_style_bg_color(objects.current_channel_color, UiColor::Channel(config->GetUint(CHANNEL_COLOR, chanIndex)), 0);
 	}
+
+	SetIndicator(objects.header_solo, config->GetBool(SOLO_ACTIVE));
+	SetIndicator(objects.header_mute, config->GetBool(CHANNEL_MUTE, chanIndex), true);
 }
 
 // sync mixer state to Surface

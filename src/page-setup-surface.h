@@ -314,10 +314,7 @@ class PageSetupSurface: public Page
         {
             prevPage = X32_PAGE::SETUP_CARD ;
             nextPage = X32_PAGE::ABOUT;
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 3;
-            tabLayer1 = objects.setuptab;
-            tabIndex1 = 2;
+            tabIndex0 = 14;
         }
 
         void OnInit() override
@@ -382,16 +379,13 @@ class PageSetupSurface: public Page
 
         void OnShow() override
         {
-            //config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, BANKING_ASSIGN);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, LV_SYMBOL_REFRESH);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, LV_SYMBOL_REFRESH);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, LV_SYMBOL_REFRESH);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, String(LV_SYMBOL_REFRESH) + String("\n\n") + LV_SYMBOL_SAVE + String(" Apply"));
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, String(LV_SYMBOL_REFRESH) + String("\n\n") + LV_SYMBOL_SAVE + String(" Apply"));
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5);
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, String(LV_SYMBOL_REFRESH) + String("\n\n") + LV_SYMBOL_SAVE + String(" Apply"));
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6);
+            if (!AreEncodersOccupied())
+            {
+                ResetEncoderBinding();
+                static const char* titles[MAX_DISPLAY_ENCODER] = { "Bank", "Control", "Group", "Parameter", "Action", "Channel / Index" };
+                for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++) { SetEncoder(i, titles[i], "Select"); }
+                for (uint i = 3; i < MAX_DISPLAY_ENCODER; i++) { SetButton(i, "Apply"); }
+            }
 
             UpdateBank();
         }

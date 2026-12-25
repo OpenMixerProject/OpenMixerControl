@@ -1,4 +1,5 @@
 #pragma once
+
 #include "page.h"
 
 using namespace std;
@@ -7,85 +8,127 @@ using enum MP_ID;
 namespace OMC
 {
 
-class PageRta : public Page 
+// Spectrum of DSP2 and the two oscillators
+class PageRta : public Page
 {
-     private:
-        lv_chart_series_t* chartSeriesRta;
-        uint8_t updateRateReducer = 0;
+    private:
 
-        static void draw_event_cb(lv_event_t * e)
-        {
-            lv_draw_task_t * draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t * base_dsc = (lv_draw_dsc_base_t *)lv_draw_task_get_draw_dsc(draw_task);
+        static constexpr int GRAPH_X = 34, GRAPH_Y = 10, GRAPH_H = 288, BAR = 10, GAP = 1;
+        static constexpr float MINIMUM = -90.0f; // dBFS
+        static constexpr uint PEAK_TIME = 30;    // x 50ms
 
-            if(base_dsc->part != LV_PART_ITEMS) {
-                return;
-            }
-
-            lv_draw_fill_dsc_t * fill_dsc = lv_draw_task_get_fill_dsc(draw_task);
-            if(fill_dsc) {
-                lv_obj_t * chart = lv_event_get_target_obj(e);
-                int32_t * y_array = lv_chart_get_series_y_array(chart, lv_chart_get_series_next(chart, NULL));
-                int32_t v = y_array[base_dsc->id2];
-
-                uint8_t ratio = (uint8_t)(v * 255 / -1200);
-                fill_dsc->color = lv_color_mix(lv_palette_main(LV_PALETTE_GREEN), lv_palette_main(LV_PALETTE_RED), ratio);
-            }
-        }
+        Canvas canvas;
+        int level[RTA_BANDS] = {};
+        int peak[RTA_BANDS] = {};
+        uint peakAge[RTA_BANDS] = {};
+        bool hold = false;
+        bool freeze = false;
 
     public:
+
         PageRta(PageBaseParameter* pagebasepar) : Page(pagebasepar)
         {
             prevPage = X32_PAGE::METERS;
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 1;
-            tabLayer1 = objects.meterstab;
-            tabIndex1 = 1;
+            tabIndex0 = 7;
         }
 
         void OnInit() override
         {
-             // setup bar-graph for RTA-analyzer
-            lv_chart_set_type(objects.rta_chart, LV_CHART_TYPE_BAR);
-            lv_chart_set_point_count(objects.rta_chart, 64);
-            lv_chart_set_range(objects.rta_chart, LV_CHART_AXIS_PRIMARY_Y, -1200, 0);
-            lv_obj_set_style_pad_column(objects.rta_chart, -1, LV_PART_MAIN);
-            lv_obj_set_style_pad_column(objects.rta_chart, -1, LV_PART_ITEMS);
-            lv_obj_set_size(objects.rta_chart, 640, 275);
-
-            chartSeriesRta = lv_chart_add_series(objects.rta_chart, lv_color_hex(0xff0000), LV_CHART_AXIS_PRIMARY_Y);
-            lv_obj_add_event_cb(objects.rta_chart, draw_event_cb, LV_EVENT_DRAW_TASK_ADDED, NULL);
-            lv_obj_add_flag(objects.rta_chart, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+            canvas.Attach(objects.rta_canvas, [this](Canvas& c) { Draw(c); });
         }
 
         void OnShow() override
         {
-            uint dsp2_rta_input = MAX_DSP1_TO_FPGA_CHANNELS + MAX_DSP1_TO_DSP2_CHANNELS - 1;
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, ROUTING_DSP_OUTPUT, dsp2_rta_input);
+            SetHint("top = 0 dBFS");
+            if (AreEncodersOccupied()) { return; }
+            ResetEncoderBinding();
+            BindEncoder(0, ROUTING_DSP_OUTPUT, DSP_OUTPUT_IDX_RTA);
+            BindEncoder(1, ROUTING_DSP_OUTPUT_TAPPOINT, DSP_OUTPUT_IDX_RTA);
+            SetButton(0, "Peak hold", hold);
+            SetButton(1, "Freeze", freeze);
+            for (uint i = 0; i < 2; i++)
+            {
+                BindEncoder(2 + i * 2, OSC_FREQUENCY, i);
+                BindReset(2 + i * 2, OSC_FREQUENCY, i);
+                BindEncoder(3 + i * 2, OSC_LEVEL, i);
+                BindReset(3 + i * 2, OSC_LEVEL, i);
+            }
+        }
 
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE, MONITOR_VOLUME);
-            
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE, OSC_FREQUENCY, 0);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE, OSC_LEVEL, 0);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE, OSC_FREQUENCY, 1);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, OSC_LEVEL, 1);
+        void OnChange(bool force_update) override
+        {
+            if (config->HasParameterChanged(SAMPLERATE)) { canvas.Invalidate(); }
+        }
+
+        void OnChangeCustomButton(SurfaceElementId surface_element_id) override
+        {
+            if (surface_element_id == ButtonId(0)) { hold = !hold; SetButton(0, "Peak hold", hold); }
+            if (surface_element_id == ButtonId(1)) { freeze = !freeze; SetButton(1, "Freeze", freeze); }
         }
 
         void OnUpdateMeters() override
         {
-            // //if (updateRateReducer < 1) {
-            // //    updateRateReducer++;
-            // //    return;
-            // //}
-            // updateRateReducer = 0;
+            if (freeze) { return; }
 
-            // for (uint8_t i = 0; i < 64; i++) {
-            //     // convert linear value to logarithmic value
-            //     float currentValue = helper->sample2Dbfs(state->rtaData[i]); // value between -120 ... 0dBfs
-            //     currentValue *= 10.0f;
-            //     lv_chart_set_next_value(objects.rta_chart, chartSeriesRta, (int32_t)currentValue);
-            // }
-        }      
+            canvas.BeginChanges();
+            for (uint i = 0; i < RTA_BANDS; i++)
+            {
+                // DSP2 uses a Hann-window without compensation, so a full-scale sine has only half of its amplitude
+                const float amplitude = state->rtaData[i];
+                const float db = amplitude > 1.0f ? 20.0f * log10f(amplitude / 1073741824.0f) : -120.0f;
+                const int newLevel = (int)(max(0.0f, min(1.0f, 1.0f - db / MINIMUM)) * GRAPH_H);
+
+                int newPeak = peak[i];
+                peakAge[i]++;
+                if (newLevel >= peak[i]) { newPeak = newLevel; peakAge[i] = 0; }
+                else if (!hold && peakAge[i] > PEAK_TIME) { newPeak = max(newLevel, peak[i] - 4); }
+
+                if (newLevel == level[i] && newPeak == peak[i]) { continue; }
+                const int high = max(max(level[i], newLevel), max(peak[i], newPeak)) + 2;
+                const int low = min(min(level[i], newLevel), min(peak[i], newPeak)) - 1; // the line of the peak has two pixels
+                level[i] = newLevel;
+                peak[i] = newPeak;
+                canvas.Invalidate(BandX(i), GRAPH_Y + GRAPH_H - high, BAR, high - low);
+            }
+            canvas.EndChanges();
+        }
+
+    private:
+
+        static int BandX(uint band) { return GRAPH_X + 2 + (int)band * (BAR + GAP); }
+
+        // center of a band, see rtaProcess() of DSP2: FFT with 512 points
+        float BandFrequency(float band) { return config->GetUint(SAMPLERATE) / 512.0f * 255.0f * (expf(0.07f * band) - 1.0f) / 81.2694638f; }
+
+        void Draw(Canvas& c)
+        {
+            for (int db = (int)MINIMUM; db <= 0; db += 10)
+            {
+                const int y = GRAPH_Y + (int)(GRAPH_H * db / MINIMUM);
+                c.Fill(GRAPH_X, y, RTA_BANDS * (BAR + GAP) - GAP, 1, UiColor::Grid());
+                c.Text(0, y - 6, GRAPH_X - 5, String(db), UiColor::Dim(), LV_TEXT_ALIGN_RIGHT);
+            }
+
+            static const int freqs[] = { 100, 200, 500, 1000, 2000, 5000, 10000, 20000 };
+            for (int freq : freqs)
+            {
+                const float position = logf(freq / BandFrequency(1.0f) * (expf(0.07f) - 1.0f) + 1.0f) / 0.07f;
+                if (position > RTA_BANDS) { continue; }
+                const int x = GRAPH_X + 2 + BAR / 2 + (int)(position * (BAR + GAP));
+                c.Fill(x, GRAPH_Y + GRAPH_H, 1, 4, UiColor::Axis());
+                c.Text(x - 25, GRAPH_Y + GRAPH_H + 7, 50, freq >= 1000 ? String(freq / 1000) + " kHz" : String(freq) + " Hz", UiColor::Dim(), LV_TEXT_ALIGN_CENTER);
+            }
+
+            const int yellow = (int)(GRAPH_H * (1.0f - 18.0f / -MINIMUM)), red = (int)(GRAPH_H * (1.0f - 6.0f / -MINIMUM)), bottom = GRAPH_Y + GRAPH_H;
+            for (uint i = 0; i < RTA_BANDS; i++)
+            {
+                const int x = BandX(i);
+                c.Fill(x, bottom - min(level[i], yellow), BAR, min(level[i], yellow), UiColor::Green());
+                if (level[i] > yellow) { c.Fill(x, bottom - min(level[i], red), BAR, min(level[i], red) - yellow, UiColor::Yellow()); }
+                if (level[i] > red) { c.Fill(x, bottom - level[i], BAR, level[i] - red, UiColor::Red()); }
+                if (peak[i] > 0) { c.Fill(x, bottom - peak[i] - 1, BAR, 2, UiColor::Text()); }
+            }
+        }
 };
 
 }

@@ -15,10 +15,7 @@ class PagePrototypeGui: public Page
     public:
         PagePrototypeGui(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
             prevPage = X32_PAGE::DEBUG;
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 3;
-            tabLayer1 = objects.setuptab;
-            tabIndex1 = 5;
+            tabIndex0 = 17;
         } 
 
         void OnInit() override

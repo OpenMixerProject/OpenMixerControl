@@ -1,253 +1,224 @@
 #pragma once
+
 #include "page.h"
+#include "routing-names.h"
+
 using namespace std;
 
 namespace OMC
 {
 
-class PageEffects: public Page {
+// Effects of DSP2
+//   Left/Right -> slot 1-8
+//   Up/Down    -> next/previous row of parameters, the row is directly connected to the encoders 2-6
+//   Encoder 1  -> select an effect, it's installed after pressing the button
+class PageEffects: public Page
+{
+    using enum MP_ID;
 
     private:
 
+        static constexpr uint COLUMNS = MAX_DISPLAY_ENCODER - 1; // encoder 1 selects the effect
+        static constexpr uint ROWS = 4;                          // visible rows
+
+        RoutingNames names;
+        vector<LVGLParameterCell> parameterCells;
         uint selectedFx = 0;
-        uint selectedFxBefore = 0;
-
-        uint banking = 0;
-        uint bankingBefore = 0;
-
-        // number of rows in the table: 3 rows for the name, the remaining rows are for the parameters
-        static constexpr uint FX_TABLE_ROWS = 102;
-
-        vector<MP_CAT> filter_cat_fx = {
-            MP_CAT::FX_PARAMETER_REVERB,
-            MP_CAT::FX_PARAMETER_CHORUS,
-            MP_CAT::FX_PARAMETER_DELAY,
-            MP_CAT::FX_PARAMETER_TRANSIENTSHAPER,
-            MP_CAT::FX_PARAMETER_OVERDRIVE,
-            MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR,
-            MP_CAT::FX_PARAMETER_DYNAMICEQ,
-            MP_CAT::FX_PARAMETER_DEFEEDBACK,
-            MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
-            MP_CAT::FX_PARAMETER_GUITARAMP,
-            MP_CAT::FX_PARAMETER_ROOMCAL
-        };
-
-        bool HasFx(uint slot)
-        {
-            return config->GetUint(FX_TYPE, slot) != (uint)FX_TYPE::NONE;
-        }
-
-        int ParameterCount(uint slot)
-        {
-            enum FX_TYPE fxtype = (enum FX_TYPE)config->GetUint(FX_TYPE, slot);
-
-            if (fxtype == FX_TYPE::NONE)
-            {
-                return 0;
-            }
-
-            return config->GetFxParameterCountFromType(fxtype);
-        }
+        uint row = 0;
+        uint firstRow = 0; // of the visible rows
+        int selectedType = 0; // not installed yet, if it differs from the current effect
 
     public:
-        PageEffects(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
-            tabLayer0 = objects.maintab;
-            tabIndex0 = 5;
+
+        PageEffects(PageBaseParameter* pagebasepar) : Page(pagebasepar), names(pagebasepar->config)
+        {
+            tabIndex0 = 10;
+        }
+
+        void OnInit() override
+        {
+            lv_obj_t* parent = lv_obj_get_parent(objects.fx_1);
+            const uint firstCell = lv_obj_get_index(objects.fx_1);
+            for (uint i = 0; i < COLUMNS * ROWS; i++) { parameterCells.push_back(LVGLParameterCell(lv_obj_get_child(parent, firstCell + i))); }
         }
 
         void OnShow() override
         {
-            config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_REFRESH) + "\nSelect FX");
-            
-            lv_table_set_column_count(objects.fxtable, 8);
-            lv_table_set_row_count(objects.fxtable, FX_TABLE_ROWS);
-            for (uint8_t i = 0; i < MAX_FX_SLOTS; i++) {
-                lv_table_set_column_width(objects.fxtable, i, DISPLAY_RESOLUTION_X / 8);
+            selectedType = GetType(selectedFx);
+            UpdateBinding();
+        }
+
+        vector<String> GetTabs(uint& activeTab) override
+        {
+            vector<String> titles;
+            for (uint i = 0; i < MAX_FX_SLOTS; i++) { titles.push_back(String(i + 1) + " " + GetTypeName(GetType(i))); }
+            activeTab = selectedFx;
+            return titles;
+        }
+
+        void OnChange(bool force_update) override
+        {
+            uint slot = selectedFx;
+            if (config->HasParameterChanged(DISPLAY_LEFT)) { slot = (slot + MAX_FX_SLOTS - 1) % MAX_FX_SLOTS; }
+            if (config->HasParameterChanged(DISPLAY_RIGHT)) { slot = (slot + 1) % MAX_FX_SLOTS; }
+            if (slot != selectedFx || config->HasParameterChanged(FX_TYPE))
+            {
+                if (slot != selectedFx || config->HasParameterChanged(FX_TYPE, slot))
+                {
+                    selectedFx = slot;
+                    selectedType = GetType(slot);
+                    row = 0;
+                    UpdateBinding();
+                }
+                UpdateTabs();
+                force_update = true;
             }
+
+            if (ChangeLayer(row, GetRowCount()))
+            {
+                UpdateBinding();
+                force_update = true;
+            }
+
+            bool changed = force_update || config->HasParametersChanged({ROUTING_DSP_OUTPUT, ROUTING_DSP_INPUT, CHANNEL_INSERT_SOURCE, CHANNEL_NAME});
+            for (uint i = 0; !changed && i < GetParameterCount(); i++) { changed = config->HasParameterChanged(GetParameterId(i), selectedFx); }
+            if (changed) { UpdateView(); }
         }
 
         void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
         {
-            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_1)
+            if (surface_element_id != EncoderId(0)) { return; }
+            const int count = (int)FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE;
+            selectedType = ((selectedType + amount) % count + count) % count;
+            UpdateTypeEncoder();
+        }
+
+        void OnChangeCustomButton(SurfaceElementId surface_element_id) override
+        {
+            if (surface_element_id == ButtonId(0))
             {
-                // ENCODER 1 -> select new FX
-                // calculate new FX-Type based on current FX-Type and encoder turn amount
-                enum FX_TYPE newFxType = (enum FX_TYPE)(config->GetUint(FX_TYPE, selectedFx) + amount);
-                if (newFxType < FX_TYPE::NONE)
+                if (selectedType != GetType(selectedFx) && GetBlockingSlot() < 0) { config->Set(FX_TYPE, selectedType, selectedFx); }
+                return;
+            }
+
+            // room calibration plays a loud noise
+            for (uint i = 0; i < COLUMNS; i++)
+            {
+                if (surface_element_id != ButtonId(i + 1) || GetParameterId(row * COLUMNS + i) != FX_ROOMCAL_PERFORMCALIBRATION) { continue; }
+                if (config->GetBool(FX_ROOMCAL_PERFORMCALIBRATION, selectedFx) || Confirm(i + 1))
                 {
-                    newFxType = (enum FX_TYPE)((int)FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE - 1);
+                    config->Toggle(FX_ROOMCAL_PERFORMCALIBRATION, selectedFx);
                 }
-                else if (newFxType >= FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE)
+            }
+        }
+
+    private:
+
+        int GetType(uint slot) { return config->GetUint(FX_TYPE, slot); }
+        String GetTypeName(int type) { return type == (int)FX_TYPE::NONE ? String("Empty") : config->GetParameter(FX_TYPE)->GetOptionName(type); }
+        uint GetParameterCount() { return max(0, config->GetFxParameterCountFromType((enum FX_TYPE)GetType(selectedFx))); }
+        MP_ID GetParameterId(uint index) { return index < GetParameterCount() ? config->GetFxParameterFromType((enum FX_TYPE)GetType(selectedFx), index) : NONE; }
+        uint GetRowCount() { return max(1u, (GetParameterCount() + COLUMNS - 1) / COLUMNS); }
+
+        // DSP2 supports only one instance of these effects, see audioFxChangeSlot(). Returns the slot that is using it or -1
+        int GetBlockingSlot()
+        {
+            const enum FX_TYPE type = (enum FX_TYPE)selectedType;
+            if (type != FX_TYPE::REVERB && type != FX_TYPE::DEFEEDBACK && type != FX_TYPE::SURROUNDUPMIXER) { return -1; }
+            for (uint slot = 0; slot < MAX_FX_SLOTS; slot++)
+            {
+                if (slot != selectedFx && GetType(slot) == selectedType) { return slot; }
+            }
+            return -1;
+        }
+
+        void UpdateTypeEncoder()
+        {
+            const bool changed = selectedType != GetType(selectedFx);
+            const int blocked = changed ? GetBlockingSlot() : -1;
+            SetEncoder(0, changed ? "Effect (new)" : "Effect", GetTypeName(selectedType));
+            SetButton(0, blocked >= 0 ? String("used in FX ") + String(blocked + 1) : String("Install"), changed && blocked < 0);
+        }
+
+        void UpdateBinding()
+        {
+            SetHint("", row, GetRowCount());
+            if (AreEncodersOccupied()) { return; }
+            ResetEncoderBinding();
+            UpdateTypeEncoder();
+            for (uint i = 0; i < COLUMNS; i++)
+            {
+                const MP_ID id = GetParameterId(row * COLUMNS + i);
+                if (id == NONE) { continue; }
+                if (id == FX_ROOMCAL_PERFORMCALIBRATION)
                 {
-                    newFxType = FX_TYPE::NONE;
+                    UpdateCalibration(i + 1);
+                    continue;
                 }
-
-                // install new effect
-                config->Set(FX_TYPE, (uint)newFxType, selectedFx);
-
-                // reset Banking
-                banking = 0;
-                bankingBefore = 0;
-
-                // force update of page
-                OnChange(true);
-                SyncEncoderWidgets(true);
+                BindEncoder(i + 1, id, selectedFx);
+                if (config->GetParameter(id)->GetType() == MP_VALUE_TYPE::BOOL) { BindToggle(i + 1, id, selectedFx); }
+                else { BindReset(i + 1, id, selectedFx); }
             }
         }
-        
-        void OnChange(bool force_update) override
+
+        void UpdateCalibration(uint encoder)
         {
-            if (config->HasParameterChanged(DISPLAY_LEFT))
+            const bool active = config->GetBool(FX_ROOMCAL_PERFORMCALIBRATION, selectedFx);
+            SetEncoder(encoder, "Loud noise!", active ? "running" : "Ready");
+            SetButton(encoder, active ? "Stop" : "Calibrate", active);
+        }
+
+        void UpdateView()
+        {
+            // the selected row has to be visible
+            if (row < firstRow) { firstRow = row; }
+            if (row >= firstRow + ROWS) { firstRow = row - ROWS + 1; }
+            firstRow = min(firstRow, GetRowCount() > ROWS ? GetRowCount() - ROWS : 0);
+
+            for (uint i = 0; i < parameterCells.size(); i++)
             {
-                config->SetParameterUnchanged(DISPLAY_LEFT);
-                prevFX();
+                const uint index = firstRow * COLUMNS + i;
+                const MP_ID id = GetParameterId(index);
+                if (id == NONE) { parameterCells[i].Hide(); continue; }
+                parameterCells[i].Set(config->GetParameter(id), selectedFx);
+                parameterCells[i].SetActive(index / COLUMNS == row);
+                if (id == FX_ROOMCAL_PERFORMCALIBRATION && index / COLUMNS == row) { UpdateCalibration(index % COLUMNS + 1); }
             }
 
-            if (config->HasParameterChanged(DISPLAY_RIGHT))
+            SetLabelTextIfChanged(objects.fx_slot, (String("FX ") + String(selectedFx + 1)).c_str());
+            SetValueTextIfChanged(objects.fx_type, GetTypeName(GetType(selectedFx)));
+
+            String inputs;
+            for (uint side = 0; side < 2; side++)
             {
-                config->SetParameterUnchanged(DISPLAY_RIGHT);
-                nextFX();                
+                inputs += String(side ? "\nR: " : "L: ") + names.SourceName(ROUTING_STAGE::DSP_OUTPUT, config->GetUint(ROUTING_DSP_OUTPUT, DSP_OUTPUT_IDX_FXSEND + selectedFx * 2 + side));
             }
+            SetLabelTextIfChanged(objects.fx_inputs, inputs.c_str());
 
-            if (config->HasParameterChanged(DISPLAY_UP))
+            // slots 1-4 are connected to the FX-returns, slots 5-8 are used as insert
+            const uint output = selectedFx < 4 ? DSP_BUF_IDX_DSP2_FXRET + selectedFx * 2 : DSP_BUF_IDX_DSP2_FXINS + (selectedFx - 4) * 2;
+            vector<String> users;
+            auto isOutput = [output](uint value) { return value == output || value == output + 1; };
+            if (selectedFx < 4)
             {
-                prevParameterBank();
+                for (uint side = 0; side < 2; side++) { users.push_back(config->GetString(CHANNEL_NAME, (uint)X32_VCHANNEL_BLOCK::FXRET + selectedFx * 2 + side)); }
             }
-
-            if (config->HasParameterChanged(DISPLAY_DOWN))
+            for (uint i = 0; i < MAX_VCHANNELS; i++)
             {
-                nextParameterBank();
+                if (isOutput(config->GetUint(CHANNEL_INSERT_SOURCE, i))) { users.push_back(String("Ins. ") + config->GetString(CHANNEL_NAME, i)); }
             }
-
-
-            vector<uint> changedSlots = config->GetChangedParameterIndexes(filter_cat_fx);
-            bool parameterChanged = changedSlots.size() > 0;
-            bool selectionChanged = selectedFx != selectedFxBefore;
-            bool bankingChanged = banking != bankingBefore;
-
-            if(parameterChanged || selectionChanged || bankingChanged || force_update)
+            for (ROUTING_STAGE stage : { ROUTING_STAGE::DSP_INPUT, ROUTING_STAGE::DSP_OUTPUT })
             {
-                for (uint slotIndex = 0; slotIndex < MAX_FX_SLOTS; slotIndex++)
-                {   
-                    if (selectionChanged || bankingChanged || force_update)
-                    {
-                        if (slotIndex == selectedFx) {
-                            
-                            // FX number (selected)
-                            lv_table_set_cell_value_fmt(objects.fxtable, 0, selectedFx*2, "FX%d <<<", selectedFx+1);
-                            lv_table_set_selected_cell(objects.fxtable, 0, selectedFx*2);
-
-                            if (HasFx(slotIndex)) {
-
-                                // reset banking, if FX has less parameters
-                                if (ParameterCount(slotIndex) <= (banking * 5))
-                                {
-                                    banking = 0;
-                                }
-
-                                for (uint8_t e = 0; e < (MAX_DISPLAY_ENCODER - 1); e++)
-                                {
-                                    SurfaceElementId surface_element_id = (SurfaceElementId)(((uint)(SurfaceElementId::DISPLAY_ENCODER_2)) + e);
-                                    MP_ID parameter_id = config->GetFxParameterFromType((enum FX_TYPE)config->GetUint(FX_TYPE, slotIndex), e + (banking * 5));
-
-                                    if (parameter_id == NONE)
-                                    {
-                                        config->SurfaceUnbind(surface_element_id);
-                                    }
-                                    else
-                                    {
-                                        config->SurfaceBind(surface_element_id, MixerparameterAction::CHANGE, parameter_id, selectedFx);
-                                    }
-                                }
-
-                            } else {
-                                // slot has no FX -> show nothing
-
-                                banking = 0;
-
-                                for (uint8_t e = 0; e < (MAX_DISPLAY_ENCODER - 1); e++)
-                                {
-                                    config->SurfaceUnbind((SurfaceElementId)(((uint)(SurfaceElementId::DISPLAY_ENCODER_2)) + e));
-                                }
-                            }
-
-                        } else {
-                            // FX number (not selected)
-                            lv_table_set_cell_value_fmt(objects.fxtable, 0, slotIndex * 2, "FX%d", slotIndex+1);
-                        }
-                    }
-                    
-                    bool slotChanged = find(changedSlots.begin(), changedSlots.end(), slotIndex) != changedSlots.end();
-                    if(slotChanged || force_update)
-                    {
-                        // FX Name
-                        String name = HasFx(slotIndex) ? config->GetParameter(FX_TYPE)->GetFormatedValue(slotIndex) : "No FX";
-                        SetTableCellIfChanged(objects.fxtable, 1, slotIndex * 2, name.c_str());
-
-                        // FX Parameters
-                        uint8_t p = 0;
-                        for (; p < ParameterCount(slotIndex); p++)
-                        {
-                            MP_ID parameter_id = config->GetFxParameterFromType((enum FX_TYPE)config->GetUint(FX_TYPE, slotIndex), p);
-                            Mixerparameter *parameter = config->GetParameter(parameter_id);
-                            SetTableCellIfChanged(objects.fxtable, p + 3, (slotIndex * 2), parameter->GetName().c_str());
-                            SetTableCellIfChanged(objects.fxtable, p + 3, (slotIndex * 2) + 1, parameter->GetFormatedValue(slotIndex).c_str());
-                        }
-                        // clear all remaining rows behind the last valid element of current effect
-                        for (uint row = p + 3; row < FX_TABLE_ROWS; row++){
-                            SetTableCellIfChanged(objects.fxtable, row, (slotIndex * 2), "");
-                            SetTableCellIfChanged(objects.fxtable, row, (slotIndex * 2) + 1, "");
-                        }
-                    }
+                for (uint i = 0; i < config->GetParameter(names.Parameter(stage))->GetInstances(); i++)
+                {
+                    if (isOutput(config->GetUint(names.Parameter(stage), i))) { users.push_back(names.TargetName(stage, i)); }
                 }
+            }
+            String text;
+            for (uint i = 0; i < users.size() && i < 7; i++) { text += (i == 6 ? String("...") : users[i]) + "\n"; }
+            SetLabelTextIfChanged(objects.fx_outputs, users.empty() ? "not connected" : text.c_str());
 
-                selectedFxBefore = selectedFx;
-                bankingBefore = banking;
-            }
-        }
-
-        void nextParameterBank()
-        {
-            if (HasFx(selectedFx) && (ParameterCount(selectedFx) > ((banking + 1) * 5)))
-            {
-                banking++;
-            }
-        }
-
-        void prevParameterBank()
-        {
-            if (banking > 0)
-            {
-                banking--;
-            }
-            else
-            {
-                banking = 0;
-            }
-        }
-
-        void nextFX()
-        {
-            if (selectedFx < MAX_FX_SLOTS - 1)
-            {
-                selectedFx++;
-            }
-            else
-            {
-                selectedFx = 0;
-            }
-        }
-
-        void prevFX()
-        {
-            if (selectedFx > 0)
-            {
-                selectedFx--;
-            }
-            else
-            {
-                selectedFx = MAX_FX_SLOTS - 1;
-            }
+            UpdateTypeEncoder();
         }
 };
 

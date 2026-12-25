@@ -11,42 +11,29 @@ class PageGate: public PageDynamicsBase {
     using enum MP_ID;
 
     public:
-        PageGate(PageBaseParameter* pagebasepar) : PageDynamicsBase(pagebasepar,
-            {objects.current_channel_gate, objects.current_channel_gate_gr, objects.current_channel_gate_gr_text, objects.current_channel_gate_info},
-            CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_GAINREDUCTION,
-            {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE})
+        PageGate(PageBaseParameter* pagebasepar) : PageDynamicsBase(pagebasepar, CHANNEL_GATE_ENABLE, CHANNEL_GATE_GAINREDUCTION,
+            {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE, CHANNEL_GATE_ATTACK, CHANNEL_GATE_HOLD, CHANNEL_GATE_RELEASE, CHANNEL_GATE_KEYSOURCE}, -80.0f)
         {
             prevPage = X32_PAGE::CONFIG;
             nextPage = X32_PAGE::COMPRESSOR;
-            tabIndex1 = 2;
-            colorActive = lv_palette_main(LV_PALETTE_GREEN);
-            colorInactive = lv_palette_main(LV_PALETTE_RED);
         }
 
     protected:
+
+        X32_PAGE GetPage() override { return X32_PAGE::GATE; }
+
         bool IsAvailable(uint chanIndex) override
         {
             return helper->HasGate(chanIndex);
         }
 
-        void BindEncoders() override
+        vector<MP_ID> GetLayer(uint layerIndex) override
         {
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_TRESHOLD);
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::TOGGLE_SELECTED_CHANNEL, CHANNEL_GATE_ENABLE);
-
-            if (layer == 0)
+            if (layerIndex == 0)
             {
-                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_RANGE);
-                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_ATTACK);
-                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_HOLD);
-                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_RELEASE);
+                return {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_ATTACK, CHANNEL_GATE_HOLD, CHANNEL_GATE_RELEASE, CHANNEL_GATE_MODE};
             }
-            else
-            {
-                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_KEYSOURCE);
-                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, MixerparameterAction::RESET_SELECTED_CHANNEL, CHANNEL_GATE_KEYSOURCE);
-            }
-            config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GATE_MODE);
+            return {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_KEYSOURCE};
         }
 
         sCurve GetCurve(uint chanIndex) override

@@ -137,6 +137,12 @@ void Surface::LoadDefaultSurfaceBinding()
 		config->SurfaceBind(SurfaceElementId::LIBRARY, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::LIBRARY));
 		config->SurfaceBind(SurfaceElementId::EFFECTS, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::EFFECTS));
         config->SurfaceBind(SurfaceElementId::UTILITY, MixerparameterAction::TOGGLE, DISPLAY_UTILITY);
+        if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32ROrRack())
+        {
+            // monitor and oscillators are on the first page of the setup, the USB-functions belong to the expansion-card
+            config->SurfaceBind(SurfaceElementId::VIEW_MONITOR, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::SETUP));
+            config->SurfaceBind(SurfaceElementId::VIEW_USB, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::SETUP_CARD));
+        }
     }
 
     if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32ROrRack() || config->IsModelAnyWing())
