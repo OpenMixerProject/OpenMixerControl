@@ -765,6 +765,7 @@ void CtrlClient::syncSurface(bool fullSync)
 			uint contrast = config->GetUint(LCD_CONTRAST);
 			helper->DEBUG_SURFACE(DEBUGLEVEL_NORMAL, "Set LCD Contrast to %d", contrast);
 			
+			surface->SetContrast(X32_BOARD_MAIN, contrast);
 			surface->SetContrast(X32_BOARD_EXTRA, contrast);
 			surface->SetContrast(X32_BOARD_L, contrast);
 			surface->SetContrast(X32_BOARD_M, contrast);
@@ -776,6 +777,7 @@ void CtrlClient::syncSurface(bool fullSync)
 			uint brightness = config->GetUint(LED_BRIGHTNESS);
 			helper->DEBUG_SURFACE(DEBUGLEVEL_NORMAL, "Set LED Brightness to %d", brightness);
 			
+			surface->SetBrightness(X32_BOARD_MAIN, brightness);
 			surface->SetBrightness(X32_BOARD_EXTRA, brightness);
 			surface->SetBrightness(X32_BOARD_L, brightness);
 			surface->SetBrightness(X32_BOARD_M, brightness);
