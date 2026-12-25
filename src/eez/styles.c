@@ -375,7 +375,7 @@ void init_style_roller_standard_MAIN_DEFAULT(lv_style_t *style) {
     lv_style_set_pad_right(style, 0);
     lv_style_set_radius(style, 6);
     lv_style_set_border_width(style, 1);
-    lv_style_set_border_color(style, lv_color_hex(0x2d343c));
+    lv_style_set_border_color(style, lv_color_hex(0x1b2026));
     lv_style_set_bg_color(style, lv_color_hex(0x1b2026));
     lv_style_set_bg_opa(style, 255);
     lv_style_set_text_color(style, lv_color_hex(0x97a1ac));
@@ -462,13 +462,14 @@ void remove_style_roller_standard(lv_obj_t *obj) {
 void init_style_ui_card_MAIN_DEFAULT(lv_style_t *style) {
     lv_style_set_bg_color(style, lv_color_hex(0x1b2026));
     lv_style_set_bg_opa(style, 255);
-    lv_style_set_border_color(style, lv_color_hex(0x2d343c));
+    lv_style_set_border_color(style, lv_color_hex(0x1b2026));
     lv_style_set_border_width(style, 1);
     lv_style_set_radius(style, 6);
     lv_style_set_pad_top(style, 0);
     lv_style_set_pad_bottom(style, 0);
     lv_style_set_pad_left(style, 0);
     lv_style_set_pad_right(style, 0);
+    lv_style_set_border_opa(style, 255);
 };
 
 lv_style_t *get_style_ui_card_MAIN_DEFAULT() {
@@ -586,7 +587,7 @@ void remove_style_ui_canvas(lv_obj_t *obj) {
 void init_style_ui_cell_MAIN_DEFAULT(lv_style_t *style) {
     lv_style_set_bg_color(style, lv_color_hex(0x1b2026));
     lv_style_set_bg_opa(style, 255);
-    lv_style_set_border_color(style, lv_color_hex(0x2d343c));
+    lv_style_set_border_color(style, lv_color_hex(0x1b2026));
     lv_style_set_border_width(style, 1);
     lv_style_set_radius(style, 6);
     lv_style_set_pad_top(style, 0);
@@ -608,6 +609,7 @@ lv_style_t *get_style_ui_cell_MAIN_DEFAULT() {
 void init_style_ui_cell_MAIN_CHECKED(lv_style_t *style) {
     lv_style_set_border_color(style, lv_color_hex(0xf0a020));
     lv_style_set_bg_color(style, lv_color_hex(0x2a2519));
+    lv_style_set_border_width(style, 1);
 };
 
 lv_style_t *get_style_ui_cell_MAIN_CHECKED() {
@@ -657,12 +659,12 @@ void init_style_ui_encoder_MAIN_DEFAULT(lv_style_t *style) {
     lv_style_set_bg_color(style, lv_color_hex(0x1b2026));
     lv_style_set_bg_opa(style, 255);
     lv_style_set_border_color(style, lv_color_hex(0x2d343c));
-    lv_style_set_border_width(style, 1);
     lv_style_set_radius(style, 4);
     lv_style_set_pad_top(style, 0);
     lv_style_set_pad_bottom(style, 0);
     lv_style_set_pad_left(style, 0);
     lv_style_set_pad_right(style, 0);
+    lv_style_set_border_width(style, 0);
 };
 
 lv_style_t *get_style_ui_encoder_MAIN_DEFAULT() {
