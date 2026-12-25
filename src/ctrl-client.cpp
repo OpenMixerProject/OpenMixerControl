@@ -1137,6 +1137,10 @@ void CtrlClient::syncSurface(bool fullSync)
 					{
 						SetLcdFromArtnet(element->GetBoard(), element->GetIndex(), parameter_index);
 					}
+					else if (binding_parameter->mp_action == MixerparameterAction::LCD_Utility)
+					{
+						SetLcdFromUtility(element->GetBoard(), element->GetIndex(), parameter_id, parameter_index);
+					}
 					else
 					{
 						// empty
@@ -1441,6 +1445,52 @@ void CtrlClient::SetLcdFromAssign(uint8_t p_boardId, uint8_t lcdIndex, SurfaceEl
 		default:
 			break;
 	}
+
+	surface->SetLcd(data, textcount);
+	delete data;
+}
+
+void CtrlClient::SetLcdFromUtility(uint8_t p_boardId, uint8_t lcdIndex, MP_ID mp_id, uint index)
+{
+	helper->DEBUG_SURFACE(DEBUGLEVEL_NORMAL, "SetLcdFromUtility()");
+
+    LcdData* data = new LcdData();
+	uint textcount = 0;
+
+	data->boardId = p_boardId;
+	data->lcdIndex = lcdIndex;
+	data->color = SURFACE_COLOR_WHITE | SURFACE_COLOR_INVERTED;
+	data->icon.icon = 0;
+	data->icon.x = 0;
+	data->icon.y = 0;
+
+	data->texts[0].size = 0;
+	data->texts[0].x = 0;
+	data->texts[0].y = 0;
+
+	data->texts[1].size = 0;
+	data->texts[1].x = 0;
+	data->texts[1].y = 15;
+
+	data->texts[2].size = 0;
+	data->texts[2].x = 0;
+	data->texts[2].y = 30;
+
+	data->texts[3].size = 0;
+	data->texts[3].x = 0;
+	data->texts[3].y = 48;
+
+	textcount = 4;
+
+	// thats the most data we can send -> over all in summary not more than 4*12 = 48 characters
+	// data->texts[0].text = "llllllllllll";
+	// data->texts[1].text = "llllllllllll";
+	// data->texts[2].text = "llllllllllll";
+	// data->texts[3].text = "llllllllllll";
+
+	Mixerparameter* mp = config->GetParameter(mp_id);
+
+	data->texts[0].text = mp->GetName();
 
 	surface->SetLcd(data, textcount);
 	delete data;

@@ -86,10 +86,10 @@ class CtrlClient : public X32Base
         void SetLcdFromChannel(uint8_t p_boardId, uint8_t lcdIndex, uint8_t channelIndex);
         void SetLcdFromAssign(uint8_t p_boardId, uint8_t lcdIndex, SurfaceElementId element_id);
         void GetAssignLcdText(LcdData *data, SurfaceElementId encoder, SurfaceElementId upper_button, SurfaceElementId lower_button);
-
+        void SetLcdFromUtility(uint8_t p_boardId, uint8_t lcdIndex, MP_ID mp_id, uint index);
         void SetLcdFromArtnet(uint8_t p_boardId, uint8_t lcdIndex, uint8_t artnetIndex);
-
         void SetLcdDark(uint8_t p_boardId, uint8_t lcdIndex);
+
         void UpdateMeters();
         uint8_t CalcChannelStripMeter(SurfaceElementId elementId);
         void setLedChannelIndicator_Rack();        

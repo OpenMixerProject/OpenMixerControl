@@ -257,7 +257,8 @@
                   },
                   "icon": "svg:page"
                 }
-              ]
+              ],
+              "active": true
             },
             {
               "type": "tabset",
@@ -272,8 +273,7 @@
                   "enableClose": false,
                   "icon": "svg:properties"
                 }
-              ],
-              "active": true
+              ]
             }
           ]
         },
@@ -1109,16 +1109,8 @@
         "0": {
           "0": {},
           "2": {},
-          "4": {},
-          "5": {},
-          "7": {},
-          "16": {
-            "14": {
-              "1": {
-                "$selected": true
-              }
-            }
-          }
+          "3": {},
+          "5": {}
         }
       }
     },

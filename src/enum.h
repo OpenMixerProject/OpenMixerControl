@@ -1311,6 +1311,7 @@ enum class MixerparameterAction
     LCD_Assign,
     LCD_Artnet,
     LCD_CORE,
+    LCD_Utility,
 
     VUMETER,
 

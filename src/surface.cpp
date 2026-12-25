@@ -445,6 +445,29 @@ void Surface::SetChannelstripBinding(X32FaderBank *bank, uint i, uint chanIndex)
     bank->channelstrip[i]->fader->FillBindingParameter(MixerparameterAction::SET, CHANNEL_VOLUME, chanIndex);
 }
 
+void Surface::SetChannelstripBindingFromDisplayEncoder(uint encoder, MixerparameterAction action, MP_ID mp_id, uint index)
+{
+    uint stripindex = encoder + 2;
+    X32FaderBank* bank = GetBank(OMCBankId::FLEX3);
+
+    bank->channelstrip[stripindex]->select->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+	bank->channelstrip[stripindex]->vumeter->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+    bank->channelstrip[stripindex]->solo->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+	bank->channelstrip[stripindex]->lcd->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+    bank->channelstrip[stripindex]->mute->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+    bank->channelstrip[stripindex]->fader->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+
+    bank->channelstrip[stripindex]->lcd->FillBindingParameter(MixerparameterAction::LCD_Utility, mp_id, index);
+    bank->channelstrip[stripindex]->fader->FillBindingParameter(action, mp_id, index);
+
+    // bank->channelstrip[i]->select->FillBindingParameter(MixerparameterAction::SET_TO_INDEX, SELECTED_CHANNEL, chanIndex);
+    // bank->channelstrip[i]->vumeter->FillBindingParameter(MixerparameterAction::VUMETER, NONE, chanIndex);
+    // bank->channelstrip[i]->solo->FillBindingParameter(MixerparameterAction::TOGGLE, CHANNEL_SOLO, chanIndex);
+    // bank->channelstrip[i]->lcd->FillBindingParameter(MixerparameterAction::LCD_Channel, NONE, chanIndex);
+    // bank->channelstrip[i]->mute->FillBindingParameter(MixerparameterAction::TOGGLE, CHANNEL_MUTE, chanIndex);
+    // bank->channelstrip[i]->fader->FillBindingParameter(MixerparameterAction::SET, CHANNEL_VOLUME, chanIndex);
+}
+
 void Surface::InitBank_Channelstrip_DCA(X32FaderBank* bank, uint offset)
 {
     for (uint i = 0; i < 8; i++)

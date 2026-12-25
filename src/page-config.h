@@ -75,9 +75,22 @@ class PageConfig : public Page
         // Shortcut to the DCA-groups
         void OnUtility(bool active) override
         {
-            layer = active ? DCA_1_6 : INPUT;
-            UpdateBinding();
-            OnChange(true);
+            if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32R())
+            {
+                if (active)
+                {
+                    state->bank_bus_before_utility = config->GetUint(BANKING_BUS);
+                    config->Set(BANKING_BUS, (uint)OMCBankId::FLEX3);
+                }
+                else
+                {
+                    config->Set(BANKING_BUS, state->bank_bus_before_utility);
+                }
+            }
+
+            // layer = active ? DCA_1_6 : INPUT;
+            // UpdateBinding();
+            // OnChange(true);
         }
 
         void OnChange(bool force_update) override

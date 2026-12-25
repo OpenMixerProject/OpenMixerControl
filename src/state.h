@@ -18,6 +18,8 @@ class State {
         bool raspi = false;
         bool bodyless_with_surface_and_adda = true;
 
+        uint bank_bus_before_utility = 0;
+
         // DSPs
 
         float dspLoad[2];

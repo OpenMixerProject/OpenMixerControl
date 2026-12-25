@@ -171,12 +171,17 @@ void Page::ResetEncoderBinding()
 
 void Page::SetEncoder(uint encoder, const String& name, const String& value, int percent)
 {
+    if (AreEncodersOccupied())
+    {
+        return; 
+    }
+
     cells[encoder].name = name;
     cells[encoder].value = value;
     cells[encoder].percent = percent;
 
-    if (AreEncodersOccupied()) { return; }
     SurfaceBindingParameter* binding = config->GetSurfaceBinding(EncoderId(encoder));
+
     if (binding == nullptr || binding->mp_action != MixerparameterAction::CUSTOM)
     {
         config->SurfaceBindCustom(EncoderId(encoder), name);
@@ -381,6 +386,13 @@ void Page::SyncEncoderWidget(uint encoder, bool force)
         name = cells[encoder].name;
         value = cells[encoder].value;
         percent = cells[encoder].percent;
+
+        // TODO
+        // transfer encoderbinding to Flex3 -> Utility on Bank Bus
+        if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32R() && hasUtility)
+        {
+            surface->SetChannelstripBindingFromDisplayEncoder(encoder, MixerparameterAction::NONE, NONE, 0);
+        }
     }
     else if (id != NONE)
     {
@@ -391,8 +403,15 @@ void Page::SyncEncoderWidget(uint encoder, bool force)
             name = GetEncoderName(parameter, index, binding->mp_action);
             value = GetDisplayValue(parameter, index);
             percent = parameter->GetHideEncoderSlider() ? -1 : (int)parameter->GetPercent(index);
+
+            // transfer encoderbinding to Flex3 -> Utility on Bank Bus
+            if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32R() && hasUtility)
+            {
+                surface->SetChannelstripBindingFromDisplayEncoder(encoder, binding->mp_action, id, index);
+            }
         }
     }
+
     if (update)
     {
         SetLabelTextIfChanged(widget->Label, name.c_str());
