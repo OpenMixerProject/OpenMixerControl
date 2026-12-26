@@ -11,8 +11,8 @@ SurfaceControllerXM32::SurfaceControllerXM32(X32BaseParameter* basepar) : Surfac
 
     if (state->bodyless)
     {
-        /* 
-        
+        /*
+
         How to connect x32ctrl bodyless mode to a X32 runnig Linux:
 
         Developer PC
@@ -26,7 +26,7 @@ SurfaceControllerXM32::SurfaceControllerXM32(X32BaseParameter* basepar) : Surfac
 
         X32
         ###
-        
+
         // set serial to 115200 baud
         # stty -F /dev/ttymxc1 115200 raw -echo -echoe -echok
 
@@ -34,11 +34,11 @@ SurfaceControllerXM32::SurfaceControllerXM32(X32BaseParameter* basepar) : Surfac
         # nc <ip of Developer PC> 10000 </dev/ttymxc1 >/dev/ttymxc1
 
         Developer PC
-        ############        
-        
+        ############
+
         // start x32ctrl with bodyless commandline parameter "-b"
         # x32ctrl -b
-        
+
         */
 
         uart->Open("/tmp/ttyLocal", 115200, true);
@@ -74,19 +74,23 @@ void SurfaceControllerXM32::ProcessUartData()
 {
     int bytesToProcess = uart->Rx(&surfaceBufferUart[0], sizeof(surfaceBufferUart));
 
-    if (bytesToProcess <= 0) {
+    if (bytesToProcess <= 0)
+    {
         return;
     }
 
-    if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
+    if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE))
+    {
         printf("DEBUG_SURFACE: ");
-        for (int i = 0; i < bytesToProcess; i++) {
+        for (int i = 0; i < bytesToProcess; i++)
+        {
             printf("%02X ", (uint8_t)surfaceBufferUart[i]); // empfangene Bytes als HEX-Wert ausgeben
         }
         printf("\n");
     }
 
-    for (int i = 0; i < bytesToProcess; i++) {
+    for (int i = 0; i < bytesToProcess; i++)
+    {
         ProcessSurfaceByte((uint8_t)surfaceBufferUart[i]);
     }
 }
@@ -96,7 +100,8 @@ void SurfaceControllerXM32::ProcessSurfaceByte(uint8_t data)
     switch (surfaceParserState)
     {
         case SurfaceParserState::BoardId:
-            switch (data & 0x7F) {
+            switch (data & 0x7F)
+            {
                 case 0:
                 case 1:
                 case 4:
@@ -105,7 +110,8 @@ void SurfaceControllerXM32::ProcessSurfaceByte(uint8_t data)
                     receivedBoardId = data & 0x7F;
                     break;
             }
-            if (data != 0xFE) {
+            if (data != 0xFE)
+            {
                 surfaceParserState = SurfaceParserState::Package;
             }
             return;
@@ -125,7 +131,8 @@ void SurfaceControllerXM32::ProcessSurfaceByte(uint8_t data)
 
         case SurfaceParserState::Resync:
             // more bytes than expected -> ignore everything until end of package
-            if (data == 0xFE) {
+            if (data == 0xFE)
+            {
                 surfaceExpectedChecksum = 0;
                 surfaceParserState = SurfaceParserState::Checksum;
             }
@@ -135,19 +142,22 @@ void SurfaceControllerXM32::ProcessSurfaceByte(uint8_t data)
             break;
     }
 
-    if ((data == 0xFE) && (surfacePacketLength == 0)) {
+    if ((data == 0xFE) && (surfacePacketLength == 0))
+    {
         surfaceParserState = SurfaceParserState::BoardId;
         return;
     }
 
-    if ((data == 0xFE) && (surfacePacketLength >= 3)) {
+    if ((data == 0xFE) && (surfacePacketLength >= 3))
+    {
         // end of package
         ProcessSurfacePackage();
         surfaceParserState = SurfaceParserState::Checksum;
         return;
     }
 
-    if (surfacePacketLength >= SURFACE_MAX_PACKET_DATA) {
+    if (surfacePacketLength >= SURFACE_MAX_PACKET_DATA)
+    {
         surfacePacketLength = 0;
         surfaceParserState = SurfaceParserState::Resync;
         return;
@@ -162,41 +172,47 @@ void SurfaceControllerXM32::ProcessSurfacePackage()
     uint8_t receivedIndex = surfacePacketBuffer[1];
     uint16_t receivedValue = surfacePacketBuffer[2]; // short package - uint8_t
 
-    if (surfacePacketLength == 4) {
+    if (surfacePacketLength == 4)
+    {
         // long package - uint16_t, for example fader value
         receivedValue |= (uint16_t)surfacePacketBuffer[3] << 8;
     }
 
     // same calculation as in calculateChecksum()
     int32_t sum = 0xFE - receivedBoardId - (surfacePacketLength - 2);
-    for (uint8_t i = 0; i < surfacePacketLength; i++) {
+    for (uint8_t i = 0; i < surfacePacketLength; i++)
+    {
         sum -= surfacePacketBuffer[i];
     }
     surfaceExpectedChecksum = sum & 0x7F;
 
     // only process valid packages
-    if ((receivedClass != 'f') && (receivedClass != 'b') && (receivedClass != 'e')) {
+    if ((receivedClass != 'f') && (receivedClass != 'b') && (receivedClass != 'e'))
+    {
         return;
     }
 
     helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "Callback: BoardId 0x%02X, Class 0x%02X, Index 0x%02X, Value 0x%04X", receivedBoardId, receivedClass, receivedIndex, receivedValue);
-    if (surfaceCallback) {
+    if (surfaceCallback)
+    {
         surfaceCallback(callbackArg, (OMC_BOARD)receivedBoardId, (char)receivedClass, receivedIndex, receivedValue);
     }
 }
 
 void SurfaceControllerXM32::Tick100ms()
 {
-    Blink();    
+    Blink();
 }
 
 void SurfaceControllerXM32::SendData(MessageBase* message, bool addChecksum)
 {
     message->AddRawByte(0xFE); // Endbyte
 
-    if (addChecksum) {
+    if (addChecksum)
+    {
         char checksum = 0;
-        if (message->current_length >= 2) { // at least start- and end-byte
+        if (message->current_length >= 2)
+        { // at least start- and end-byte
             checksum = calculateChecksum(message->buffer, message->current_length);
         }
 
@@ -210,20 +226,23 @@ void SurfaceControllerXM32::SendData(MessageBase* message, bool addChecksum)
 // incoming message has the form: 0xFE 0x8i Class Index Data[] 0xFE
 // Checksum is calculated using the following equation:
 // chksum = ( 0xFE - i - class - index - sumof(data[]) - sizeof(data[]) ) and 0x7F
-uint8_t SurfaceControllerXM32::calculateChecksum(const char* data, uint16_t len) {
-  // a single message can contain up to max. 64 chars
-  int32_t sum = 0xFE;
-  for (uint16_t i = 0; i < (len-1); i++) {
-    sum -= (uint8_t)data[i];
-  }
-  sum -= (len - 3); // remove 2-byte HEADER (0xFE 0x8i) and 1-byte end (0xFE)
+uint8_t SurfaceControllerXM32::calculateChecksum(const char* data, uint16_t len)
+{
+    // a single message can contain up to max. 64 chars
+    int32_t sum = 0xFE;
+    for (uint16_t i = 0; i < (len - 1); i++)
+    {
+        sum -= (uint8_t)data[i];
+    }
+    sum -= (len - 3); // remove 2-byte HEADER (0xFE 0x8i) and 1-byte end (0xFE)
 
   // write the calculated sum to the last element of the array
-  return (sum & 0x7F);
+    return (sum & 0x7F);
 }
 
 
-void SurfaceControllerXM32::Reset() {
+void SurfaceControllerXM32::Reset()
+{
     // surface lost its state -> send all meters again
     memset(&meterRefresh[0][0], 0, sizeof(meterRefresh));
 
@@ -237,68 +256,86 @@ void SurfaceControllerXM32::Blink()
     {
         blinkstate = !blinkstate;
 
-        for(SurfaceElementId buttonId : blinklist)
+        for (SurfaceElementId buttonId : blinklist)
         {
             SurfaceElement* button = config->GetSurfaceElement(buttonId);
-            if (button == 0) { continue; }
+            if (button == 0)
+            {
+                continue;
+            }
             SetLedRaw((uint)button->GetBoard(), (uint)button->GetIndex(), blinkstate);
         }
 
         blinkwait = 5;
     }
 
-    blinkwait--; 
+    blinkwait--;
 }
 
 
-void SurfaceControllerXM32::FaderReset() {
+void SurfaceControllerXM32::FaderReset()
+{
     // Reset touchcontrol wait time
-    for(uint8_t faderindex=0; faderindex<XM32_MAX_FADERS; faderindex++){
+    for (uint8_t faderindex = 0; faderindex < XM32_MAX_FADERS; faderindex++)
+    {
         faders[faderindex].wait = 0;
     }
 
     // Reset position of faders
     uint8_t maxfaderindex = 0;
-    if (config->IsModelX32FullOrM32()){
+    if (config->IsModelX32FullOrM32())
+    {
         maxfaderindex = XM32_MAX_FADERS;
     }
-    if (config->IsModelX32CompactOrProducerOrM32R()){
-        maxfaderindex = XM32_MAX_FADERS-8;
+    if (config->IsModelX32CompactOrProducerOrM32R())
+    {
+        maxfaderindex = XM32_MAX_FADERS - 8;
     }
 
-    for(uint8_t faderindex=0; faderindex<maxfaderindex; faderindex++)
+    for (uint8_t faderindex = 0; faderindex < maxfaderindex; faderindex++)
     {
         faders[faderindex].position_real = 0;
         SetFaderRaw(GetBoardId(faderindex), GetFaderId(faderindex), 0);
     }
 }
 
-void SurfaceControllerXM32::SetFader(uint8_t boardId, uint8_t index, uint16_t position) {
+void SurfaceControllerXM32::SetFader(uint8_t boardId, uint8_t index, uint16_t position)
+{
     uint8_t faderindex = GetChannelstripIndex(boardId, index);
-    if (faderindex >= XM32_MAX_FADERS) { return; }
+    if (faderindex >= XM32_MAX_FADERS)
+    {
+        return;
+    }
     helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE, "Want to move fader at index %d to %d", faderindex, position);
     faders[faderindex].position_wanted = position;
 }
 
-void SurfaceControllerXM32::FaderMoved(uint8_t boardId, uint8_t index, uint16_t value) {
+void SurfaceControllerXM32::FaderMoved(uint8_t boardId, uint8_t index, uint16_t value)
+{
     uint8_t faderindex = GetChannelstripIndex(boardId, index);
-    if (faderindex >= XM32_MAX_FADERS) { return; }
+    if (faderindex >= XM32_MAX_FADERS)
+    {
+        return;
+    }
     helper->DEBUG_SURFACE(DEBUGLEVEL_VERBOSE, "Fader at index %d moved to %d", faderindex, value);
     faders[faderindex].position_wanted = value;
     faders[faderindex].position_real = value;
     faders[faderindex].wait = 10; // wait 100x 10ms
 }
 
-void SurfaceControllerXM32::Touchcontrol() {
+void SurfaceControllerXM32::Touchcontrol()
+{
     uint8_t maxfaderindex = 0;
-    if (config->IsModelX32FullOrM32()){
+    if (config->IsModelX32FullOrM32())
+    {
         maxfaderindex = XM32_MAX_FADERS;
     }
-    if (config->IsModelX32CompactOrProducerOrM32R()){
-        maxfaderindex = XM32_MAX_FADERS-8;
+    if (config->IsModelX32CompactOrProducerOrM32R())
+    {
+        maxfaderindex = XM32_MAX_FADERS - 8;
     }
 
-    for(uint8_t faderindex=0; faderindex<maxfaderindex; faderindex++)
+    for (uint8_t faderindex = 0; faderindex < maxfaderindex; faderindex++)
     {
         if (faders[faderindex].wait > 0)
         {
@@ -314,7 +351,8 @@ void SurfaceControllerXM32::Touchcontrol() {
     }
 }
 
-uint8_t SurfaceControllerXM32::GetChannelstripIndex(uint8_t boardId, uint8_t index) {
+uint8_t SurfaceControllerXM32::GetChannelstripIndex(uint8_t boardId, uint8_t index)
+{
     switch (boardId)
     {
         case X32_BOARD_L:
@@ -328,21 +366,25 @@ uint8_t SurfaceControllerXM32::GetChannelstripIndex(uint8_t boardId, uint8_t ind
     }
 }
 
-uint8_t SurfaceControllerXM32::GetBoardId(uint8_t faderindex) {
-    if(config->IsModelX32FullOrM32())
+uint8_t SurfaceControllerXM32::GetBoardId(uint8_t faderindex)
+{
+    if (config->IsModelX32FullOrM32())
     {
-        if (faderindex < 8){
+        if (faderindex < 8)
+        {
             return X32_BOARD_L;
         }
-        if (faderindex < 16){
+        if (faderindex < 16)
+        {
             return X32_BOARD_M;
         }
         return X32_BOARD_R;
     }
 
-    if(config->IsModelX32CompactOrProducerOrM32R())
+    if (config->IsModelX32CompactOrProducerOrM32R())
     {
-        if (faderindex < 8){
+        if (faderindex < 8)
+        {
             return X32_BOARD_L;
         }
         return X32_BOARD_R;
@@ -351,31 +393,36 @@ uint8_t SurfaceControllerXM32::GetBoardId(uint8_t faderindex) {
     return 0;
 }
 
-uint8_t SurfaceControllerXM32::GetFaderId(uint8_t faderindex) {
-    if(config->IsModelX32FullOrM32())
+uint8_t SurfaceControllerXM32::GetFaderId(uint8_t faderindex)
+{
+    if (config->IsModelX32FullOrM32())
     {
-        if (faderindex < 8){
+        if (faderindex < 8)
+        {
             return faderindex;
         }
-        if (faderindex < 16){
-            return faderindex-8;
+        if (faderindex < 16)
+        {
+            return faderindex - 8;
         }
-        return faderindex-16;
+        return faderindex - 16;
     }
 
-    if(config->IsModelX32CompactOrProducerOrM32R())
+    if (config->IsModelX32CompactOrProducerOrM32R())
     {
-        if (faderindex < 8){
+        if (faderindex < 8)
+        {
             return faderindex;
         }
-        return faderindex-8;
+        return faderindex - 8;
     }
 
     return 0;
 }
 
 // position = 0x0000 ... 0x0FFF
-void SurfaceControllerXM32::SetFaderRaw(uint8_t boardId, uint8_t index, uint16_t position) {
+void SurfaceControllerXM32::SetFaderRaw(uint8_t boardId, uint8_t index, uint16_t position)
+{
     SurfaceMessage message;
     message.AddDataByte(0x80 + boardId); // start message for specific boardId
     message.AddDataByte('F'); // class: F = Fader
@@ -440,42 +487,46 @@ void SurfaceControllerXM32::SetLcd(LcdData* p_data, uint p_textCount)
     SurfaceMessage message;
     message.AddDataByte(0x80 + p_data->boardId);
     message.AddDataByte('D'); // class: D = Display
-    message.AddDataByte(p_data->lcdIndex); 
+    message.AddDataByte(p_data->lcdIndex);
     message.AddDataByte((p_data->color) & 0x0F);
     message.AddDataByte(p_data->icon.icon);
     message.AddDataByte(p_data->icon.x);
     message.AddDataByte(p_data->icon.y);
-    for (int i=0;i<p_textCount;i++){
+    for (int i = 0; i < p_textCount; i++)
+    {
         // size and length share one byte: 0x00 = small, 0x20 = large -> maximum of 31 characters
         String text = p_data->texts[i].text.substring(0, 31);
         message.AddDataByte(p_data->texts[i].size + text.length()); // size + textLength
         message.AddDataByte(p_data->texts[i].x);
         message.AddDataByte(p_data->texts[i].y);
-        message.AddString(text.c_str()); // this is ASCII, so we can omit byte-stuffing  
+        message.AddString(text.c_str()); // this is ASCII, so we can omit byte-stuffing
     }
     SendData(&message, true);
 }
 
-    void SurfaceControllerXM32::SetLed(SurfaceElementId buttonOrLed, bool ledOn, bool blink)
+void SurfaceControllerXM32::SetLed(SurfaceElementId buttonOrLed, bool ledOn, bool blink)
+{
+    if (blink)
     {
-        if(blink)
+        blinklist.insert(buttonOrLed);
+    }
+    else
+    {
+        if (!blinklist.empty())
         {
-            blinklist.insert(buttonOrLed);
-        }
-        else
-        {
-            if (!blinklist.empty())
+            set<SurfaceElementId>::iterator it = blinklist.find(buttonOrLed);
+            if (it != blinklist.end())
             {
-                set<SurfaceElementId>::iterator it = blinklist.find(buttonOrLed);
-                if (it != blinklist.end())
-                {
-                    blinklist.erase(it);
-                }
+                blinklist.erase(it);
             }
         }
-
-        SurfaceElement *element = config->GetSurfaceElement(buttonOrLed);
-        if (element == 0) { return; }
-        SetLedRaw((uint)element->GetBoard(), (uint)element->GetIndex(), ledOn);
     }
+
+    SurfaceElement* element = config->GetSurfaceElement(buttonOrLed);
+    if (element == 0)
+    {
+        return;
+    }
+    SetLedRaw((uint)element->GetBoard(), (uint)element->GetIndex(), ledOn);
+}
 }

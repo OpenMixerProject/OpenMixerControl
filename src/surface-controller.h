@@ -36,7 +36,7 @@ class SurfaceController : public X32Base
         virtual void FaderMoved(uint8_t boardId, uint8_t index, uint16_t value) {};
         virtual void Touchcontrol() {};
         virtual void FaderReset() {};
-        
+
         virtual void SetLed(SurfaceElementId buttonOrLed, bool ledOn, bool blink) {};
         virtual void SetMeterLed(uint8_t boardId, uint8_t index, uint8_t leds) {};
         virtual void SetLcd(LcdData* p_data, uint p_textCount) {};

@@ -36,14 +36,14 @@ class X32FaderBank
             _id = Id;
             _name = Name;
 
-            for(uint i = 0; i < ChannelStripSize; i++)
+            for (uint i = 0; i < ChannelStripSize; i++)
             {
                 X32ChannelStrip* strip = new X32ChannelStrip();
 
                 strip->select = new SurfaceBindingParameter();
                 strip->vumeter = new SurfaceBindingParameter();
                 strip->solo = new SurfaceBindingParameter();
-		        strip->lcd = new SurfaceBindingParameter();
+                strip->lcd = new SurfaceBindingParameter();
                 strip->mute = new SurfaceBindingParameter();
                 strip->fader = new SurfaceBindingParameter();
 
@@ -71,12 +71,12 @@ class X32FaderBank
 
         void Reset()
         {
-            for(uint i = 0; i < channelstrip.size(); i++)
+            for (uint i = 0; i < channelstrip.size(); i++)
             {
                 channelstrip[i]->select->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
                 channelstrip[i]->vumeter->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
                 channelstrip[i]->solo->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
-		        channelstrip[i]->lcd->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
+                channelstrip[i]->lcd->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
                 channelstrip[i]->mute->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
                 channelstrip[i]->fader->FillBindingParameter(MixerparameterAction::NONE, MP_ID::NONE, 0);
             }

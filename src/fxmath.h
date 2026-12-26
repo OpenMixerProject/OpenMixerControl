@@ -5,7 +5,8 @@
 namespace OMC
 {
 
-class FxMath : X32Base {
+class FxMath : X32Base
+{
 
     public:
 
@@ -15,7 +16,7 @@ class FxMath : X32Base {
         uint CalcChannelLowcut(uint chanIndex, sPEQ sections[MAX_LOWCUT_SECTIONS]);
         float CalcFrequencyResponse_LC(float f, float fc, float fs);
         float CalcFrequencyResponse_HC(float f, float fc, float fs);
-        float CalcFrequencyResponse_PEQ(float a0, float a1, float a2,  float b1, float b2, float f, float fs);
+        float CalcFrequencyResponse_PEQ(float a0, float a1, float a2, float b1, float b2, float f, float fs);
         void CalcResponse_PEQ(const sPEQ* peq, float phi, float cosOmega, float sinOmega, float* magnitudeSquared, float* real, float* imag);
         float CalcPhaseResponse_LC(float f, float fc);
         float CalcPhaseResponse_HC(float f, float fc);

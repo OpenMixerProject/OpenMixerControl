@@ -1,21 +1,21 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
@@ -32,7 +32,8 @@ LcdMenu::LcdMenu(X32BaseParameter* basepar, Surface* _surface) : X32Base(basepar
     this->surface = _surface;
 }
 
-void LcdMenu::OnInit() {
+void LcdMenu::OnInit()
+{
 
     d = new LcdData();
 
@@ -66,21 +67,23 @@ void LcdMenu::OnInit() {
 }
 
 
-void LcdMenu::OnShow() {
+void LcdMenu::OnShow()
+{
     OnChange(true);
 }
 
 void LcdMenu::OnChange(bool force_update)
 {
-    if (initDone) {
+    if (initDone)
+    {
 
         MP_ID currentParameter = menuItems[selectedItem];
-        
+
         if (config->HasParameterChanged(currentParameter) || selectedItem != selectedItemBefore || force_update)
         {
             d->texts[0].text = String("Setup");
             d->texts[1].text = config->GetParameter(currentParameter)->GetName();
-            d->texts[2].text = 
+            d->texts[2].text =
                 (encoderModeSelection ? String("") : String("[")) +
                 config->GetParameter(currentParameter)->GetFormatedValue() +
                 (encoderModeSelection ? String("") : String("]"));
@@ -91,14 +94,15 @@ void LcdMenu::OnChange(bool force_update)
     }
 }
 
-void LcdMenu::OnLcdEncoderTurned(int8_t amount) {
+void LcdMenu::OnLcdEncoderTurned(int8_t amount)
+{
     helper->DEBUG_GUI(DEBUGLEVEL_NORMAL, "LcdMenu::OnLcdEncoderTurned()");
 
     if (encoderModeSelection)
     {
         selectedItem += amount;
 
-        if (selectedItem > (menuItems.size() -1))
+        if (selectedItem > (menuItems.size() - 1))
         {
             selectedItem = 0;
         }

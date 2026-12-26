@@ -19,7 +19,13 @@ class SurfaceControllerXM32 : public SurfaceController
         Uart* uart;
 
         // state-machine for received data
-        enum class SurfaceParserState { Package, BoardId, Checksum, Resync };
+        enum class SurfaceParserState
+        {
+            Package,
+            BoardId,
+            Checksum,
+            Resync
+        };
         SurfaceParserState surfaceParserState = SurfaceParserState::Package;
         uint8_t surfacePacketBuffer[SURFACE_MAX_PACKET_DATA]; // class, index, value (1 or 2 bytes)
         uint8_t surfacePacketLength = 0;
@@ -71,7 +77,7 @@ class SurfaceControllerXM32 : public SurfaceController
         void Touchcontrol() override;
         void FaderReset() override;
 
-        
+
         void SetLed(SurfaceElementId buttonOrLed, bool ledOn, bool blink) override;
         void SetMeterLed(uint8_t boardId, uint8_t index, uint8_t leds) override;
         void SetLcd(LcdData* p_data, uint p_textCount) override;

@@ -9,7 +9,8 @@
 namespace OMC
 {
 
-class MessageBase{
+class MessageBase
+{
     public:
         MessageBase();
 

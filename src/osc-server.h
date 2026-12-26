@@ -16,39 +16,39 @@
 
 namespace OMC
 {
-    class Card;
-    class OscServer : public X32Base 
-    {
-        private:
-            struct sockaddr_in ServerAddr;
-            char TxMessage[450]; // the largest binary blob will take up to 20+(70+1))*4 bytes = 408 bytes
-            int counter = 0;
+class Card;
+class OscServer : public X32Base
+{
+    private:
+        struct sockaddr_in ServerAddr;
+        char TxMessage[450]; // the largest binary blob will take up to 20+(70+1))*4 bytes = 408 bytes
+        int counter = 0;
 
-            bool hasClients = false;
+        bool hasClients = false;
 
-            std::map<WString::String, MP_ID>* oscPaths = nullptr;
-            //std::map<WString::String, uint> clients;
-            Card* recorder = nullptr;
-            bool HandleCommand(const std::vector<std::string>& address, const char* format, tosc_message* message);
+        std::map<WString::String, MP_ID>* oscPaths = nullptr;
+        //std::map<WString::String, uint> clients;
+        Card* recorder = nullptr;
+        bool HandleCommand(const std::vector<std::string>& address, const char* format, tosc_message* message);
 
-            std::map<in_addr_t, std::chrono::steady_clock::time_point> surfaceObservers;
-            void ObserveSurface(SurfaceElement* element, const char* action, float value);
-            void ExpireObservers();
+        std::map<in_addr_t, std::chrono::steady_clock::time_point> surfaceObservers;
+        void ObserveSurface(SurfaceElement* element, const char* action, float value);
+        void ExpireObservers();
 
-        public:
-            int UdpHandle = -1;
-            
-            struct sockaddr_in ClientAddr;
+    public:
+        int UdpHandle = -1;
 
-            OscServer(X32BaseParameter* basepar);
+        struct sockaddr_in ClientAddr;
 
-            int8_t Init();
-            void UdpHandleCommunication();
-            bool UdpHandlePacket();
-            void Sync();
+        OscServer(X32BaseParameter* basepar);
 
-            void SetRecorder(Card* card) { recorder = card; }
-            void SendUdpPacket(char* buffer, uint16_t size);
-    };
+        int8_t Init();
+        void UdpHandleCommunication();
+        bool UdpHandlePacket();
+        void Sync();
+
+        void SetRecorder(Card* card) { recorder = card; }
+        void SendUdpPacket(char* buffer, uint16_t size);
+};
 
 }

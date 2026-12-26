@@ -10,7 +10,8 @@ namespace OMC
 {
 
 // Class for holding only "temporary" state data during runtime
-class State {
+class State
+{
 
     public:
 

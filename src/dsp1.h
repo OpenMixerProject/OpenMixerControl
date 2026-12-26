@@ -8,9 +8,10 @@
 namespace OMC
 {
 
-class DSP1 : X32Base {
+class DSP1 : X32Base
+{
 
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
         uint8_t readState = 0;

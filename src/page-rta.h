@@ -7,25 +7,27 @@ using enum MP_ID;
 namespace OMC
 {
 
-class PageRta : public Page 
+class PageRta : public Page
 {
-     private:
+    private:
         lv_chart_series_t* chartSeriesRta;
         uint8_t updateRateReducer = 0;
 
-        static void draw_event_cb(lv_event_t * e)
+        static void draw_event_cb(lv_event_t* e)
         {
-            lv_draw_task_t * draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t * base_dsc = (lv_draw_dsc_base_t *)lv_draw_task_get_draw_dsc(draw_task);
+            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
+            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
 
-            if(base_dsc->part != LV_PART_ITEMS) {
+            if (base_dsc->part != LV_PART_ITEMS)
+            {
                 return;
             }
 
-            lv_draw_fill_dsc_t * fill_dsc = lv_draw_task_get_fill_dsc(draw_task);
-            if(fill_dsc) {
-                lv_obj_t * chart = lv_event_get_target_obj(e);
-                int32_t * y_array = lv_chart_get_series_y_array(chart, lv_chart_get_series_next(chart, NULL));
+            lv_draw_fill_dsc_t* fill_dsc = lv_draw_task_get_fill_dsc(draw_task);
+            if (fill_dsc)
+            {
+                lv_obj_t* chart = lv_event_get_target_obj(e);
+                int32_t* y_array = lv_chart_get_series_y_array(chart, lv_chart_get_series_next(chart, NULL));
                 int32_t v = y_array[base_dsc->id2];
 
                 uint8_t ratio = (uint8_t)(v * 255 / -1200);
@@ -45,7 +47,7 @@ class PageRta : public Page
 
         void OnInit() override
         {
-             // setup bar-graph for RTA-analyzer
+            // setup bar-graph for RTA-analyzer
             lv_chart_set_type(objects.rta_chart, LV_CHART_TYPE_BAR);
             lv_chart_set_point_count(objects.rta_chart, 64);
             lv_chart_set_range(objects.rta_chart, LV_CHART_AXIS_PRIMARY_Y, -1200, 0);
@@ -64,7 +66,7 @@ class PageRta : public Page
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, ROUTING_DSP_OUTPUT, dsp2_rta_input);
 
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE, MONITOR_VOLUME);
-            
+
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_3, MixerparameterAction::CHANGE, OSC_FREQUENCY, 0);
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_4, MixerparameterAction::CHANGE, OSC_LEVEL, 0);
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_5, MixerparameterAction::CHANGE, OSC_FREQUENCY, 1);
@@ -85,7 +87,7 @@ class PageRta : public Page
             //     currentValue *= 10.0f;
             //     lv_chart_set_next_value(objects.rta_chart, chartSeriesRta, (int32_t)currentValue);
             // }
-        }      
+        }
 };
 
 }

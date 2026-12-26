@@ -5,9 +5,9 @@ using namespace std;
 namespace OMC
 {
 
-class PageSetup: public Page
+class PageSetup : public Page
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     public:
         PageSetup(PageBaseParameter* pagebasepar) : Page(pagebasepar)
@@ -46,7 +46,7 @@ class PageSetup: public Page
             // lv_label_set_text_fmt(objects.setup_versioninfotext, "%s", versioninfo.c_str());
         }
 
-        void OnShow() override 
+        void OnShow() override
         {
             // config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, DSP2_PROGRAM);
 

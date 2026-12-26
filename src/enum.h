@@ -3,13 +3,13 @@
 
 typedef enum
 {
-    X32_BOARD_EXTRA =   0x00,
-    X32_BOARD_MAIN =    0x01,
-    X32_BOARD_L =       0x04,
-    X32_BOARD_M =       0x05, // only X32 Full or M32
-    X32_BOARD_R =       0x08,
-    OMC_BOARD_WING =    0x10,
-    OMC_BOARD_WING_PNLC =    0x11,
+    X32_BOARD_EXTRA = 0x00,
+    X32_BOARD_MAIN = 0x01,
+    X32_BOARD_L = 0x04,
+    X32_BOARD_M = 0x05, // only X32 Full or M32
+    X32_BOARD_R = 0x08,
+    OMC_BOARD_WING = 0x10,
+    OMC_BOARD_WING_PNLC = 0x11,
 } OMC_BOARD;
 
 enum class OMC_MODEL
@@ -28,32 +28,32 @@ enum class OMC_MODEL
     WING_FULL
 };
 
-enum class X32_PAGE :int
+enum class X32_PAGE : int
 {
     NONE,
     HOME,
-        // sub-pages of home
-        CONFIG,
-        GATE,
-        COMPRESSOR,
-        EQ,
-        SENDS,
-        MAIN,
+    // sub-pages of home
+    CONFIG,
+    GATE,
+    COMPRESSOR,
+    EQ,
+    SENDS,
+    MAIN,
     METERS,
-        // sub-pages of meters
-        RTA,
+    // sub-pages of meters
+    RTA,
     ROUTING,
-        // sub-pages of routing
-        ROUTING_FPGA,
-        ROUTING_DSP1,
-        ROUTING_DSP2,
+    // sub-pages of routing
+    ROUTING_FPGA,
+    ROUTING_DSP1,
+    ROUTING_DSP2,
     SETUP,
-        // sub-pages of setup
-        SETUP_CARD,
-        SETUP_SURFACE,
-        ABOUT,
-        DEBUG,
-        PROTOTYPEGUI,
+    // sub-pages of setup
+    SETUP_CARD,
+    SETUP_SURFACE,
+    ABOUT,
+    DEBUG,
+    PROTOTYPEGUI,
     LIBRARY,
     EFFECTS,
     SCENES,
@@ -61,7 +61,8 @@ enum class X32_PAGE :int
     __ELEMENT_COUNTER_DO_NOT_MOVE
 };
 
-enum class X32_VCHANNELTYPE {
+enum class X32_VCHANNELTYPE
+{
     NONE,
     NORMAL,
     AUX,
@@ -74,7 +75,8 @@ enum class X32_VCHANNELTYPE {
     SPECIAL
 };
 
-enum class X32_VCHANNEL_BLOCK : int {
+enum class X32_VCHANNEL_BLOCK : int
+{
     NONE = -1,
     NORMAL = 0,
     AUX = 32,
@@ -84,10 +86,11 @@ enum class X32_VCHANNEL_BLOCK : int {
     SPECIAL = 70,
     MAINSUB = 71,
     DCA = 72,
-    MAIN = 80    
+    MAIN = 80
 };
 
-enum class X32_VCHANNEL_BLOCK_SIZE : int {
+enum class X32_VCHANNEL_BLOCK_SIZE : int
+{
     NONE = 0,
     NORMAL = 32,
     AUX = 8,
@@ -100,7 +103,8 @@ enum class X32_VCHANNEL_BLOCK_SIZE : int {
     SPECIAL = 1
 };
 
-enum class MP_UOM {
+enum class MP_UOM
+{
     NONE,
     MEGABYTE,
     DB, // dB
@@ -131,7 +135,8 @@ enum class MP_UOM {
     KEY_SOURCE
 };
 
-enum class MP_VALUE_TYPE {
+enum class MP_VALUE_TYPE
+{
     FLOAT,
     UINT,
     INT,
@@ -171,17 +176,18 @@ enum class MP_CAT
 };
 
 // Mixerparameter IDs
-// 
+//
 // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
 //
 // The Mixerparameter IDs have to be stable numbered to allow old config files to be read without error
 //
-// New entries have to get the next free number from __ELEMENT_COUNTER_DO_NOT_MOVE and 
+// New entries have to get the next free number from __ELEMENT_COUNTER_DO_NOT_MOVE and
 // __ELEMENT_COUNTER_DO_NOT_MOVE has to be increased
 //
 // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
 //
-enum class MP_ID {
+enum class MP_ID
+{
     NONE = 0,
 
     // Settings
@@ -294,7 +300,7 @@ enum class MP_ID {
     CHANNEL_LOWCUT_ENABLE = 84,
     CHANNEL_LOWCUT_FREQ = 85,
     CHANNEL_LOWCUT_SLOPE = 324, // 6, 12, 18 or 24 dB/oct
-    
+
     CHANNEL_GATE_ENABLE = 86,
     CHANNEL_GATE_TRESHOLD = 87,
     CHANNEL_GATE_RANGE = 88,
@@ -303,7 +309,7 @@ enum class MP_ID {
     CHANNEL_GATE_RELEASE = 91,
     CHANNEL_GATE_MODE = 325, // GATE_MODE
     CHANNEL_GATE_KEYSOURCE = 326, // 0 = own channel, otherwise DSP_BUF_IDX_xxx
-    
+
     CHANNEL_COMPRESSOR_ENABLE = 92,
     CHANNEL_DYNAMICS_TRESHOLD = 93,
     CHANNEL_DYNAMICS_RATIO = 94,
@@ -585,7 +591,7 @@ enum class MP_ID {
     //
     // The Mixerparameter IDs have to be stable numbered to allow old config files to be read without error
     //
-    // New entries have to get the next free number from __ELEMENT_COUNTER_DO_NOT_MOVE and 
+    // New entries have to get the next free number from __ELEMENT_COUNTER_DO_NOT_MOVE and
     // __ELEMENT_COUNTER_DO_NOT_MOVE has to be increased
     //
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
@@ -728,7 +734,7 @@ enum class SurfaceElementId
     FX_RET,
     BUS1_8_MASTER,
     BUS9_16_MASTER,
-    
+
     SEND_ON_FADER,
 
     DCA,
@@ -965,7 +971,7 @@ enum class SurfaceElementId
     WING_USER_2,
     WING_FOUR_PREV,
     WING_FOUR_FWD,
-  
+
     WING_SELECT_1,
     WING_SELECT_2,
     WING_SELECT_3,
@@ -990,7 +996,7 @@ enum class SurfaceElementId
     WING_SELECT_22,
     WING_SELECT_23,
     WING_SELECT_24,
-    
+
     WING_VUMETER_1,
     WING_VUMETER_2,
     WING_VUMETER_3,
@@ -1015,7 +1021,7 @@ enum class SurfaceElementId
     WING_VUMETER_22,
     WING_VUMETER_23,
     WING_VUMETER_24,
-    
+
     WING_SOLO_1,
     WING_SOLO_2,
     WING_SOLO_3,
@@ -1039,8 +1045,8 @@ enum class SurfaceElementId
     WING_SOLO_21,
     WING_SOLO_22,
     WING_SOLO_23,
-    WING_SOLO_24,    
-    
+    WING_SOLO_24,
+
     WING_LCD_1,
     WING_LCD_2,
     WING_LCD_3,
@@ -1065,7 +1071,7 @@ enum class SurfaceElementId
     WING_LCD_22,
     WING_LCD_23,
     WING_LCD_24,
-    
+
     WING_MUTE_1,
     WING_MUTE_2,
     WING_MUTE_3,
@@ -1090,7 +1096,7 @@ enum class SurfaceElementId
     WING_MUTE_22,
     WING_MUTE_23,
     WING_MUTE_24,
-    
+
     WING_FADER_1,
     WING_FADER_2,
     WING_FADER_3,
@@ -1120,7 +1126,8 @@ enum class SurfaceElementId
 };
 
 // Surfaceelement Type
-enum class SurfaceElementType {
+enum class SurfaceElementType
+{
     NONE,
     Fader,
     Encoder,
@@ -1181,7 +1188,8 @@ enum class DYNAMICS_MODE : int
     EXPANDER = 1,
 };
 
-enum class FX_TYPE : int {
+enum class FX_TYPE : int
+{
     NONE = 0,
     REVERB = 1,
     CHORUS = 2,
@@ -1198,7 +1206,8 @@ enum class FX_TYPE : int {
     __ELEMENT_COUNTER_DO_NOT_MOVE
 };
 
-enum class X32_COLOR : int {
+enum class X32_COLOR : int
+{
     BLACK = 0,
     RED = 1,
     GREEN = 2,
@@ -1209,7 +1218,8 @@ enum class X32_COLOR : int {
     WHITE = 7
 };
 
-enum class X32_SURFACE_MESSAGE : char {
+enum class X32_SURFACE_MESSAGE : char
+{
     Binary = 'B',
     Control = 'C',
     Display = 'D',
@@ -1245,18 +1255,18 @@ enum class MixerparameterAction
     SET,
     SET_TO_INDEX, // Set value of index 0 to value of index parameter
     SET_ON_INDEX, // Set value of index 'index parameter' to 1
-    
+
     // Value of 'Mixerparameter ID + Offset' on index 'selected channel'.
     SET__MP_INDIRECT__SELECTED_CHANNEL,
 
     SET_SELECTED_CHANNEL,
-    
+
     CHANGE,
     CHANGE_SELECTED_CHANNEL,
 
     // Value of 'Mixerparameter ID + (Mixerparameter Index * xtravalue)' on index 'selected channel'.
     // Button: Increment in Stepsize
-    CHANGE__MP_INDIRECT__SELECTED_CHANNEL, 
+    CHANGE__MP_INDIRECT__SELECTED_CHANNEL,
 
     // Button: Toggle between true and false.
     TOGGLE,
@@ -1340,7 +1350,7 @@ enum class X32AssignBankId
     Bank_A,
     Bank_B,
     Bank_C,
-    
+
     __ELEMENT_COUNTER_DO_NOT_MOVE
 };
 
@@ -1348,7 +1358,7 @@ enum class X32AssignBankId
 enum class OMCBankTarget
 {
     None,
-    
+
     InputSection,
     InputSection2,
     BusSection,

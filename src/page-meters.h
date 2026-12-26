@@ -8,14 +8,14 @@ using enum MP_ID;
 namespace OMC
 {
 
-class PageMeters : public Page 
+class PageMeters : public Page
 {
     private:
-        
+
         lv_obj_t* meterBlocks[9];
 
     public:
-        
+
         PageMeters(PageBaseParameter* pagebasepar) : Page(pagebasepar)
         {
             nextPage = X32_PAGE::RTA;
@@ -23,7 +23,7 @@ class PageMeters : public Page
             tabIndex0 = 1;
             tabLayer1 = objects.meterstab;
             tabIndex1 = 0;
-            hideEncoders = true;            
+            hideEncoders = true;
         }
 
         void OnInit() override
@@ -45,16 +45,16 @@ class PageMeters : public Page
 
             if (config->HasParametersChanged({CHANNEL_SOLO, CHANNEL_MUTE, CHANNEL_VOLUME}) || force_update)
             {
-                for(int m = 0; m < 9; m++)
+                for (int m = 0; m < 9; m++)
                 {
                     lv_obj_t* parent = meterBlocks[m];
 
-                    for(int i = 0; i < lv_obj_get_child_count(parent); i++)
+                    for (int i = 0; i < lv_obj_get_child_count(parent); i++)
                     {
-                        uint8_t index = i+(m*8);
+                        uint8_t index = i + (m * 8);
 
-                        lv_obj_t * strip;
-                        lv_obj_t * fader;
+                        lv_obj_t* strip;
+                        lv_obj_t* fader;
                         bool isMainFader = index == (uint)X32_VCHANNEL_BLOCK::MAIN;
 
                         if (isMainFader)
@@ -64,13 +64,13 @@ class PageMeters : public Page
                         else
                         {
                             strip = lv_obj_get_child(parent, i);
-                            fader = lv_obj_get_child(strip, 6);   
+                            fader = lv_obj_get_child(strip, 6);
                         }
 
                         UpdateSlider(index, force_update, fader);
-                    } 
-                } 
-                
+                    }
+                }
+
                 // Main L/R
                 if (config->HasParametersChanged({CHANNEL_SOLO, CHANNEL_MUTE, CHANNEL_VOLUME}, (uint)X32_VCHANNEL_BLOCK::MAIN) || force_update)
                 {
@@ -81,21 +81,21 @@ class PageMeters : public Page
 
         void OnUpdateMeters() override
         {
-            for(int m = 0; m < 9; m++)
+            for (int m = 0; m < 9; m++)
             {
                 lv_obj_t* parent = meterBlocks[m];
-                for(int i = 0; i < lv_obj_get_child_count(parent); i++)
+                for (int i = 0; i < lv_obj_get_child_count(parent); i++)
                 {
-                    uint8_t index = i+(m*8);
+                    uint8_t index = i + (m * 8);
                     int meterInfo = config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, index);
 
-                    lv_obj_t * strip = lv_obj_get_child(parent, i);
-                    lv_obj_t * panel_clip = lv_obj_get_child(strip, 0); 
-                    lv_obj_t * panel_4 = lv_obj_get_child(strip, 1); 
-                    lv_obj_t * panel_3 = lv_obj_get_child(strip, 2); 
-                    lv_obj_t * panel_2 = lv_obj_get_child(strip, 3); 
-                    lv_obj_t * panel_1 = lv_obj_get_child(strip, 4); 
-                    lv_obj_t * panel_0 = lv_obj_get_child(strip, 5); 
+                    lv_obj_t* strip = lv_obj_get_child(parent, i);
+                    lv_obj_t* panel_clip = lv_obj_get_child(strip, 0);
+                    lv_obj_t* panel_4 = lv_obj_get_child(strip, 1);
+                    lv_obj_t* panel_3 = lv_obj_get_child(strip, 2);
+                    lv_obj_t* panel_2 = lv_obj_get_child(strip, 3);
+                    lv_obj_t* panel_1 = lv_obj_get_child(strip, 4);
+                    lv_obj_t* panel_0 = lv_obj_get_child(strip, 5);
 
                     lv_obj_set_state(panel_clip, LV_STATE_CHECKED, meterInfo >= -1);
                     lv_obj_set_state(panel_4, LV_STATE_CHECKED, meterInfo >= -6);
@@ -115,10 +115,9 @@ class PageMeters : public Page
             lv_obj_set_state(objects.ms_main_lr__panel_2, LV_STATE_CHECKED, meterInfo >= -18);
             lv_obj_set_state(objects.ms_main_lr__panel_1, LV_STATE_CHECKED, meterInfo >= -30);
             lv_obj_set_state(objects.ms_main_lr__panel_0, LV_STATE_CHECKED, meterInfo >= -60);
-
         }
 
-        void UpdateSlider(uint index, bool force_update, lv_obj_t *fader)
+        void UpdateSlider(uint index, bool force_update, lv_obj_t* fader)
         {
             if (config->HasParameterChanged(CHANNEL_SOLO, index) || force_update)
             {

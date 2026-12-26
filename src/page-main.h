@@ -8,7 +8,7 @@ namespace OMC
 
 class PageMain : public Page
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
 

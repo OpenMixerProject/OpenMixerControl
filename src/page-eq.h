@@ -7,12 +7,14 @@ using namespace std;
 namespace OMC
 {
 
-class PageEq: public Page {
+class PageEq : public Page
+{
 
-    using enum MP_ID;
+        using enum MP_ID;
 
     public:
-        PageEq(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
+        PageEq(PageBaseParameter* pagebasepar) : Page(pagebasepar)
+        {
             prevPage = X32_PAGE::COMPRESSOR;
             nextPage = X32_PAGE::SENDS;
             tabLayer0 = objects.maintab;
@@ -24,7 +26,8 @@ class PageEq: public Page {
             fxmath = new FxMath(pagebasepar);
         }
 
-        void OnInit() override {
+        void OnInit() override
+        {
             // setup EQ-graph
             lv_chart_set_type(objects.current_channel_eq, LV_CHART_TYPE_LINE);
             lv_obj_set_style_size(objects.current_channel_eq, 0, 0, LV_PART_INDICATOR);
@@ -62,8 +65,7 @@ class PageEq: public Page {
 
             if (config->HasParametersChanged(MP_CAT::CHANNEL_EQ, config->GetUint(SELECTED_CHANNEL)) ||
                 config->HasParametersChanged({BANKING_EQ, SELECTED_CHANNEL}) ||
-                force_update
-            )
+                force_update)
             {
                 DrawEq();
                 SyncEncoderWidgets(true);
@@ -110,13 +112,16 @@ class PageEq: public Page {
         float tableCos[EQ_POINTS];
         float tableSin[EQ_POINTS];
 
-        void CalcTables(uint samplerate) {
-            if (samplerate == tableSamplerate) {
+        void CalcTables(uint samplerate)
+        {
+            if (samplerate == tableSamplerate)
+            {
                 return;
             }
 
-            for (uint pixel = 0; pixel < EQ_POINTS; pixel++) {
-                tableFreq[pixel] = 20.0f * powf(1000.0f, ((float)pixel/(float)(EQ_POINTS - 1)));
+            for (uint pixel = 0; pixel < EQ_POINTS; pixel++)
+            {
+                tableFreq[pixel] = 20.0f * powf(1000.0f, ((float)pixel / (float)(EQ_POINTS - 1)));
                 float omega = (2.0f * PI * tableFreq[pixel]) / (float)samplerate;
                 float sinHalf = sinf(omega * 0.5f);
                 tablePhi[pixel] = sinHalf * sinHalf;
@@ -126,7 +131,8 @@ class PageEq: public Page {
             tableSamplerate = samplerate;
         }
 
-        void DrawEq() {
+        void DrawEq()
+        {
             uint selectedChannelIndex = config->GetUint(SELECTED_CHANNEL);
 
             bool lowCutEnabled = helper->HasLowcut(selectedChannelIndex) && config->GetBool(CHANNEL_LOWCUT_ENABLE, selectedChannelIndex);
@@ -150,7 +156,8 @@ class PageEq: public Page {
             int32_t* chartSeriesEqPoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQ);
             int32_t* chartSeriesEqPhasePoints = lv_chart_get_series_y_array(objects.current_channel_eq, chartSeriesEQPhase);
 
-            for (uint pixel = 0; pixel < EQ_POINTS; pixel++) {
+            for (uint pixel = 0; pixel < EQ_POINTS; pixel++)
+            {
                 float gain = 0.0f; // dB
                 float phase = 0.0f; // rad
 
@@ -170,8 +177,10 @@ class PageEq: public Page {
                 }
 
                 // limit phase to +/- PI
-                while (phase > PI)  phase -= 2.0f * PI;
-                while (phase < -PI) phase += 2.0f * PI;
+                while (phase > PI)
+                    phase -= 2.0f * PI;
+                while (phase < -PI)
+                    phase += 2.0f * PI;
 
                 // draw points
                 chartSeriesEqPoints[pixel] = gain * 1000.0f; // convert to primary Y-axis range (+/-15 -> +/-15,000)

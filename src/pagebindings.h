@@ -36,7 +36,8 @@ inline void SetTableCellIfChanged(lv_obj_t* table, uint32_t row, uint32_t col, c
     lv_table_set_cell_value(table, row, col, text);
 }
 
-class LVGLEncoderWidget {
+class LVGLEncoderWidget
+{
     public:
 
         // GUI Handles
@@ -44,7 +45,8 @@ class LVGLEncoderWidget {
         lv_obj_t* Slider;
         lv_obj_t* ButtonLabel;
 
-        LVGLEncoderWidget(lv_obj_t* encoder_label, lv_obj_t* encoder_slider, lv_obj_t* encoder_button_label) {
+        LVGLEncoderWidget(lv_obj_t* encoder_label, lv_obj_t* encoder_slider, lv_obj_t* encoder_button_label)
+        {
             Label = encoder_label;
             Slider = encoder_slider;
             ButtonLabel = encoder_button_label;

@@ -5,7 +5,7 @@ using namespace std;
 namespace OMC
 {
 
-class PageSetupSurface: public Page
+class PageSetupSurface : public Page
 {
     private:
 
@@ -23,7 +23,7 @@ class PageSetupSurface: public Page
         lv_obj_t* roller_mixerparameter = objects.setup_surface_roller_mixerparmeter;
         lv_obj_t* roller_action = objects.setup_surface_roller_action;
         lv_obj_t* roller_index = objects.setup_surface_roller_index;
-        
+
         vector<SurfaceElementId> controls;
         vector<MP_CAT> groups;
         vector<MixerparameterAction> actions;
@@ -78,8 +78,7 @@ class PageSetupSurface: public Page
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_1 ||
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_2 ||
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_3 ||
-                surfaceElement == SurfaceElementId::ASSIGN_LCD_4
-            )
+                surfaceElement == SurfaceElementId::ASSIGN_LCD_4)
             {
                 // on LCDs only show the LCD-Actions
                 actions.push_back(MixerparameterAction::LCD_Channel);
@@ -122,7 +121,7 @@ class PageSetupSurface: public Page
             {
                 FillActions();
                 uint action_index = 0;
-                for (;action_index < actions.size(); action_index++)
+                for (; action_index < actions.size(); action_index++)
                 {
                     if (actions[action_index] == binding_parameter->mp_action)
                     {
@@ -139,7 +138,7 @@ class PageSetupSurface: public Page
 
                 uint group_idx = 0;
                 MP_CAT cat = config->GetParameter(binding_parameter->mp_id)->GetCategory();
-                for (uint i = 0;i < groups.size(); i++)
+                for (uint i = 0; i < groups.size(); i++)
                 {
                     if (groups[i] == cat)
                     {
@@ -148,10 +147,10 @@ class PageSetupSurface: public Page
                     }
                 }
                 selected_group = group_idx;
-                UpdateGroup();                
-                
+                UpdateGroup();
+
                 uint parameter_idx = 0;
-                for (uint i = 0;i < mixerparameters.size(); i++)
+                for (uint i = 0; i < mixerparameters.size(); i++)
                 {
                     if (mixerparameters[i] == binding_parameter->mp_id)
                     {
@@ -162,7 +161,6 @@ class PageSetupSurface: public Page
                 selected_mixerparameter = parameter_idx;
                 UpdateMixerparameter();
 
-                
 
                 selected_mixerparameter_index = binding_parameter->mp_index;
 
@@ -187,8 +185,7 @@ class PageSetupSurface: public Page
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_1 ||
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_2 ||
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_3 ||
-                surfaceElement == SurfaceElementId::ASSIGN_LCD_4
-            )
+                surfaceElement == SurfaceElementId::ASSIGN_LCD_4)
             {
                 lv_obj_set_state(roller_group, LV_STATE_DISABLED, true);
             }
@@ -210,8 +207,7 @@ class PageSetupSurface: public Page
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_1 ||
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_2 ||
                 surfaceElement == SurfaceElementId::ASSIGN_LCD_3 ||
-                surfaceElement == SurfaceElementId::ASSIGN_LCD_4
-            )
+                surfaceElement == SurfaceElementId::ASSIGN_LCD_4)
             {
                 lv_obj_set_state(roller_mixerparameter, LV_STATE_DISABLED, true);
             }
@@ -225,7 +221,7 @@ class PageSetupSurface: public Page
         }
 
         void UpdateAction()
-        {       
+        {
             lv_roller_set_selected(roller_action, selected_action, LV_ANIM_OFF);
         }
 
@@ -241,7 +237,7 @@ class PageSetupSurface: public Page
             {
                 selected_mixerparameter_index_upper_bound = MAX_VCHANNELS - 1;
 
-                for(uint i = 0; i < MAX_VCHANNELS; i++)
+                for (uint i = 0; i < MAX_VCHANNELS; i++)
                 {
                     roller_target_items += config->GetString(CHANNEL_NAME, i) + String("\n");
                 }
@@ -262,9 +258,9 @@ class PageSetupSurface: public Page
             {
                 selected_mixerparameter_index_upper_bound = MAX_ARTNET_CHANNELS - 1;
 
-                for(uint i = 0; i < MAX_ARTNET_CHANNELS; i++)
+                for (uint i = 0; i < MAX_ARTNET_CHANNELS; i++)
                 {
-                    roller_target_items += String("DMX") + String(i+1) + String("\n");
+                    roller_target_items += String("DMX") + String(i + 1) + String("\n");
                 }
                 lv_roller_set_options(roller_index, roller_target_items.c_str(), LV_ROLLER_MODE_NORMAL);
 
@@ -275,18 +271,17 @@ class PageSetupSurface: public Page
             {
                 selected_mixerparameter_index_upper_bound = 0;
                 lv_obj_set_state(roller_index, LV_STATE_DISABLED, true);
-                
             }
             else
             {
-                selected_mixerparameter_index_upper_bound = mixerparameter->GetInstances()-1;
+                selected_mixerparameter_index_upper_bound = mixerparameter->GetInstances() - 1;
                 if (selected_mixerparameter_index > selected_mixerparameter_index_upper_bound)
                 {
                     selected_mixerparameter_index = selected_mixerparameter_index_upper_bound;
                 }
 
 
-                for(uint i = 0; i < instances; i++)
+                for (uint i = 0; i < instances; i++)
                 {
                     if (mixerparameter->BelongsToChannel())
                     {
@@ -294,25 +289,25 @@ class PageSetupSurface: public Page
                     }
                     else if (mixerparameter->BelongsToFX())
                     {
-                        roller_target_items += String("FX Slot ") + String(i+1) + String("\n");
+                        roller_target_items += String("FX Slot ") + String(i + 1) + String("\n");
                     }
                     else
                     {
-                        roller_target_items += String(i+1) + String("\n");
+                        roller_target_items += String(i + 1) + String("\n");
                     }
                 }
                 lv_roller_set_options(roller_index, roller_target_items.c_str(), LV_ROLLER_MODE_NORMAL);
 
                 lv_roller_set_selected(roller_index, selected_mixerparameter_index, LV_ANIM_OFF);
                 lv_obj_set_state(roller_index, LV_STATE_DISABLED, false);
-            }           
+            }
         }
 
     public:
 
         PageSetupSurface(PageBaseParameter* pagebasepar) : Page(pagebasepar)
         {
-            prevPage = X32_PAGE::SETUP_CARD ;
+            prevPage = X32_PAGE::SETUP_CARD;
             nextPage = X32_PAGE::ABOUT;
             tabLayer0 = objects.maintab;
             tabIndex0 = 3;
@@ -344,7 +339,7 @@ class PageSetupSurface: public Page
             controls.push_back(SurfaceElementId::ASSIGN_12);
 
             String roller_options;
-            for(uint i = 0; i < controls.size(); i++)
+            for (uint i = 0; i < controls.size(); i++)
             {
                 SurfaceElementId elementId = controls.at(i);
 
@@ -365,11 +360,13 @@ class PageSetupSurface: public Page
                 }
 
                 String control;
-                if (disableControl) control += "[";
+                if (disableControl)
+                    control += "[";
                 control += config->GetSurfaceElement(elementId)->GetName();
-                if (disableControl) control += "]";
+                if (disableControl)
+                    control += "]";
                 control += "\n";
-                
+
                 roller_options += control;
             }
 
@@ -401,23 +398,23 @@ class PageSetupSurface: public Page
             switch (surface_element_id)
             {
                 case SurfaceElementId::DISPLAY_ENCODER_1:
-					selected_bank = helper->CheckBoundaries(selected_bank, amount, 0, 2);
+                    selected_bank = helper->CheckBoundaries(selected_bank, amount, 0, 2);
                     UpdateBank();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_2:
-					selected_control = helper->CheckBoundaries(selected_control, amount, 0, controls.size()-1);
+                    selected_control = helper->CheckBoundaries(selected_control, amount, 0, controls.size() - 1);
                     UpdateControl();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_3:
-					selected_group = helper->CheckBoundaries(selected_group, amount, 0, groups.size()-1);
+                    selected_group = helper->CheckBoundaries(selected_group, amount, 0, groups.size() - 1);
                     UpdateGroup();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_4:
-                    selected_mixerparameter = mixerparameters.empty() ? 0 : helper->CheckBoundaries(selected_mixerparameter, amount, 0, mixerparameters.size()-1);
-                    UpdateMixerparameter();    
+                    selected_mixerparameter = mixerparameters.empty() ? 0 : helper->CheckBoundaries(selected_mixerparameter, amount, 0, mixerparameters.size() - 1);
+                    UpdateMixerparameter();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_5:
-                    selected_action = helper->CheckBoundaries(selected_action, amount, 0, actions.size()-1);
+                    selected_action = helper->CheckBoundaries(selected_action, amount, 0, actions.size() - 1);
                     UpdateAction();
                     UpdateMixerparameterIndex();
                     break;
@@ -425,14 +422,14 @@ class PageSetupSurface: public Page
                     {
                         if (selected_mixerparameter < mixerparameters.size())
                         {
-                            selected_mixerparameter_index = helper->CheckBoundaries(selected_mixerparameter_index, amount, 0, selected_mixerparameter_index_upper_bound);                           
+                            selected_mixerparameter_index = helper->CheckBoundaries(selected_mixerparameter_index, amount, 0, selected_mixerparameter_index_upper_bound);
                         }
                         else
                         {
                             selected_mixerparameter_index = 0;
                         }
 
-                        UpdateMixerparameterIndex();    
+                        UpdateMixerparameterIndex();
                     }
                     break;
                 default:

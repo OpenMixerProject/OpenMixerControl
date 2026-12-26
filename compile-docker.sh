@@ -24,7 +24,7 @@ fi
 mkdir -p "${BUILD_DIR}" "${DOCKER_CONFIG_DIR}"
 
 DOCKER_CONFIG="${DOCKER_CONFIG_DIR}" DOCKER_HOST="${DOCKER_HOST_URI}" DOCKER_BUILDKIT=0 \
-docker build -t "${DOCKER_IMAGE}" - <<'DOCKERFILE'
+    docker build -t "${DOCKER_IMAGE}" - <<'DOCKERFILE'
 FROM debian:trixie
 ENV DEBIAN_FRONTEND=noninteractive
 RUN dpkg --add-architecture armhf \
@@ -84,16 +84,16 @@ RUN cd ${BUILD_DIR} \
 DOCKERFILE
 
 DOCKER_CONFIG="${DOCKER_CONFIG_DIR}" DOCKER_HOST="${DOCKER_HOST_URI}" \
-docker run --rm \
-  -i \
-  -u "$(id -u):$(id -g)" \
-  -v "${ROOT_DIR}:${ROOT_DIR}" \
-  -w "${ROOT_DIR}" \
-  -e ROOT_DIR="${ROOT_DIR}" \
-  -e BUILD_DIR="${BUILD_DIR}" \
-  -e BUILD_TARGET="${BUILD_TARGET}" \
-  "${DOCKER_IMAGE}" \
-  bash -s <<'BUILD'
+    docker run --rm \
+    -i \
+    -u "$(id -u):$(id -g)" \
+    -v "${ROOT_DIR}:${ROOT_DIR}" \
+    -w "${ROOT_DIR}" \
+    -e ROOT_DIR="${ROOT_DIR}" \
+    -e BUILD_DIR="${BUILD_DIR}" \
+    -e BUILD_TARGET="${BUILD_TARGET}" \
+    "${DOCKER_IMAGE}" \
+    bash -s <<'BUILD'
 set -euo pipefail
 
 export PATH=/opt/cross/bin:$PATH

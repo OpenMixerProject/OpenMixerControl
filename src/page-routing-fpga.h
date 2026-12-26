@@ -7,9 +7,9 @@ using namespace std;
 namespace OMC
 {
 
-class PageRoutingFpga: public Page
+class PageRoutingFpga : public Page
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
 
@@ -62,17 +62,17 @@ class PageRoutingFpga: public Page
                     LoadMatrix();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_2:
-                    selection_index = helper->CheckBoundaries(selection_index, amount, 0, current_targetblocksize-1);
+                    selection_index = helper->CheckBoundaries(selection_index, amount, 0, current_targetblocksize - 1);
                     LoadMatrix();
                     break;
                 case SurfaceElementId::DISPLAY_ENCODER_3:
                     if (amount < 0)
                     {
-                        selection_index = helper->CheckBoundaries(selection_index, -8, 0, current_targetblocksize-1);
+                        selection_index = helper->CheckBoundaries(selection_index, -8, 0, current_targetblocksize - 1);
                     }
                     else
                     {
-                        selection_index = helper->CheckBoundaries(selection_index, 8, 0, current_targetblocksize-1);
+                        selection_index = helper->CheckBoundaries(selection_index, 8, 0, current_targetblocksize - 1);
                     }
                     LoadMatrix();
                     break;
@@ -83,7 +83,7 @@ class PageRoutingFpga: public Page
 
                         uint item_index = 0;
 
-                        switch(selection_source)
+                        switch (selection_source)
                         {
                             case 0: // XLR
                                 item_index = FPGA_INPUT_IDX_XLR;
@@ -106,7 +106,7 @@ class PageRoutingFpga: public Page
                             default:
                                 break;
                         }
-                        
+
                         config->Set(ROUTING_FPGA, item_index, current_targetblockoffset + selection_index);
                     }
                     break;
@@ -155,7 +155,7 @@ class PageRoutingFpga: public Page
             }
 
             // FPGA_OUTPUT_IDX Constants are 1-based -> subtract 1 to get 0-based values
-            targetblockoffset--; 
+            targetblockoffset--;
 
             current_targetblockoffset = targetblockoffset;
             current_targetblocksize = targetblocksize;
@@ -188,7 +188,7 @@ class PageRoutingFpga: public Page
                             footer = config->GetString(CHANNEL_NAME, i);
                             break;
                         default:
-                            header = String(i+1);
+                            header = String(i + 1);
                             label = config->GetParameter(ROUTING_FPGA)->GetFormatedValue(i + targetblockoffset);
                             break;
                     }
@@ -226,7 +226,7 @@ class PageRoutingFpga: public Page
                             break;
                         default:
                             break;
-                    }                    
+                    }
                     lv_roller_set_selected(objects.routing_fpga_source, selection_source, LV_ANIM_OFF);
                 }
                 else

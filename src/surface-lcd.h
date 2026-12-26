@@ -6,7 +6,8 @@
 namespace OMC
 {
 
-class LcdText {
+class LcdText
+{
     public:
         // sizeA/B = 0x00 (small) or 0x20 (large)
         uint8_t size;
@@ -17,7 +18,8 @@ class LcdText {
         String text;
 };
 
-class LcdIcon{
+class LcdIcon
+{
     public:
         // 0-125
         uint8_t x;
@@ -27,12 +29,13 @@ class LcdIcon{
         uint8_t icon;
 };
 
-class LcdData {
+class LcdData
+{
     public:
         uint8_t boardId;
         uint8_t lcdIndex;
         // 4 bits (bit 0=R, 1=G, 2=B, 3=Inverted)
-        // 
+        //
         uint8_t color;
         LcdIcon icon;
         // text(s) to display, max 7
@@ -40,6 +43,3 @@ class LcdData {
 };
 
 }
-
-
-

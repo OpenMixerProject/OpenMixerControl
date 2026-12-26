@@ -18,7 +18,7 @@ namespace OMC
 /// @brief Mixerparameter contains data and many metadata about a mixer parameter. Def*-functions define, Get*-functions retrieve data, Set*/Change*/Toggle*-functions manipulate data.
 class Mixerparameter
 {
-    friend struct glz::meta<Mixerparameter>;
+        friend struct glz::meta<Mixerparameter>;
 
     private:
 
@@ -44,18 +44,18 @@ class Mixerparameter
 
         /// @brief How many instances this Mixerparameter has.
         uint instances = 0;
-        
+
         vector<float> value;
         vector<String> value_string;
 
         uint decimal_places = 0;
         uint stepmode = 0; // 0: linear, 1: frequency, 2: boolean toggle between 0 and 1
-        
+
         // When the resulting value is too high:
         // 0: limit to max value
         // 1: set to min value
-        uint cyclemode_high = 0; 
-        
+        uint cyclemode_high = 0;
+
         // When the resulting value is too low:
         // 0: limit to min value
         // 1: set to max value
@@ -77,10 +77,10 @@ class Mixerparameter
         MP_ID assign_members_to = MP_ID::NONE;
 
         /// @brief Hide slider on display encoder.
-        bool hide_encoder_slider = false;        
+        bool hide_encoder_slider = false;
 
         /// @brief Hide reset label and function on display encoder.
-        bool hide_encoder_reset = false;  
+        bool hide_encoder_reset = false;
 
         String osc_path = "";
 
@@ -88,7 +88,7 @@ class Mixerparameter
 
 
         /// @brief Checks if the index is within the specified size of the Mixerparameter.
-        /// @param index The index to check. 
+        /// @param index The index to check.
         /// @throws std::out_of_range
         void CheckIndex(uint index)
         {
@@ -116,7 +116,7 @@ class Mixerparameter
         }
 
         /// @brief Checks if the datatype is the datatype of the Mixerparameter.
-        /// @param mp_value_type The datatype to check. 
+        /// @param mp_value_type The datatype to check.
         /// @throws std::bad_typeid
         void CheckDatatype(MP_VALUE_TYPE mp_value_type)
         {
@@ -140,8 +140,8 @@ class Mixerparameter
         String FormatValue_Intern(float value_float, uint index, bool isResetLabel);
 
     public:
- 
-        Mixerparameter (MP_ID mp, MP_CAT cat, String name, uint count)
+
+        Mixerparameter(MP_ID mp, MP_CAT cat, String name, uint count)
         {
             parameter_id = mp;
             category = cat;
@@ -154,21 +154,23 @@ class Mixerparameter
         }
 
         // Short name of Mixerparameter, max. 5 Characters!
-        Mixerparameter* DefNameShort(String name_short) 
+        Mixerparameter* DefNameShort(String name_short)
         {
             _name_short = name_short;
-            if (_name_short.length() > 5) {
+            if (_name_short.length() > 5)
+            {
                 _name_short = _name_short.substring(0, 5);
             }
 
             return this;
         }
 
-        Mixerparameter* DefUOM(MP_UOM uom) 
+        Mixerparameter* DefUOM(MP_UOM uom)
         {
             unitOfMeasurement = uom;
 
-            switch (uom) {
+            switch (uom)
+            {
                 using enum MP_UOM;
 
                 case PERCENT:
@@ -186,7 +188,8 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefMinMaxStandard_Float(float min, float max, float standard, uint decimals = 0) {
+        Mixerparameter* DefMinMaxStandard_Float(float min, float max, float standard, uint decimals = 0)
+        {
             value_type = MP_VALUE_TYPE::FLOAT;
             value_min = min;
             value_max = max;
@@ -202,8 +205,9 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefMinMaxStandard_Uint(uint min, uint max, uint standard) {
-            value_type = MP_VALUE_TYPE::UINT;       
+        Mixerparameter* DefMinMaxStandard_Uint(uint min, uint max, uint standard)
+        {
+            value_type = MP_VALUE_TYPE::UINT;
             value_min = min;
             value_max = max;
             value_standard = standard;
@@ -218,7 +222,8 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefMinMaxStandard_Int(int min, int max, int standard) {
+        Mixerparameter* DefMinMaxStandard_Int(int min, int max, int standard)
+        {
             value_type = MP_VALUE_TYPE::INT;
             value_min = min;
             value_max = max;
@@ -234,7 +239,8 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefStandard_Bool(bool standard) {
+        Mixerparameter* DefStandard_Bool(bool standard)
+        {
             value_type = MP_VALUE_TYPE::BOOL;
             value_min = 0;
             value_max = 1;
@@ -251,9 +257,10 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefStandard_String(String standard, bool autoincrement_zerobased = false, bool autofill_instancenumber = false) {
+        Mixerparameter* DefStandard_String(String standard, bool autoincrement_zerobased = false, bool autofill_instancenumber = false)
+        {
             value_type = MP_VALUE_TYPE::STRING;
-            
+
             value_string_standard = standard;
             value_string_autoincrement_zerobased = autoincrement_zerobased;
             hide_encoder_slider = true;
@@ -261,12 +268,12 @@ class Mixerparameter
 
             // fill with default values
             for (uint i = 0; i < instances; i++)
-            {                    
+            {
                 String s = value_string_standard;
 
                 if (autofill_instancenumber)
                 {
-                    s += String(autoincrement_zerobased ? i : i+1);
+                    s += String(autoincrement_zerobased ? i : i + 1);
                 }
 
                 value_string.push_back(s);
@@ -275,13 +282,15 @@ class Mixerparameter
             return this;
         }
 
-        Mixerparameter* DefStepsize(float steps) {
+        Mixerparameter* DefStepsize(float steps)
+        {
             stepsize = steps;
 
             return this;
         }
 
-        Mixerparameter* DefStepmode(uint mode) {
+        Mixerparameter* DefStepmode(uint mode)
+        {
             stepmode = mode;
 
             return this;
@@ -303,14 +312,15 @@ class Mixerparameter
 
         // If the Mixerparameter is bound to a button and its value is true, the button blinks.
         Mixerparameter* DefButtonBlink()
-        {   
+        {
             button_blink = true;
 
             return this;
         }
 
         /// @brief The data of this Mixerparameter can not be changed, it is readonly.
-        Mixerparameter* DefReadonly() {
+        Mixerparameter* DefReadonly()
+        {
             readonly = true;
 
             return this;
@@ -326,14 +336,16 @@ class Mixerparameter
         }
 
         /// @brief Hide the slider on display encoders if this Mixerparameter is bound.
-        Mixerparameter* DefHideEncoderSlider() {
+        Mixerparameter* DefHideEncoderSlider()
+        {
             hide_encoder_slider = true;
 
             return this;
         }
 
         /// @brief Hide the reset on display encoders if this Mixerparameter is bound.
-        Mixerparameter* DefHideEncoderReset() {
+        Mixerparameter* DefHideEncoderReset()
+        {
             hide_encoder_reset = true;
 
             return this;
@@ -373,7 +385,7 @@ class Mixerparameter
         //############################################################################################
 
         /// @brief Get the ID of the Mixerparameter.
-        /// @return Mixerparameter ID. 
+        /// @return Mixerparameter ID.
         MP_ID GetId()
         {
             return parameter_id;
@@ -419,7 +431,7 @@ class Mixerparameter
         {
             CheckDatatype(MP_VALUE_TYPE::FLOAT);
 
-	        return decimal_places;
+            return decimal_places;
         }
 
         MP_UOM GetUOM()
@@ -433,7 +445,7 @@ class Mixerparameter
         {
             CheckIndex(index);
             CheckNotReadonly();
-            
+
             if (value_type == MP_VALUE_TYPE::STRING)
             {
                 // same numbering as in DefStandard_String()
@@ -455,9 +467,12 @@ class Mixerparameter
             CheckNotReadonly();
             CheckHasValue(index);
 
-            if (newValue > value_max) {
+            if (newValue > value_max)
+            {
                 newValue = value_max;
-            } else if (newValue < value_min) {
+            }
+            else if (newValue < value_min)
+            {
                 newValue = value_min;
             }
             value[index] = newValue;
@@ -472,9 +487,12 @@ class Mixerparameter
             CheckNotReadonly();
             CheckHasValue(index);
 
-            if (newValue > value_max) {
+            if (newValue > value_max)
+            {
                 newValue = value_max;
-            } else if (newValue < value_min) {
+            }
+            else if (newValue < value_min)
+            {
                 newValue = value_min;
             }
             value[index] = newValue;
@@ -489,9 +507,12 @@ class Mixerparameter
             CheckNotReadonly();
             CheckHasValue(index);
 
-            if (newValue > value_max) {
+            if (newValue > value_max)
+            {
                 newValue = value_max;
-            } else if (newValue < value_min) {
+            }
+            else if (newValue < value_min)
+            {
                 newValue = value_min;
             }
             value[index] = newValue;
@@ -506,9 +527,12 @@ class Mixerparameter
             CheckNotReadonly();
             CheckHasValue(index);
 
-            if (newValue > value_max) {
+            if (newValue > value_max)
+            {
                 newValue = value_max;
-            } else if (newValue < value_min) {
+            }
+            else if (newValue < value_min)
+            {
                 newValue = value_min;
             }
             value[index] = newValue;
@@ -554,7 +578,7 @@ class Mixerparameter
         int GetInt(uint index = 0)
         {
             if (HasValue(index))
-            {            
+            {
                 return (int)value[index];
             }
 
@@ -691,8 +715,8 @@ class Mixerparameter
                         break;
                 }
             }
-            
-            Set(newValue, index);            
+
+            Set(newValue, index);
         }
 
         bool Toggle(uint index = 0)
@@ -704,29 +728,37 @@ class Mixerparameter
             {
                 CheckHasValue(index);
             }
-            
+
             if (value_type == MP_VALUE_TYPE::BOOL)
             {
                 // toggle between true and false
                 bool bool_value = value[index] != 0.0f;
                 value[index] = !bool_value;
-            }else if (value_type == MP_VALUE_TYPE::FLOAT || value_type == MP_VALUE_TYPE::UINT || value_type == MP_VALUE_TYPE::INT)
+            }
+            else if (value_type == MP_VALUE_TYPE::FLOAT || value_type == MP_VALUE_TYPE::UINT || value_type == MP_VALUE_TYPE::INT)
             {
                 // increase value until max is reached, then set to min
                 if (value[index] < value_max)
                 {
-                    if (stepsize > 0) {
+                    if (stepsize > 0)
+                    {
                         // increase by set stepsize
                         Set(value[index] + stepsize, index);
-                    }else{
+                    }
+                    else
+                    {
                         // increase by 5%
                         Set(value[index] + ((value_max - value_min) * 0.05f), index);
                     }
-                }else{
+                }
+                else
+                {
                     // wrap around to min
                     Set(value_min, index);
                 }
-            }else{
+            }
+            else
+            {
                 // Strings or other types are not supported here
             }
             return false;
@@ -735,7 +767,7 @@ class Mixerparameter
         /// @brief How many instances (Channels or FX-Slots) this parameter has.
         /// @return The number of instances.
         uint GetInstances()
-        {        
+        {
             return instances;
         }
 
@@ -775,7 +807,7 @@ class Mixerparameter
         {
             if (index < instances)
             {
-               return GetNameShort() + String(": ") + GetFormatedValue(index);
+                return GetNameShort() + String(": ") + GetFormatedValue(index);
             }
 
             return "";
@@ -804,14 +836,17 @@ class Mixerparameter
                     return FormatValue_Intern(value[index], index, false);
                 }
             }
-            
+
             return "";
         }
 
         /// @brief Name of an option (e.g. a filter type) without changing the Mixerparameter.
         String GetOptionName(uint option)
         {
-            if (!HasValue(0)) { return ""; }
+            if (!HasValue(0))
+            {
+                return "";
+            }
 
             // the names are only available for stored values
             const float backup = value[0];
@@ -823,8 +858,7 @@ class Mixerparameter
 
         bool BelongsToChannel()
         {
-            return
-                category == MP_CAT::CHANNEL || 
+            return category == MP_CAT::CHANNEL ||
                 category == MP_CAT::CHANNEL_DYNAMICS ||
                 category == MP_CAT::CHANNEL_EQ ||
                 category == MP_CAT::CHANNEL_GATE ||
@@ -833,8 +867,7 @@ class Mixerparameter
 
         bool BelongsToFX()
         {
-            return
-                category == MP_CAT::FX_PARAMETER_CHORUS ||
+            return category == MP_CAT::FX_PARAMETER_CHORUS ||
                 category == MP_CAT::FX_PARAMETER_DELAY ||
                 category == MP_CAT::FX_PARAMETER_DYNAMICEQ ||
                 category == MP_CAT::FX_PARAMETER_MULTIBANDCOMPRESOR ||
@@ -870,9 +903,9 @@ class Mixerparameter
         }
 
         /// @brief Get wether this Mixerparameter must not be in configfile.
-        /// @return True if this Mixerparameter must not be in configfile. 
+        /// @return True if this Mixerparameter must not be in configfile.
         bool IsNoConfig()
-        {            
+        {
             return _no_config;
         }
 
@@ -936,38 +969,38 @@ class Mixerparameter
 }
 
 template <>
-    struct glz::meta<OMC::Mixerparameter> {
+struct glz::meta<OMC::Mixerparameter>
+{
         using T = OMC::Mixerparameter;
         static constexpr auto value = glz::object(
             &T::parameter_id,
             &T::value //,            &T::value_string
         );
-    };
-
+};
 
 
 namespace glz
 {
-   template <>
-   struct from<JSON, String>
-   {
-      template <auto Opts>
-      static void op(String& value, is_context auto&& ctx, auto&& it, auto&& end)
-      {
-        std::string str;
-        parse<JSON>::op<Opts>(str, ctx, it, end);
+template <>
+struct from<JSON, String>
+{
+        template <auto Opts>
+        static void op(String& value, is_context auto&& ctx, auto&& it, auto&& end)
+        {
+            std::string str;
+            parse<JSON>::op<Opts>(str, ctx, it, end);
 
-        value = str.c_str();
-      }
-   };
+            value = str.c_str();
+        }
+};
 
-   template <>
-   struct to<JSON, String>
-   {
-      template <auto Opts>
-      static void op(String& value, is_context auto&& ctx, auto&& b, auto&& ix) noexcept
-      {
-        serialize<JSON>::op<Opts>(value.c_str(), ctx, b, ix);
-      }
-   };
+template <>
+struct to<JSON, String>
+{
+        template <auto Opts>
+        static void op(String& value, is_context auto&& ctx, auto&& b, auto&& ix) noexcept
+        {
+            serialize<JSON>::op<Opts>(value.c_str(), ctx, b, ix);
+        }
+};
 }

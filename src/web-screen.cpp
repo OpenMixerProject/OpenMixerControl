@@ -15,12 +15,18 @@ WebScreen::~WebScreen()
 
 void WebScreen::SetActive(bool active)
 {
-    if (active == (display != nullptr)) { return; }
+    if (active == (display != nullptr))
+    {
+        return;
+    }
 
     if (active)
     {
         lv_display_t* defaultDisplay = lv_display_get_default();
-        if (!defaultDisplay) { return; }
+        if (!defaultDisplay)
+        {
+            return;
+        }
 
         display = defaultDisplay;
         Allocate(lv_display_get_horizontal_resolution(display), lv_display_get_vertical_resolution(display));
@@ -64,7 +70,10 @@ void WebScreen::OnFlush(lv_event_t* event)
     WebScreen* screen = static_cast<WebScreen*>(lv_event_get_user_data(event));
     const lv_area_t* area = static_cast<const lv_area_t*>(lv_event_get_param(event));
     lv_draw_buf_t* buffer = lv_display_get_buf_active(screen->display);
-    if (!area || !buffer || !buffer->data) { return; }
+    if (!area || !buffer || !buffer->data)
+    {
+        return;
+    }
 
     const int w = lv_area_get_width(area);
     const int h = lv_area_get_height(area);
@@ -127,19 +136,31 @@ void WebScreen::Capture(int x, int y, int w, int h, const uint8_t* pixels, uint3
 // Every block starts with three bytes: column, row and number of tiles (side by side), followed by the pixels
 bool WebScreen::Encode(std::vector<uint32_t>& sent, std::vector<uint8_t>& out, size_t maxBytes)
 {
-    for (int row = 0; ; row++)
+    for (int row = 0;; row++)
     {
         // the lock is released after every row of tiles, so the main thread never has to wait for long
         std::lock_guard<std::mutex> lock(mutex);
 
-        if (row >= tilesY) { return false; }
-        if (sent.size() != tileVersion.size()) { sent.assign(tileVersion.size(), 0); }
+        if (row >= tilesY)
+        {
+            return false;
+        }
+        if (sent.size() != tileVersion.size())
+        {
+            sent.assign(tileVersion.size(), 0);
+        }
 
         for (int column = 0; column < tilesX; column++)
         {
             const size_t first = (size_t)row * tilesX;
-            if (tileVersion[first + column] == sent[first + column]) { continue; }
-            if (out.size() >= maxBytes) { return true; }
+            if (tileVersion[first + column] == sent[first + column])
+            {
+                continue;
+            }
+            if (out.size() >= maxBytes)
+            {
+                return true;
+            }
 
             int count = 0;
             while (column + count < tilesX && tileVersion[first + column + count] != sent[first + column + count])
@@ -174,30 +195,52 @@ void WebScreen::EncodeBlock(const uint16_t* pixels, int stride, int w, int h, st
 
     auto length = [&out](uint8_t command, int count)
     {
-        if (count < 64) { out.push_back(command | (count - 1)); }
-        else { out.push_back(command | 63); out.push_back(count - 64); }
+        if (count < 64)
+        {
+            out.push_back(command | (count - 1));
+        }
+        else
+        {
+            out.push_back(command | 63);
+            out.push_back(count - 64);
+        }
     };
 
     for (int y = 0; y < h; y++, pixels += stride)
     {
         const uint16_t* above = y > 0 ? pixels - stride : nullptr;
 
-        for (int x = 0; x < w; )
+        for (int x = 0; x < w;)
         {
             const int limit = std::min(w - x, 64 + 255);
             int repeat = 0;
-            while (repeat < limit && pixels[x + repeat] == previous) { repeat++; }
+            while (repeat < limit && pixels[x + repeat] == previous)
+            {
+                repeat++;
+            }
 
             int same = 0;
             if (above && repeat < limit)
             {
-                while (same < limit && pixels[x + same] == above[x + same]) { same++; }
+                while (same < limit && pixels[x + same] == above[x + same])
+                {
+                    same++;
+                }
             }
 
             if (repeat > 0 || same > 0)
             {
-                if (repeat >= same) { length(0x40, repeat); x += repeat; }
-                else { length(0x80, same); x += same; previous = pixels[x - 1]; }
+                if (repeat >= same)
+                {
+                    length(0x40, repeat);
+                    x += repeat;
+                }
+                else
+                {
+                    length(0x80, same);
+                    x += same;
+                    previous = pixels[x - 1];
+                }
                 newPixels = 0;
                 continue;
             }
@@ -214,8 +257,15 @@ void WebScreen::EncodeBlock(const uint16_t* pixels, int stride, int w, int h, st
             }
 
             colors[hash] = color;
-            if (newPixels && out[newPixels] < 63) { out[newPixels]++; }
-            else { newPixels = out.size(); out.push_back(0); }
+            if (newPixels && out[newPixels] < 63)
+            {
+                out[newPixels]++;
+            }
+            else
+            {
+                newPixels = out.size();
+                out.push_back(0);
+            }
             out.push_back(color & 0xFF);
             out.push_back(color >> 8);
         }
@@ -227,17 +277,43 @@ static size_t DecodeBlock(const std::vector<uint8_t>& in, size_t pos, uint16_t* 
 {
     uint16_t colors[64] = {};
     uint16_t previous = 0;
-    for (int i = 0; i < w * h; )
+    for (int i = 0; i < w * h;)
     {
         uint8_t code = in.at(pos++);
         int n = code & 63;
-        auto put = [&](uint16_t c) { REQUIRE(i < w * h); pixels[(i / w) * stride + i % w] = previous = c; i++; };
-        auto color = [&](uint16_t c) { return (c ^ (c >> 5) ^ (c >> 11)) & 63; };
+        auto put = [&](uint16_t c)
+        { REQUIRE(i < w * h); pixels[(i / w) * stride + i % w] = previous = c; i++; };
+        auto color = [&](uint16_t c)
+        { return (c ^ (c >> 5) ^ (c >> 11)) & 63; };
         switch (code >> 6)
         {
-            case 0: for (n++; n > 0; n--, pos += 2) { put(in.at(pos) | (in.at(pos + 1) << 8)); colors[color(previous)] = previous; } break;
-            case 1: if (n == 63) { n += in.at(pos++); } for (n++; n > 0; n--) { put(previous); } break;
-            case 2: if (n == 63) { n += in.at(pos++); } for (n++; n > 0; n--) { put(pixels[(i / w - 1) * stride + i % w]); } break;
+            case 0:
+                for (n++; n > 0; n--, pos += 2)
+                {
+                    put(in.at(pos) | (in.at(pos + 1) << 8));
+                    colors[color(previous)] = previous;
+                }
+                break;
+            case 1:
+                if (n == 63)
+                {
+                    n += in.at(pos++);
+                }
+                for (n++; n > 0; n--)
+                {
+                    put(previous);
+                }
+                break;
+            case 2:
+                if (n == 63)
+                {
+                    n += in.at(pos++);
+                }
+                for (n++; n > 0; n--)
+                {
+                    put(pixels[(i / w - 1) * stride + i % w]);
+                }
+                break;
             case 3: put(colors[n]); break;
         }
     }
@@ -255,11 +331,11 @@ TEST_CASE("WebScreen: changed tiles are transmitted without loss")
     auto transmit = [&](size_t maxBytes)
     {
         size_t tiles = 0;
-        for (bool more = true; more; )
+        for (bool more = true; more;)
         {
             std::vector<uint8_t> data;
             more = screen.Encode(sent, data, maxBytes);
-            for (size_t pos = 0; pos < data.size(); )
+            for (size_t pos = 0; pos < data.size();)
             {
                 int x = data[pos] * WebScreen::TILE_WIDTH, y = data[pos + 1] * WebScreen::TILE_HEIGHT;
                 int count = data[pos + 2];
@@ -285,7 +361,8 @@ TEST_CASE("WebScreen: changed tiles are transmitted without loss")
     for (int i = 0; i < w * h; i++)
     {
         random = random * 1103515245 + 12345;
-        picture[i] = (i < 1200) ? random >> 16 : (i < 2400) ? 0xF800 : (i % w % 7 ? 0 : 0xFFFF);
+        picture[i] = (i < 1200) ? random >> 16 : (i < 2400) ? 0xF800
+                                                            : (i % w % 7 ? 0 : 0xFFFF);
     }
     capture(0, 0, w, h);
     transmit(50); // many small messages

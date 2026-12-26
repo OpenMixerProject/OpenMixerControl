@@ -41,7 +41,7 @@ class Mixer : public X32Base
         void SyncLinkedMatrices();
 
     public:
-                  
+
         Fpga* fpga;
         Adda* adda;
         Card* card;
@@ -53,7 +53,7 @@ class Mixer : public X32Base
         void Init();
         void Tick100ms();
 
-        void SetBusSend(uint8_t vChannelIndex, uint8_t index, float value);        
+        void SetBusSend(uint8_t vChannelIndex, uint8_t index, float value);
         String GetCardModelString();
 
         void ClearSolo();

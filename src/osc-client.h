@@ -14,7 +14,7 @@
 namespace OMC
 {
 
-class OscClient : public X32Base 
+class OscClient : public X32Base
 {
     private:
         struct sockaddr_in ServerAddr;

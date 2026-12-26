@@ -16,16 +16,16 @@ typedef unsigned int uint;
 
 #define TIMER_1MS 1000000 // 1ms = 1000000ns
 #define TIMER_100MS (100 * TIMER_1MS)
-#define TIMER_50MS  (50 * TIMER_1MS)
-#define TIMER_10MS  (10 * TIMER_1MS)
+#define TIMER_50MS (50 * TIMER_1MS)
+#define TIMER_10MS (10 * TIMER_1MS)
 
 #define SPI_DEVICE_DSP1 "/dev/spidev0.0"
 #define SPI_DEVICE_DSP2 "/dev/spidev0.1"
 #define SPI_DEVICE_FPGA "/dev/spidev2.0"
-#define MHz * 1000000
-#define SPI_FPGA_SPEED_HZ       8 MHz // works fine
-#define SPI_DSP_CONF_SPEED_HZ   1 MHz // during configuration the SPI-pins seem not to allow higher speeds
-#define SPI_DSP_SPEED_HZ        8 MHz // without Kernel-Debug 16MHz seems to be possible as 16 MHz is the regular SPI-clock on the original X32
+#define MHz *1000000
+#define SPI_FPGA_SPEED_HZ 8 MHz // works fine
+#define SPI_DSP_CONF_SPEED_HZ 1 MHz // during configuration the SPI-pins seem not to allow higher speeds
+#define SPI_DSP_SPEED_HZ 8 MHz // without Kernel-Debug 16MHz seems to be possible as 16 MHz is the regular SPI-clock on the original X32
 
 #define PI 3.14159265358979323846f
 #define MAX_NAME_LENGTH (30 + 1) // null termination!
@@ -55,147 +55,147 @@ typedef unsigned int uint;
 #define LED_BRIGHTNESS_3 0x80
 #define LED_BRIGHTNESS_4 0xC0
 
-#define VOLUME_MIN         -100.0f // dB
+#define VOLUME_MIN -100.0f // dB
 
 #define CHANNEL_NAME_MAX_LENGTH 8 // TODO: Enlarge VKeyboard to 16 Channelstrips
 
-#define CHANNEL_GAIN_MIN            -18.0f // dB
-#define CHANNEL_GAIN_MAX             60.0f // dB <- real hardware goes only between -2.0 and +45.0 but we allow additional trim
-#define CHANNEL_PANORAMA_MIN       -100.0f // dB
-#define CHANNEL_PANORAMA_MAX        100.0f // dB
-#define CHANNEL_VOLUME_MIN         -100.0f // dB
-#define CHANNEL_VOLUME_MAX           10.0f // dB
+#define CHANNEL_GAIN_MIN -18.0f // dB
+#define CHANNEL_GAIN_MAX 60.0f // dB <- real hardware goes only between -2.0 and +45.0 but we allow additional trim
+#define CHANNEL_PANORAMA_MIN -100.0f // dB
+#define CHANNEL_PANORAMA_MAX 100.0f // dB
+#define CHANNEL_VOLUME_MIN -100.0f // dB
+#define CHANNEL_VOLUME_MAX 10.0f // dB
 
 #define MUTE_GROUPS 6
 #define DCA_GROUPS 8
 #define BUS_SENDS 16
 #define ASSING_BINDINGS 20
 
-#define GATE_THRESHOLD_MIN            -80.0f // dB
-#define GATE_THRESHOLD_MAX              0.0f // dB
-#define GATE_RANGE_MIN                  3.0f // dB
-#define GATE_RANGE_MAX                 60.0f // dB
-#define GATE_ATTACK_MIN                 0.0f // ms
-#define GATE_ATTACK_MAX               120.0f // ms
-#define GATE_HOLD_MIN                   0.02f // ms
-#define GATE_HOLD_MAX                2000.0f // ms
-#define GATE_RELEASE_MIN                5.0f // ms
-#define GATE_RELEASE_MAX             4000.0f // ms
+#define GATE_THRESHOLD_MIN -80.0f // dB
+#define GATE_THRESHOLD_MAX 0.0f // dB
+#define GATE_RANGE_MIN 3.0f // dB
+#define GATE_RANGE_MAX 60.0f // dB
+#define GATE_ATTACK_MIN 0.0f // ms
+#define GATE_ATTACK_MAX 120.0f // ms
+#define GATE_HOLD_MIN 0.02f // ms
+#define GATE_HOLD_MAX 2000.0f // ms
+#define GATE_RELEASE_MIN 5.0f // ms
+#define GATE_RELEASE_MAX 4000.0f // ms
 
-#define DYNAMICS_THRESHOLD_MIN            -60.0f // dB
-#define DYNAMICS_THRESHOLD_MAX              0.0f // dB
-#define DYNAMICS_RATIO_MIN             1.1f //
-#define DYNAMICS_RATIO_MAX           100.0f //
-#define DYNAMICS_MAKEUP_MIN            0.0f // dB
-#define DYNAMICS_MAKEUP_MAX           24.0f // dB
-#define DYNAMICS_ATTACK_MIN            0.0f // ms
-#define DYNAMICS_ATTACK_MAX          120.0f // ms
-#define DYNAMICS_HOLD_MIN              0.2f // ms
-#define DYNAMICS_HOLD_MAX           2000.0f // ms
-#define DYNAMICS_RELEASE_MIN          5.0f // ms
-#define DYNAMICS_RELEASE_MAX        4000.0f // ms
-#define DYNAMICS_KNEE_MAX              5.0f // like X32: 0 = hard knee ... 5 = soft knee
-#define DYNAMICS_KNEE_DB_PER_STEP      4.0f // width of the knee in dB per step
+#define DYNAMICS_THRESHOLD_MIN -60.0f // dB
+#define DYNAMICS_THRESHOLD_MAX 0.0f // dB
+#define DYNAMICS_RATIO_MIN 1.1f //
+#define DYNAMICS_RATIO_MAX 100.0f //
+#define DYNAMICS_MAKEUP_MIN 0.0f // dB
+#define DYNAMICS_MAKEUP_MAX 24.0f // dB
+#define DYNAMICS_ATTACK_MIN 0.0f // ms
+#define DYNAMICS_ATTACK_MAX 120.0f // ms
+#define DYNAMICS_HOLD_MIN 0.2f // ms
+#define DYNAMICS_HOLD_MAX 2000.0f // ms
+#define DYNAMICS_RELEASE_MIN 5.0f // ms
+#define DYNAMICS_RELEASE_MAX 4000.0f // ms
+#define DYNAMICS_KNEE_MAX 5.0f // like X32: 0 = hard knee ... 5 = soft knee
+#define DYNAMICS_KNEE_DB_PER_STEP 4.0f // width of the knee in dB per step
 
-#define MAX_FX_SLOTS                    8
+#define MAX_FX_SLOTS 8
 
-#define FX_REVERB_ROOMSIZE_MIN         0.0f // ms
-#define FX_REVERB_ROOMSIZE_DEFAULT   150.0f // ms
-#define FX_REVERB_ROOMSIZE_MAX      1000.0f // ms
-#define FX_REVERB_RT60_MIN             0.0f // s
-#define FX_REVERB_RT60_DEFAULT         3.0f // s
-#define FX_REVERB_RT60_MAX           100.0f // s
-#define FX_REVERB_LPFREQ_MIN          20.0f // Hz
-#define FX_REVERB_LPFREQ_DEFAULT   14000.0f // Hz
-#define FX_REVERB_LPFREQ_MAX       20000.0f // Hz
-#define FX_REVERB_DRY_MIN              0.0f //
-#define FX_REVERB_DRY_DEFAULT          1.0f //
-#define FX_REVERB_DRY_MAX              1.0f //
+#define FX_REVERB_ROOMSIZE_MIN 0.0f // ms
+#define FX_REVERB_ROOMSIZE_DEFAULT 150.0f // ms
+#define FX_REVERB_ROOMSIZE_MAX 1000.0f // ms
+#define FX_REVERB_RT60_MIN 0.0f // s
+#define FX_REVERB_RT60_DEFAULT 3.0f // s
+#define FX_REVERB_RT60_MAX 100.0f // s
+#define FX_REVERB_LPFREQ_MIN 20.0f // Hz
+#define FX_REVERB_LPFREQ_DEFAULT 14000.0f // Hz
+#define FX_REVERB_LPFREQ_MAX 20000.0f // Hz
+#define FX_REVERB_DRY_MIN 0.0f //
+#define FX_REVERB_DRY_DEFAULT 1.0f //
+#define FX_REVERB_DRY_MAX 1.0f //
 
-#define FX_CHORUS_DEPTH_A_MIN          0.0f //
-#define FX_CHORUS_DEPTH_A_DEFAULT     10.0f //
-#define FX_CHORUS_DEPTH_A_MAX        100.0f //
-#define FX_CHORUS_DEPTH_B_MIN          0.0f //
-#define FX_CHORUS_DEPTH_B_DEFAULT     10.0f //
-#define FX_CHORUS_DEPTH_B_MAX        100.0f //
+#define FX_CHORUS_DEPTH_A_MIN 0.0f //
+#define FX_CHORUS_DEPTH_A_DEFAULT 10.0f //
+#define FX_CHORUS_DEPTH_A_MAX 100.0f //
+#define FX_CHORUS_DEPTH_B_MIN 0.0f //
+#define FX_CHORUS_DEPTH_B_DEFAULT 10.0f //
+#define FX_CHORUS_DEPTH_B_MAX 100.0f //
 
 
-#define CHANNEL_EQ_BANDS                   4  // EQ-bands of the channels (1-32, Aux, FX-Return)
-#define BUS_EQ_BANDS                       6  // EQ-bands of the busses (Mixbus, Matrix, Main, Sub)
-#define MAX_CHAN_EQS                       BUS_EQ_BANDS  // maximum amount of EQ-bands
-#define MAX_LOWCUT_SECTIONS                2  // the lowcut of a channel consists of up to two biquads (24 dB/oct)
+#define CHANNEL_EQ_BANDS 4  // EQ-bands of the channels (1-32, Aux, FX-Return)
+#define BUS_EQ_BANDS 6  // EQ-bands of the busses (Mixbus, Matrix, Main, Sub)
+#define MAX_CHAN_EQS BUS_EQ_BANDS  // maximum amount of EQ-bands
+#define MAX_LOWCUT_SECTIONS 2  // the lowcut of a channel consists of up to two biquads (24 dB/oct)
 
-#define GAINREDUCTION_MAX                  60.0f // dB, maximum of the gain-reduction-meters
-#define GAINREDUCTION_LED                   0.5f // dB, gain-reduction that turns on the Gate- and Comp-LEDs
+#define GAINREDUCTION_MAX 60.0f // dB, maximum of the gain-reduction-meters
+#define GAINREDUCTION_LED 0.5f // dB, gain-reduction that turns on the Gate- and Comp-LEDs
 
-#define NUM_INPUT_CHANNEL                  208
-#define NUM_OUTPUT_CHANNEL                 NUM_INPUT_CHANNEL
-#define MAX_FPGA_TO_DSP1_CHANNELS          40
-#define MAX_DSP1_TO_FPGA_CHANNELS          40
-#define MAX_DSP1_TO_DSP2_CHANNELS          24
-#define MAX_DSP2_TO_DSP1_CHANNELS          24
-#define DSP_MAX_INTERNAL_CHANNELS          93
-#define DSP_SAMPLES_IN_BUFFER              8
+#define NUM_INPUT_CHANNEL 208
+#define NUM_OUTPUT_CHANNEL NUM_INPUT_CHANNEL
+#define MAX_FPGA_TO_DSP1_CHANNELS 40
+#define MAX_DSP1_TO_FPGA_CHANNELS 40
+#define MAX_DSP1_TO_DSP2_CHANNELS 24
+#define MAX_DSP2_TO_DSP1_CHANNELS 24
+#define DSP_MAX_INTERNAL_CHANNELS 93
+#define DSP_SAMPLES_IN_BUFFER 8
 
-#define FPGA_INPUT_IDX_OFF				0
-#define FPGA_INPUT_IDX_XLR				1
-#define FPGA_INPUT_IDX_CARD				33
-#define FPGA_INPUT_IDX_AUX				65
-#define FPGA_INPUT_IDX_TALKBACK_INT		71
-#define FPGA_INPUT_IDX_TALKBACK_EXT		72
-#define FPGA_INPUT_IDX_DSP_RETURN		73
-#define FPGA_INPUT_IDX_AES50A			113
-#define FPGA_INPUT_IDX_AES50B			161
+#define FPGA_INPUT_IDX_OFF 0
+#define FPGA_INPUT_IDX_XLR 1
+#define FPGA_INPUT_IDX_CARD 33
+#define FPGA_INPUT_IDX_AUX 65
+#define FPGA_INPUT_IDX_TALKBACK_INT 71
+#define FPGA_INPUT_IDX_TALKBACK_EXT 72
+#define FPGA_INPUT_IDX_DSP_RETURN 73
+#define FPGA_INPUT_IDX_AES50A 113
+#define FPGA_INPUT_IDX_AES50B 161
 
-#define FPGA_OUTPUT_IDX_OFF				0
-#define FPGA_OUTPUT_IDX_XLR				1
-#define FPGA_OUTPUT_IDX_ULTRANET		17
-#define FPGA_OUTPUT_IDX_CARD			33
-#define FPGA_OUTPUT_IDX_AUX				65
-#define FPGA_OUTPUT_IDX_DSP     		73
-#define FPGA_OUTPUT_IDX_AES50A			113
-#define FPGA_OUTPUT_IDX_AES50B			161
-
-// DSP-Audio-Input-indices
-#define DSP_BUF_IDX_OFF			0	// no audio
-#define DSP_BUF_IDX_DSPCHANNEL	1	// DSP-Channel 1-32
-#define DSP_BUF_IDX_AUX			33	// Aux-Channel 1-8
-#define DSP_BUF_IDX_DSP2_FXRET  41  // FXDSP2 FX-Return-Channel 1-8
-#define DSP_BUF_IDX_MIXBUS		49	// Mixbus 1-16
-#define DSP_BUF_IDX_DSP2_FXINS  65  // FXDSP2 FX-Insert-Channel 1-8
-#define DSP_BUF_IDX_MAINLEFT	73	// main left
-#define DSP_BUF_IDX_MAINRIGHT	74	// main right
-#define DSP_BUF_IDX_MAINSUB		75	// main sub
-#define DSP_BUF_IDX_MATRIX		76	// Matrix 1-6
-#define DSP_BUF_IDX_DSP2_AUX	82	// FXDSP2 AUX-Channel 1-8
-#define DSP_BUF_IDX_MONLEFT		90	// Monitor Left
-#define DSP_BUF_IDX_MONRIGHT	91	// Monitor Right
-#define DSP_BUF_IDX_TALKBACK	92	// Talkback
+#define FPGA_OUTPUT_IDX_OFF 0
+#define FPGA_OUTPUT_IDX_XLR 1
+#define FPGA_OUTPUT_IDX_ULTRANET 17
+#define FPGA_OUTPUT_IDX_CARD 33
+#define FPGA_OUTPUT_IDX_AUX 65
+#define FPGA_OUTPUT_IDX_DSP 73
+#define FPGA_OUTPUT_IDX_AES50A 113
+#define FPGA_OUTPUT_IDX_AES50B 161
 
 // DSP-Audio-Input-indices
-#define DSP_INPUT_IDX_CHANNEL  0	// DSP-Input 1-32
-#define DSP_INPUT_IDX_AUX      32	// Aux-Input 1-8
+#define DSP_BUF_IDX_OFF 0 // no audio
+#define DSP_BUF_IDX_DSPCHANNEL 1 // DSP-Channel 1-32
+#define DSP_BUF_IDX_AUX 33 // Aux-Channel 1-8
+#define DSP_BUF_IDX_DSP2_FXRET 41  // FXDSP2 FX-Return-Channel 1-8
+#define DSP_BUF_IDX_MIXBUS 49 // Mixbus 1-16
+#define DSP_BUF_IDX_DSP2_FXINS 65  // FXDSP2 FX-Insert-Channel 1-8
+#define DSP_BUF_IDX_MAINLEFT 73 // main left
+#define DSP_BUF_IDX_MAINRIGHT 74 // main right
+#define DSP_BUF_IDX_MAINSUB 75 // main sub
+#define DSP_BUF_IDX_MATRIX 76 // Matrix 1-6
+#define DSP_BUF_IDX_DSP2_AUX 82 // FXDSP2 AUX-Channel 1-8
+#define DSP_BUF_IDX_MONLEFT 90 // Monitor Left
+#define DSP_BUF_IDX_MONRIGHT 91 // Monitor Right
+#define DSP_BUF_IDX_TALKBACK 92 // Talkback
+
+// DSP-Audio-Input-indices
+#define DSP_INPUT_IDX_CHANNEL 0 // DSP-Input 1-32
+#define DSP_INPUT_IDX_AUX 32 // Aux-Input 1-8
 
 // DSP-Audio-Output-indices
-#define DSP_OUTPUT_IDX_CHANNEL  0	// DSP-Output 1-32
-#define DSP_OUTPUT_IDX_AUX      32	// Aux-Output 1-8
-#define DSP_OUTPUT_IDX_FXSEND   40	// FX-Send to DSP2 1-16
-#define DSP_OUTPUT_IDX_LINUX_L  56	// Audio-Output to Linux (Left)
-#define DSP_OUTPUT_IDX_LINUX_R  57	// Audio-Output to Linux (Right)
-#define DSP_OUTPUT_IDX_AESEBU_L 58	// Audio-Output to AES/EBU (Left)
-#define DSP_OUTPUT_IDX_AESEBU_R 59	// Audio-Output to AES/EBU (Right)
-#define DSP_OUTPUT_IDX_UNUSED_5 60	// Unused Audio-Output to DSP2
-#define DSP_OUTPUT_IDX_UNUSED_6 61	// Unused Audio-Output to DSP2
-#define DSP_OUTPUT_IDX_UNUSED_7 62	// Unused Audio-Output to DSP2
-#define DSP_OUTPUT_IDX_RTA      63	// Audio-Output to RTA-Meter
+#define DSP_OUTPUT_IDX_CHANNEL 0 // DSP-Output 1-32
+#define DSP_OUTPUT_IDX_AUX 32 // Aux-Output 1-8
+#define DSP_OUTPUT_IDX_FXSEND 40 // FX-Send to DSP2 1-16
+#define DSP_OUTPUT_IDX_LINUX_L 56 // Audio-Output to Linux (Left)
+#define DSP_OUTPUT_IDX_LINUX_R 57 // Audio-Output to Linux (Right)
+#define DSP_OUTPUT_IDX_AESEBU_L 58 // Audio-Output to AES/EBU (Left)
+#define DSP_OUTPUT_IDX_AESEBU_R 59 // Audio-Output to AES/EBU (Right)
+#define DSP_OUTPUT_IDX_UNUSED_5 60 // Unused Audio-Output to DSP2
+#define DSP_OUTPUT_IDX_UNUSED_6 61 // Unused Audio-Output to DSP2
+#define DSP_OUTPUT_IDX_UNUSED_7 62 // Unused Audio-Output to DSP2
+#define DSP_OUTPUT_IDX_RTA 63 // Audio-Output to RTA-Meter
 
 #define DSP1_100_PERCENT_CYCLES 44000   // 264 MHz, 8 Samples, 48 kHz
-#define CYCLEMAP_SIZE			33
-#define DSP1_METER_CHANNELS     (DSP_MAX_INTERNAL_CHANNELS - 1) // peaks of DSP_BUF_IDX_xxx 1 to 92
-#define RTA_BANDS               64
-#define EXTRA_METERS            (8 + 11) // meters without a vchannel: DSP_BUF_IDX_DSP2_FXINS (8) and DSP_BUF_IDX_DSP2_AUX to DSP_BUF_IDX_TALKBACK (11)
-#define DSP1_GAIN_METERS        (32 + 32 + 25)  // gates, compressors, bus-compressors (16 Mixbus, 6 Matrix, Main L/R/Sub)
-#define SPI_DMA_COMMDATA_SIZE   (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)
+#define CYCLEMAP_SIZE 33
+#define DSP1_METER_CHANNELS (DSP_MAX_INTERNAL_CHANNELS - 1) // peaks of DSP_BUF_IDX_xxx 1 to 92
+#define RTA_BANDS 64
+#define EXTRA_METERS (8 + 11) // meters without a vchannel: DSP_BUF_IDX_DSP2_FXINS (8) and DSP_BUF_IDX_DSP2_AUX to DSP_BUF_IDX_TALKBACK (11)
+#define DSP1_GAIN_METERS (32 + 32 + 25)  // gates, compressors, bus-compressors (16 Mixbus, 6 Matrix, Main L/R/Sub)
+#define SPI_DMA_COMMDATA_SIZE (3 + CYCLEMAP_SIZE + MAX_FPGA_TO_DSP1_CHANNELS + 3 + 100)
 
 #define SURFACE_COLOR_BLACK 0
 #define SURFACE_COLOR_RED 1
@@ -208,12 +208,12 @@ typedef unsigned int uint;
 #define SURFACE_COLOR_INVERTED 8
 
 // channelparameter (in / out) - probed on "X-USB:A:3" card
-#define CARD_CHANNELMODE_32IN_32OUT     0
-#define CARD_CHANNELMODE_16IN_16OUT     1
-#define CARD_CHANNELMODE_32IN_8OUT      2
-#define CARD_CHANNELMODE_8IN_32OUT      3
-#define CARD_CHANNELMODE_8IN_8OUT       4
-#define CARD_CHANNELMODE_2IN_2OUT       5
+#define CARD_CHANNELMODE_32IN_32OUT 0
+#define CARD_CHANNELMODE_16IN_16OUT 1
+#define CARD_CHANNELMODE_32IN_8OUT 2
+#define CARD_CHANNELMODE_8IN_32OUT 3
+#define CARD_CHANNELMODE_8IN_8OUT 4
+#define CARD_CHANNELMODE_2IN_2OUT 5
 
 #define CARD_SDCARDS 2
 
@@ -227,18 +227,18 @@ typedef unsigned int uint;
 
 #define MAX_VCHANNELS \
     ((uint)X32_VCHANNEL_BLOCK_SIZE::NORMAL + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::AUX + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::FXRET + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::BUS + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::MATRIX + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::DCA + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::MAIN + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::MAINSUB + \
-    (uint)X32_VCHANNEL_BLOCK_SIZE::SPECIAL)
+        (uint)X32_VCHANNEL_BLOCK_SIZE::AUX + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::FXRET + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::BUS + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::MATRIX + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::DCA + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::MAIN + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::MAINSUB + \
+        (uint)X32_VCHANNEL_BLOCK_SIZE::SPECIAL)
 
-#define VCHANNEL_NOT_SET (MAX_VCHANNELS+1)
+#define VCHANNEL_NOT_SET (MAX_VCHANNELS + 1)
 
-#define MAX_EQ_CHANNELS    (MAX_FPGA_TO_DSP1_CHANNELS + MAX_FX_SLOTS + MAX_BUSSES + MAX_MATRIX + 2)   // + 2 => Special + Sub; values used only during runtime
+#define MAX_EQ_CHANNELS (MAX_FPGA_TO_DSP1_CHANNELS + MAX_FX_SLOTS + MAX_BUSSES + MAX_MATRIX + 2)   // + 2 => Special + Sub; values used only during runtime
 
 #define MAX_MATRIX 6
 #define MAX_BUSSES 16

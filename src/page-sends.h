@@ -8,7 +8,7 @@ namespace OMC
 
 class PageSends : public Page
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
 
@@ -34,11 +34,11 @@ class PageSends : public Page
 
         /*
         void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
-        {   
+        {
             switch (surface_element_id)
             {
                 case SurfaceElementId::DISPLAY_ENCODER_1:
-                
+
                     bankingSends = helper->CheckBoundaries(bankingSends, amount, 0, 7);
 
                     UpdateBinding();
@@ -52,7 +52,10 @@ class PageSends : public Page
         void OnChange(bool force_update) override
         {
             uint lastBank = GetSendCount() / 2;
-            if (lastBank > 0) { lastBank--; }
+            if (lastBank > 0)
+            {
+                lastBank--;
+            }
 
             if (config->HasParameterChanged(DISPLAY_UP))
             {
@@ -103,7 +106,7 @@ class PageSends : public Page
 
             if (GetSendCount() == 0)
             {
-                lv_label_set_text(objects.current_channel_sends_info,"Not available for this channel");
+                lv_label_set_text(objects.current_channel_sends_info, "Not available for this channel");
                 return;
             }
 

@@ -21,8 +21,8 @@ namespace OMC
 {
 
 class Uart : public X32Base
- {
-    
+{
+
     private:
         int fd = -1; // default: not connected
 

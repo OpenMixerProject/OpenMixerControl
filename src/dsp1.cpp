@@ -1,21 +1,21 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
@@ -31,7 +31,7 @@
 
 namespace OMC
 {
-    
+
 DSP1::DSP1(X32BaseParameter* basepar) : X32Base(basepar)
 {
     spi = new SPI(basepar);
@@ -40,7 +40,7 @@ DSP1::DSP1(X32BaseParameter* basepar) : X32Base(basepar)
         spi->UploadBitstreamDsps(true); // use CLI to show progress
         spi->OpenConnectionDsps();
     }
-    
+
     fxmath = new FxMath(basepar);
 };
 
@@ -147,7 +147,7 @@ void DSP1::SendVolume(uint chanIndex)
         SendMatrixVolume(chanIndex);
     }
     else if (helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAIN) ||
-             helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAINSUB))
+        helper->IsInChannelBlock(chanIndex, X32_VCHANNEL_BLOCK::MAINSUB))
     {
         SendMainVolume();
     }
@@ -246,21 +246,27 @@ void DSP1::SendChannelInsertMain(uint chanIndex)
     uint32_t sourceLeft;
     uint32_t sourceRight;
 
-    if (insertSource == 0) {
+    if (insertSource == 0)
+    {
         // MainLR is connected to the MainLR-Channel directly
-        sourceLeft  = 0;
+        sourceLeft = 0;
         sourceRight = 0;
-    }else{
+    }
+    else
+    {
         // MainLR is connected to the insert-source
-        
+
         // now we have to check if this is a even or odd channel
-        if (insertSource % 2) {
+        if (insertSource % 2)
+        {
             // insert-source is odd -> left channel -> everything is OK
-            sourceLeft  = insertSource;
+            sourceLeft = insertSource;
             sourceRight = insertSource + 1;
-        }else{
+        }
+        else
+        {
             // insert-source is even -> right channel
-            sourceLeft  = insertSource - 1;
+            sourceLeft = insertSource - 1;
             sourceRight = insertSource;
         }
     }
@@ -400,10 +406,11 @@ void DSP1::SendMatrixSolo(uint chanIndex)
     spi->QueueDspData(0, 'v', chanIndex - matrixChannelIndex, 12, 2, (float*)&values[0]);
 }
 
-void DSP1::SendMonitorVolume() {
+void DSP1::SendMonitorVolume()
+{
     // send volume to DSP via spi
     float values[1];
-    
+
     values[0] = DbToLinear(config->GetFloat(MONITOR_VOLUME)); // volume of this specific channel
 
     spi->QueueDspData(0, 'v', 0, 4, 1, &values[0]);
@@ -610,7 +617,7 @@ void DSP1::SendCompressor(uint chanIndex)
     float values[10];
     values[0] = config->GetFloat(CHANNEL_DYNAMICS_TRESHOLD, chanIndex); // dBFS
     values[1] = expander ? (ratio - 1.0f) : (1.0f - 1.0f / ratio); // dB gain-reduction per dB below/above the threshold
-    values[2] = mix * powf(10.0f, config->GetFloat(CHANNEL_DYNAMICS_MAKEUP, chanIndex)/20.0f); // wet
+    values[2] = mix * powf(10.0f, config->GetFloat(CHANNEL_DYNAMICS_MAKEUP, chanIndex) / 20.0f); // wet
     values[3] = CalcEnvelopeCoefficient(config->GetFloat(CHANNEL_DYNAMICS_ATTACK, chanIndex));
     values[4] = CalcHoldTicks(config->GetFloat(CHANNEL_DYNAMICS_HOLD, chanIndex));
     values[5] = CalcEnvelopeCoefficient(config->GetFloat(CHANNEL_DYNAMICS_RELEASE, chanIndex));
@@ -645,7 +652,8 @@ void DSP1::SetInputDelay(uint chanIndex)
     spi->QueueDspData(0, 'd', chanIndex, 'i', 1, (float*)&values[0]);
 }
 
-void DSP1::SetOutputDelay(uint chanIndex) {
+void DSP1::SetOutputDelay(uint chanIndex)
+{
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "Hardware: DSP Output Delay for channelindex %d", chanIndex);
 
     uint32_t values[1];
@@ -663,7 +671,8 @@ void DSP1::SetInputRouting(uint chanIndex)
     spi->QueueDspData(0, 'r', chanIndex, 0, 2, (float*)&values[0]);
 }
 
-void DSP1::SetOutputRouting(uint chanIndex) {
+void DSP1::SetOutputRouting(uint chanIndex)
+{
     helper->DEBUG_DSP1(DEBUGLEVEL_NORMAL, "Hardware: DSP Output Routing for channelindex %d", chanIndex);
 
     uint32_t values[2];
@@ -674,18 +683,20 @@ void DSP1::SetOutputRouting(uint chanIndex) {
 
 //#########################################################################################################################
 //
-// ########   ######  ########     ###        ######     ###    ##       ##       ########     ###     ######  ##     ## 
-// ##     ## ##    ## ##     ##  ## ##       ##    ##   ## ##   ##       ##       ##     ##   ## ##   ##    ## ##    ##  
-// ##     ## ##       ##     ##     ##       ##        ##   ##  ##       ##       ##     ##  ##   ##  ##       ##   ##   
-// ##     ##  ######  ########      ##       ##       ##     ## ##       ##       ########  ##     ## ##       #####     
-// ##     ##       ## ##            ##       ##       ######### ##       ##       ##     ## ######### ##       ##   ##   
-// ##     ## ##    ## ##            ##       ##    ## ##     ## ##       ##       ##     ## ##     ## ##    ## ##    ##  
-// ########   ######  ##           ####       ######  ##     ## ######## ######## ########  ##     ##  ######  ##     ## 
+// ########   ######  ########     ###        ######     ###    ##       ##       ########     ###     ######  ##     ##
+// ##     ## ##    ## ##     ##  ## ##       ##    ##   ## ##   ##       ##       ##     ##   ## ##   ##    ## ##    ##
+// ##     ## ##       ##     ##     ##       ##        ##   ##  ##       ##       ##     ##  ##   ##  ##       ##   ##
+// ##     ##  ######  ########      ##       ##       ##     ## ##       ##       ########  ##     ## ##       #####
+// ##     ##       ## ##            ##       ##       ######### ##       ##       ##     ## ######### ##       ##   ##
+// ##     ## ##    ## ##            ##       ##    ## ##     ## ##       ##       ##     ## ##     ## ##    ## ##    ##
+// ########   ######  ##           ####       ######  ##     ## ######## ######## ########  ##     ##  ######  ##     ##
 //
 //#########################################################################################################################
 
-void DSP1::CallbackStateMachine() {
-    if (state->dsp_disable_readout) {
+void DSP1::CallbackStateMachine()
+{
+    if (state->dsp_disable_readout)
+    {
         return;
     }
 
@@ -694,7 +705,8 @@ void DSP1::CallbackStateMachine() {
     // each step is called with 10ms delay
     // so we make sure that we have enough time between the individual SPI-transmissions
     // and the DSP has enough time to switch between SPI Core Read and SPI DMA Chain Transmission
-    switch (readState) {
+    switch (readState)
+    {
         case 0:
             // request new data from both DSPs
             value = 0;
@@ -707,12 +719,16 @@ void DSP1::CallbackStateMachine() {
             spi->ReadDspData(1, '?', 0, 0);
 
             // process received SPI-Data
-            while (spi->HasNextEvent()) {
+            while (spi->HasNextEvent())
+            {
                 SpiEvent spiEvent = spi->GetNextEvent();
 
-                if (spiEvent.dsp == 0) {
+                if (spiEvent.dsp == 0)
+                {
                     callbackDsp1(spiEvent.classId, spiEvent.channel, spiEvent.index, spiEvent.valueCount, spiEvent.values);
-                } else {
+                }
+                else
+                {
                     callbackDsp2(spiEvent.classId, spiEvent.channel, spiEvent.index, spiEvent.valueCount, spiEvent.values);
                 }
             }
@@ -725,19 +741,21 @@ void DSP1::CallbackStateMachine() {
     }
 
     // write to DSP1 and DSP2 every 20ms, but only when not within a DMA-Read-Cycle
-    if (readState != 1) {
+    if (readState != 1)
+    {
         spi->ProcessDspTxQueue(0);
         spi->ProcessDspTxQueue(1);
     }
 
     // increment readState up to 4 and reset to 0 to get 50ms cycles
     readState++;
-    if (readState > 1) {
+    if (readState > 1)
+    {
         readState = 0;
     }
 }
 
-#define gotoxy(x,y) printf("\033[%d;%dH", (y), (x))
+#define gotoxy(x, y) printf("\033[%d;%dH", (y), (x))
 bool clearer = true;
 
 void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, void* values)
@@ -745,13 +763,13 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
     #if DSP1_DEBUG_SHOW_CYCLES
     if (helper->DEBUG_DSP1(DEBUGLEVEL_VERBOSE))
     {
-        if(clearer)
+        if (clearer)
         {
             printf("\033[H\033[J");
             clearer = false;
         }
 
-        gotoxy(0,0);
+        gotoxy(0, 0);
         printf("\n\n--------------DSP1_CALLBACK----------------\n");
     }
     #endif
@@ -790,8 +808,8 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                             printf("Glitch Main: %f\n", floatValues[2]);
                         }
                         #endif
-                       
-                        uint c  = 3;
+
+                        uint c = 3;
 
                         state->dspLoad[0] = intValues[c + 0];
                         state->dspAudioGlitchCounter[0] = intValues[c + 26];
@@ -830,8 +848,8 @@ void DSP1::callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                             printf("Glitch Audio ISR      %10d\n", intValues[c + 26]);
                         }
                         #endif
-                        
-                        c  = 3 + CYCLEMAP_SIZE;
+
+                        c = 3 + CYCLEMAP_SIZE;
 
                         // channels 1-32, Aux, FX-Return and Mixbus have the same order as the vchannels
                         for (uint i = 0; i < (uint)X32_VCHANNEL_BLOCK::MATRIX; i++)
@@ -968,13 +986,13 @@ void DSP1::UpdateVuMeter(uint8_t intervalMs)
 
 //#################################################
 //#
-//#   ########   ######  ########    #####   
-//#   ##     ## ##    ## ##     ## ##     ## 
-//#   ##     ## ##       ##     ##        ## 
-//#   ##     ##  ######  ########       ##   
-//#   ##     ##       ## ##          ##      
-//#   ##     ## ##    ## ##        ##        
-//#   ########   ######  ##        ######### 
+//#   ########   ######  ########    #####
+//#   ##     ## ##    ## ##     ## ##     ##
+//#   ##     ## ##       ##     ##        ##
+//#   ##     ##  ######  ########       ##
+//#   ##     ##       ## ##          ##
+//#   ##     ## ##    ## ##        ##
+//#   ########   ######  ##        #########
 //#
 //#################################################
 
@@ -995,7 +1013,7 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
 {
     enum FX_TYPE fxType = (enum FX_TYPE)config->GetUint(FX_TYPE, slotIdx);
 
-    if (slotIdx > MAX_FX_SLOTS-1 || fxType == FX_TYPE::NONE)
+    if (slotIdx > MAX_FX_SLOTS - 1 || fxType == FX_TYPE::NONE)
     {
         return;
     }
@@ -1010,7 +1028,7 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
     float phase[2];
     float freq[4];
 
-    switch(fxType)
+    switch (fxType)
     {
         case FX_TYPE::REVERB:
             fxmath->fxCalcParameters_Reverb(&values[0],
@@ -1032,7 +1050,7 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             delayMs[1] = config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx);
             phase[1] = config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx);
             freq[1] = config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx);
-            
+
             fxmath->fxCalcParameters_Chorus(&values[0], depth, delayMs, phase, freq, config->GetFloat(config->GetFxParameterFromType(fxType, 8), slotIdx));
             valueCount = 9;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
@@ -1047,7 +1065,7 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
                 config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), // delayMs
                 config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), // stereoLink
                 config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx)  // outputGain
-                );
+            );
             valueCount = 8;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
@@ -1072,7 +1090,8 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             break;
         case FX_TYPE::MULTIBANDCOMPRESOR: //                       channel  band   threshold  ratio   attack  hold   release   makeup
             // first send parameters for all channels and all bands
-            for (int c = 0; c < 2; c++) {
+            for (int c = 0; c < 2; c++)
+            {
                 // now prepare the frequencies for both channels
                 freq[0] = config->GetFloat(config->GetFxParameterFromType(fxType, 34 * c + 0), slotIdx);
                 freq[1] = config->GetFloat(config->GetFxParameterFromType(fxType, 34 * c + 1), slotIdx);
@@ -1082,8 +1101,9 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
                 valueCount = 41;
                 spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
 
-                for (int band = 0; band < 5; band++) {
-                    fxmath->fxCalcParameters_MultibandCompressor(&values[0], c, band, 
+                for (int band = 0; band < 5; band++)
+                {
+                    fxmath->fxCalcParameters_MultibandCompressor(&values[0], c, band,
                         config->GetFloat(config->GetFxParameterFromType(fxType, 34 * c + 4 + band * 6), slotIdx), // threshold
                         config->GetFloat(config->GetFxParameterFromType(fxType, 34 * c + 5 + band * 6), slotIdx), // ratio
                         config->GetFloat(config->GetFxParameterFromType(fxType, 34 * c + 6 + band * 6), slotIdx), // attack
@@ -1098,7 +1118,8 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
 
             break;
         case FX_TYPE::DYNAMICEQ: //                       band type  freq   staticGain  maxDynGain  Q  thresh  ratio  attack  release
-            for (int band = 0; band < 3; band++) {
+            for (int band = 0; band < 3; band++)
+            {
                 fxmath->fxCalcParameters_DynamicEQ(&values[0], band,
                     config->GetFloat(config->GetFxParameterFromType(fxType, 9 * band + 0), slotIdx), // type
                     config->GetFloat(config->GetFxParameterFromType(fxType, 9 * band + 1), slotIdx), // freq
@@ -1130,19 +1151,19 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             break;
         case FX_TYPE::SURROUNDUPMIXER:
             fxmath->fxCalcParameters_SurroundUpmixer(&values[0],
-                config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 8), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 9), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 10), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 11), slotIdx), // 
-                config->GetFloat(config->GetFxParameterFromType(fxType, 12), slotIdx)  // 
+                config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 8), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 9), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 10), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 11), slotIdx), //
+                config->GetFloat(config->GetFxParameterFromType(fxType, 12), slotIdx)  //
             );
             valueCount = 13;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
@@ -1178,14 +1199,19 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
     }
 }
 
-void DSP1::DSP2_SetOscillator(uint8_t oscIndex, float frequency, float volumedB) {
-    if (oscIndex >= 2) { return; }
+void DSP1::DSP2_SetOscillator(uint8_t oscIndex, float frequency, float volumedB)
+{
+    if (oscIndex >= 2)
+    {
+        return;
+    }
     dsp2Oscillator[oscIndex].frequency = frequency;
     dsp2Oscillator[oscIndex].volume = pow(10.0f, volumedB / 20.0f);
     DSP2_SendOscillatorValues();
 }
 
-void DSP1::DSP2_SendOscillatorValues() {
+void DSP1::DSP2_SendOscillatorValues()
+{
     float values[4];
     values[0] = dsp2Oscillator[0].frequency;
     values[1] = dsp2Oscillator[1].frequency;
@@ -1194,25 +1220,29 @@ void DSP1::DSP2_SendOscillatorValues() {
     spi->QueueDspData(1, 'a', 'o', 0, 4, values);
 }
 
-void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, void* values) {
+void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, void* values)
+{
     float* floatValues = (float*)values;
     uint32_t* intValues = (uint32_t*)values;
 
     //helper->DEBUG_DSP2(DEBUGLEVEL_TRACE, "Callback - classid=%c channel=%c, index=%d, valueCount=%d", classId, channel, index, valueCount);
 
-    switch (classId) {
+    switch (classId)
+    {
         case 's': // status-feedback
-            switch (channel) {
+            switch (channel)
+            {
                 case 'u': // Update pack
-                    if (valueCount == (4 + 64)) {
+                    if (valueCount == (4 + 64))
+                    {
                         state->dspVersion[1] = floatValues[0];
-                        state->dspLoad[1] = (((float)intValues[1]/264.0f) / ((float)DSP_SAMPLES_IN_BUFFER/0.048f)) * 100.0f;
+                        state->dspLoad[1] = (((float)intValues[1] / 264.0f) / ((float)DSP_SAMPLES_IN_BUFFER / 0.048f)) * 100.0f;
                         state->dspFreeHeapWords[1] = floatValues[2]; // free heap-space in 32-bit words
                         state->dspAudioGlitchCounter[1] = floatValues[3]; // audio-glitch-counter
 
                         // direct copy of RTA-data
                         memcpy(&state->rtaData[0], &floatValues[4], sizeof(state->rtaData));
-/*
+                        /*
                         // optimize the data and convert linear frequency axis to logarithmic axis
                         float attack = 1.0f;  // fast rise
                         float release = 0.75f; // slower decay
@@ -1222,28 +1252,28 @@ void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
 
                         // k defines the bowing of the logarithmic curve
                         // a value of around 0.05 to 0.1 should be fine for 64 display-bands
-                        const float k = 0.07f; 
+                        const float k = 0.07f;
                         const float denom = expf(k * (float)(DISPLAY_BANDS - 1)) - 1.0f;
 
                         for (int i = 0; i < DISPLAY_BANDS; i++) {
                             // Step 1: logarithmix map-equation
                             // calculate the Bar-index i to the FFT-Bin-Index
                             float logIndex = (float)(RTA_BINS - 1) * (expf(k * (float)i) - 1.0f) / denom;
-                            
+
                             // security check for all arrays
                             int idxLo = (int)logIndex;
                             if (idxLo < 0) idxLo = 0;
                             int idxHi = idxLo + 1;
-                            
+
                             // limit to the array-borders
                             if (idxHi >= RTA_BINS) {
                                 idxHi = RTA_BINS - 1;
                                 idxLo = idxHi - 1;
                                 if(idxLo < 0) idxLo = 0;
                             }
-                            
+
                             float frac = logIndex - (float)idxLo;
-                            
+
                             // linear interpolation between two Bins
                             float targetVal = rta_rspectrum[idxLo] + frac * (rta_rspectrum[idxHi] - rta_rspectrum[idxLo]);
 
@@ -1253,8 +1283,8 @@ void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t
                             } else {
                                 rtaData[i] += release * (targetVal - rtaData[i]);
                             }
-                        }      
-*/                  
+                        }
+*/
                     }
                     break;
             }

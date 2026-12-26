@@ -7,14 +7,15 @@ using namespace std;
 namespace OMC
 {
 
-class PageGate: public PageDynamicsBase {
-    using enum MP_ID;
+class PageGate : public PageDynamicsBase
+{
+        using enum MP_ID;
 
     public:
         PageGate(PageBaseParameter* pagebasepar) : PageDynamicsBase(pagebasepar,
-            {objects.current_channel_gate, objects.current_channel_gate_gr, objects.current_channel_gate_gr_text, objects.current_channel_gate_info},
-            CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_GAINREDUCTION,
-            {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE})
+                                                       {objects.current_channel_gate, objects.current_channel_gate_gr, objects.current_channel_gate_gr_text, objects.current_channel_gate_info},
+                                                       CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_GAINREDUCTION,
+                                                       {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE})
         {
             prevPage = X32_PAGE::CONFIG;
             nextPage = X32_PAGE::COMPRESSOR;

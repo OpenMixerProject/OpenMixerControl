@@ -5,11 +5,12 @@ using namespace std;
 namespace OMC
 {
 
-class PageSetupCard: public Page {
+class PageSetupCard : public Page
+{
     private:
         uint8_t card_channelmode;
         int gui_selected_item = 0;
-		int gui_selected_item_before = 0;
+        int gui_selected_item_before = 0;
 
         uint banking = 0;
         uint bankingBefore = 0;
@@ -17,42 +18,50 @@ class PageSetupCard: public Page {
         uint numberOfEntries = 0;
         String TOC;
 
-        void Encodertext() {
+        void Encodertext()
+        {
             String cardmode = String("Channelmode\n"); // TODO: + mixer->GetCardChannelModeString(card_channelmode);
             custom_encoder[0].label = cardmode;
         }
 
-        static void draw_event_header_cb(lv_event_t * e) {
-            lv_draw_task_t * draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t * base_dsc = (lv_draw_dsc_base_t *)lv_draw_task_get_draw_dsc(draw_task);
+        static void draw_event_header_cb(lv_event_t* e)
+        {
+            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
+            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
             //lv_obj_t* obj = (lv_obj_t*)lv_event_get_target_obj(e);
 
             // if the cells are drawn
-            if(base_dsc->part == LV_PART_ITEMS) {
+            if (base_dsc->part == LV_PART_ITEMS)
+            {
                 uint32_t row = base_dsc->id1;
                 //uint32_t col = base_dsc->id2;
 
-                if(row == 0) {
-                    lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if(label_draw_dsc) {
+                if (row == 0)
+                {
+                    lv_draw_label_dsc_t* label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
+                    if (label_draw_dsc)
+                    {
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
-                    lv_draw_fill_dsc_t * fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
-                    if(fill_draw_dsc) {
+                    lv_draw_fill_dsc_t* fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
+                    if (fill_draw_dsc)
+                    {
                         fill_draw_dsc->color = lv_color_mix(lv_palette_main(LV_PALETTE_BLUE), fill_draw_dsc->color, LV_OPA_20);
                         fill_draw_dsc->opa = LV_OPA_COVER;
                     }
-				}
-			}
-		}
+                }
+            }
+        }
 
-        static void draw_event_cb(lv_event_t * e) {
-            lv_draw_task_t * draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t * base_dsc = (lv_draw_dsc_base_t *)lv_draw_task_get_draw_dsc(draw_task);
+        static void draw_event_cb(lv_event_t* e)
+        {
+            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
+            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
             lv_obj_t* obj = (lv_obj_t*)lv_event_get_target_obj(e);
 
             // if the cells are drawn
-            if(base_dsc->part == LV_PART_ITEMS) {
+            if (base_dsc->part == LV_PART_ITEMS)
+            {
                 uint32_t row = base_dsc->id1;
                 //uint32_t col = base_dsc->id2;
 
@@ -91,24 +100,30 @@ class PageSetupCard: public Page {
                 */
 
                 // highlight selected row
-                if (row == (*(int*)lv_obj_get_user_data(obj))) {
-                    lv_draw_fill_dsc_t * fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
-                    if(fill_draw_dsc) {
+                if (row == (*(int*)lv_obj_get_user_data(obj)))
+                {
+                    lv_draw_fill_dsc_t* fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
+                    if (fill_draw_dsc)
+                    {
                         fill_draw_dsc->color = lv_palette_main(LV_PALETTE_BLUE);
                         //fill_draw_dsc->opa = LV_OPA_20;
                     }
 
                     // draw all cells center-aligned
-                    lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if(label_draw_dsc) {
-						label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
+                    lv_draw_label_dsc_t* label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
+                    if (label_draw_dsc)
+                    {
+                        label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
-                }else{
+                }
+                else
+                {
                     // draw all cells center-aligned
-                    lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if(label_draw_dsc) {
-						label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
+                    lv_draw_label_dsc_t* label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
+                    if (label_draw_dsc)
+                    {
+                        label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
                         label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
                     }
                 }
@@ -148,7 +163,8 @@ class PageSetupCard: public Page {
         // }
 
     public:
-        PageSetupCard(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
+        PageSetupCard(PageBaseParameter* pagebasepar) : Page(pagebasepar)
+        {
             prevPage = X32_PAGE::SETUP;
             nextPage = X32_PAGE::SETUP_SURFACE;
             tabLayer0 = objects.maintab;
@@ -171,8 +187,10 @@ class PageSetupCard: public Page {
         //     lv_label_set_text_fmt(objects.setup_card_detected, "%s", mixer->GetCardModelString().c_str());
         // }
 
-        void UpdateEncoderBinding(uint bank) {
-            switch (bank) {
+        void UpdateEncoderBinding(uint bank)
+        {
+            switch (bank)
+            {
                 case 0: // regular controls
                     config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, CARD_AUDIO_SOURCE);
                     config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::CHANGE, CARD_NUMBER_OF_CHANNELS);
@@ -205,15 +223,22 @@ class PageSetupCard: public Page {
                 nextParameterBank();
             }
 
-            if(gui_selected_item_before != gui_selected_item) {
+            if (gui_selected_item_before != gui_selected_item)
+            {
 
-                if (numberOfEntries == 0) {
+                if (numberOfEntries == 0)
+                {
                     gui_selected_item = 0;
-                }else{
-                    if (gui_selected_item < 0) {
+                }
+                else
+                {
+                    if (gui_selected_item < 0)
+                    {
                         // limit list at the top
                         gui_selected_item = 0;
-                    }else if (gui_selected_item >= numberOfEntries) {
+                    }
+                    else if (gui_selected_item >= numberOfEntries)
+                    {
                         // limit list at the bottom
                         gui_selected_item = numberOfEntries - 1;
                     }
@@ -221,17 +246,18 @@ class PageSetupCard: public Page {
 
                 // remove old indicator
                 lv_table_set_cell_value(objects.setup_card_toc, gui_selected_item_before, 0, " ");
-                
+
                 // display new indicator
                 lv_table_set_cell_value(objects.setup_card_toc, gui_selected_item, 0, LV_SYMBOL_RIGHT);
-                
+
                 // set select to scroll table
                 lv_table_set_selected_cell(objects.setup_card_toc, gui_selected_item, 0);
-                
-				gui_selected_item_before = gui_selected_item;
+
+                gui_selected_item_before = gui_selected_item;
             }
 
-            if (banking != bankingBefore) {
+            if (banking != bankingBefore)
+            {
                 UpdateEncoderBinding(banking);
                 bankingBefore = banking;
             }
@@ -240,7 +266,7 @@ class PageSetupCard: public Page {
             {
                 lv_label_set_text(objects.setup_card_channelmode, config->GetParameter(CARD_NUMBER_OF_CHANNELS)->GetFormatedValue().c_str());
             }
-            
+
             if (config->HasParameterChanged(CARD_AUDIO_SOURCE) || force_update)
             {
                 lv_label_set_text(objects.setup_card_sourcemode, config->GetParameter(CARD_AUDIO_SOURCE)->GetFormatedValue().c_str());
@@ -263,7 +289,8 @@ class PageSetupCard: public Page {
             //     RefreshTOC(); // read TOC again and reset UI as we have changed the SD-Card
             // }
 
-            if (config->HasParameterChanged(CARD_SDCARD_STATE) || config->HasParameterChanged(CARD_SDCARD) || force_update) {
+            if (config->HasParameterChanged(CARD_SDCARD_STATE) || config->HasParameterChanged(CARD_SDCARD) || force_update)
+            {
                 // // logic for the icons
                 // if (mixer->card->XLIVE_CardPresent[config->GetUint(CARD_SDCARD)]) {
                 //     if (mixer->card->XLIVE_Playing) {
@@ -280,13 +307,13 @@ class PageSetupCard: public Page {
 
                 // update card-info
                 lv_obj_t* sdInfo[2] = {objects.setup_card_sd1info, objects.setup_card_sd2info};
-                
+
                 for (uint i = 0; i < 2; i++)
-                {  
+                {
                     String sdtext = config->GetParameter(CARD_SDCARD_STATE)->GetFormatedValue(i);
                     lv_label_set_text(sdInfo[i], sdtext.c_str());
                 }
-                
+
 
                 // if (mixer->card->XLIVE_CardPresent[1])
                 // {
@@ -305,7 +332,7 @@ class PageSetupCard: public Page {
         //     {
         //         switch (surface_element_id)
         //         {
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_3: 
+        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_3:
         //                 // Stop
         //                 mixer->card->XLIVE_Stop();
         //                 if (mixer->card->XLIVE_Recording) {
@@ -344,7 +371,7 @@ class PageSetupCard: public Page {
         //                     mixer->card->XLIVE_Seek((uint)newPosition * config->GetUint(SAMPLERATE));
         //                 }
         //                 break;
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_2: 
+        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_2:
         //                 // seek 15 seconds to right
         //                 {
         //                     uint newPosition = mixer->card->currentSongPositionSeconds + 15;
@@ -379,7 +406,7 @@ class PageSetupCard: public Page {
         //     }
 
         // }
-        
+
         void nextParameterBank()
         {
             if (banking < 1)

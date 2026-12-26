@@ -9,7 +9,7 @@ SurfaceControllerWing::SurfaceControllerWing(X32BaseParameter* basepar) : Surfac
 
     uart_csc = new Uart(basepar);
     uart_pnlc = new Uart(basepar);
-    
+
     uart_csc->Open("/dev/ttymxc4", 115200, true);
     uart_pnlc->Open("/dev/ttymxc3", 115200, true);
 
@@ -19,40 +19,38 @@ SurfaceControllerWing::SurfaceControllerWing(X32BaseParameter* basepar) : Surfac
         {SurfaceElementId::WING_CH25_36, 3},
         {SurfaceElementId::WING_CH37_40_AUX, 4},
     });
-    
-    if(config->IsModelWingCompact())
+
+    if (config->IsModelWingCompact())
     {
         // Channel Strips
         for (uint i = 0; i < 13; i++)
         {
-            csc_led_strip_map.insert({
-                {config->CalcSurfaceElementId(SurfaceElementId::WING_SELECT_1, i), i},
+            csc_led_strip_map.insert({{config->CalcSurfaceElementId(SurfaceElementId::WING_SELECT_1, i), i},
                 {config->CalcSurfaceElementId(SurfaceElementId::WING_SOLO_1, i), i + 13},
-                {config->CalcSurfaceElementId(SurfaceElementId::WING_MUTE_1, i), i + 13 + 13}
-            });
+                {config->CalcSurfaceElementId(SurfaceElementId::WING_MUTE_1, i), i + 13 + 13}});
         }
     }
 
-    pnlc_led_map.insert({
-        {SurfaceElementId::HOME, 0},
+    pnlc_led_map.insert({{SurfaceElementId::HOME, 0},
         {SurfaceElementId::EFFECTS, 1},
         {SurfaceElementId::METERS, 2},
         {SurfaceElementId::ROUTING, 3},
-        {SurfaceElementId::SETUP , 4},
+        {SurfaceElementId::SETUP, 4},
         {SurfaceElementId::LIBRARY, 5},
         {SurfaceElementId::UTILITY, 6},
         //{SurfaceElementId::, 7},
-        {SurfaceElementId::CLEAR_SOLO, 8}
-    });
+        {SurfaceElementId::CLEAR_SOLO, 8}});
 
-    for (int i = 0; i < 40; ++i) {
-            setCSCLedRaw(i, LedState::AUS);
+    for (int i = 0; i < 40; ++i)
+    {
+        setCSCLedRaw(i, LedState::AUS);
     }
 
-    for (int i = 0; i < 39; ++i) {
-            setCSCLedStripRaw(i, LedState::AUS);
+    for (int i = 0; i < 39; ++i)
+    {
+        setCSCLedStripRaw(i, LedState::AUS);
     }
-    
+
     Reset();
 }
 
@@ -66,51 +64,61 @@ void SurfaceControllerWing::Tick100ms()
 
         heartbeatWaitCounter = 0;
     }
-    
 }
 
 void SurfaceControllerWing::ProcessUartData()
 {
     char buf[256];
     int n = uart_csc->Rx(buf, sizeof(buf));
-    if (n > 0) {
-        if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
+    if (n > 0)
+    {
+        if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE))
+        {
             char hex[3 * 256 + 1];
             int pos = 0;
-            for (int i = 0; i < n && i < 256; ++i) {
+            for (int i = 0; i < n && i < 256; ++i)
+            {
                 pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x ", (uint8_t)buf[i]);
             }
             hex[pos] = '\0';
             helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "CSC RX %d bytes: %s", n, hex);
         }
-        for (int i = 0; i < n; ++i) {
+        for (int i = 0; i < n; ++i)
+        {
             WingParserFeed(false, (uint8_t)buf[i]);
         }
     }
 
     char buf_pnlc[256];
     int n_pnlc = uart_pnlc->Rx(buf_pnlc, sizeof(buf_pnlc));
-    if (n_pnlc > 0) {
-        if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE)) {
+    if (n_pnlc > 0)
+    {
+        if (helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE))
+        {
             char hex[3 * 256 + 1];
             int pos = 0;
-            for (int i = 0; i < n_pnlc && i < 256; ++i) {
+            for (int i = 0; i < n_pnlc && i < 256; ++i)
+            {
                 pos += snprintf(hex + pos, sizeof(hex) - pos, "%02x ", (uint8_t)buf_pnlc[i]);
             }
             hex[pos] = '\0';
             helper->DEBUG_SURFACE(DEBUGLEVEL_TRACE, "PNLC RX %d bytes: %s", n_pnlc, hex);
         }
-        for (int i = 0; i < n_pnlc; ++i) {
+        for (int i = 0; i < n_pnlc; ++i)
+        {
             WingParserFeed(true, (uint8_t)buf_pnlc[i]);
         }
     }
 }
 
-void SurfaceControllerWing::WingParserFeed(bool pnlc, uint8_t byte) {
+void SurfaceControllerWing::WingParserFeed(bool pnlc, uint8_t byte)
+{
     WingFrameParser& parser = parsers[pnlc ? 1 : 0];
 
-    if (!parser.in_frame) {
-        if (byte == 0x2a) {
+    if (!parser.in_frame)
+    {
+        if (byte == 0x2a)
+        {
             parser.in_frame = 1;
             parser.after_star = 1;
             parser.have_cmd = 0;
@@ -119,39 +127,56 @@ void SurfaceControllerWing::WingParserFeed(bool pnlc, uint8_t byte) {
         return;
     }
 
-    if (parser.after_star) {
+    if (parser.after_star)
+    {
         parser.after_star = 0;
-        if (byte == 0x2a) {
+        if (byte == 0x2a)
+        {
             parser.have_cmd = 0;
             parser.len = 0;
             parser.after_star = 1;
-        } else if (byte == 0x40) {
+        }
+        else if (byte == 0x40)
+        {
             if (parser.len < sizeof(parser.payload))
                 parser.payload[parser.len++] = 0x2a;
-        } else if (byte & 0x80) {
-            if (parser.have_cmd) {
+        }
+        else if (byte & 0x80)
+        {
+            if (parser.have_cmd)
+            {
                 uint8_t expect = helper->CalculateWingChecksum(parser.payload, parser.len);
-                if (byte == expect) {
+                if (byte == expect)
+                {
                     WingHandleParsedFrame(pnlc, parser.cmd, parser.payload, parser.len);
                 }
             }
             memset(&parser, 0, sizeof(parser));
-        } else if (!parser.have_cmd) {
+        }
+        else if (!parser.have_cmd)
+        {
             parser.cmd = byte;
             parser.have_cmd = 1;
-        } else if (parser.len + 2 <= sizeof(parser.payload)) {
+        }
+        else if (parser.len + 2 <= sizeof(parser.payload))
+        {
             parser.payload[parser.len++] = 0x2a;
             parser.payload[parser.len++] = byte;
         }
         return;
     }
 
-    if (byte == 0x2a) {
+    if (byte == 0x2a)
+    {
         parser.after_star = 1;
-    } else if (!parser.have_cmd) {
+    }
+    else if (!parser.have_cmd)
+    {
         parser.cmd = byte;
         parser.have_cmd = 1;
-    } else if (parser.len < sizeof(parser.payload)) {
+    }
+    else if (parser.len < sizeof(parser.payload))
+    {
         parser.payload[parser.len++] = byte;
     }
 }
@@ -196,7 +221,7 @@ void SurfaceControllerWing::WingHandleParsedFrame(bool pnlc, uint8_t cmd, const 
             setCSCLedRaw(ledDebug, LedState::LED_AN);
             debugCSCLedPrint();
             SendWingFrame(false, 'L', getCSCLedBuffer(), 10);
-        }   
+        }
     }
 
     if (!pnlc && cmd == 'f' && len == 3)
@@ -228,8 +253,6 @@ void SurfaceControllerWing::WingHandleParsedFrame(bool pnlc, uint8_t cmd, const 
 }
 
 
-
-
 void SurfaceControllerWing::Reset()
 {
     FaderReset();
@@ -251,7 +274,6 @@ void SurfaceControllerWing::Reset()
     lcd->texts[0].text = "DOWN";
     SetUserLcd(lcd, 1);
     delete lcd;
-
 }
 
 void SurfaceControllerWing::FaderReset()
@@ -309,34 +331,43 @@ uint8_t SurfaceControllerWing::GetWingFaderIndex(uint8_t boardId, uint8_t index)
 }
 
 
-
 void SurfaceControllerWing::SendWingFrame(bool pnlc, uint8_t cmd, const uint8_t* payload, uint len)
 {
     MessageBase msg;
     msg.AddRawByte(0x2a); // WING_FRAME_STAR
-    
-    if (cmd == 0x2a) {
+
+    if (cmd == 0x2a)
+    {
         msg.AddRawByte(0x2a);
         msg.AddRawByte(0x40);
-    } else {
+    }
+    else
+    {
         msg.AddRawByte(cmd);
     }
 
-    for (uint i = 0; i < len; ++i) {
-        if (payload[i] == 0x2a) {
+    for (uint i = 0; i < len; ++i)
+    {
+        if (payload[i] == 0x2a)
+        {
             msg.AddRawByte(0x2a);
             msg.AddRawByte(0x40);
-        } else {
+        }
+        else
+        {
             msg.AddRawByte(payload[i]);
         }
     }
 
     msg.AddRawByte(0x2a);
     uint8_t chk = helper->CalculateWingChecksum(payload, len);
-    if (chk == 0x2a) {
+    if (chk == 0x2a)
+    {
         msg.AddRawByte(0x2a);
         msg.AddRawByte(0x40);
-    } else {
+    }
+    else
+    {
         msg.AddRawByte(chk);
     }
 
@@ -347,13 +378,14 @@ void SurfaceControllerWing::SendWingFrame(bool pnlc, uint8_t cmd, const uint8_t*
     else
     {
         uart_csc->Tx(&msg);
-    }   
+    }
 }
 
 // Setzt den Zustand einer einzelnen LED (0 bis 39)
 void SurfaceControllerWing::setCSCLedRaw(int ledIndex, LedState state)
 {
-    if (ledIndex < 0 || ledIndex >= 40) {
+    if (ledIndex < 0 || ledIndex >= 40)
+    {
         return; // Index außerhalb des gültigen Bereichs
     }
 
@@ -381,10 +413,12 @@ const uint8_t* SurfaceControllerWing::getCSCLedBuffer() const
 }
 
 // Hilfsfunktion zur Ausgabe auf der Konsole (Hex-Format)
-void SurfaceControllerWing::debugCSCLedPrint() const {
-    for (int i = 0; i < 10; ++i) {
-        std::cout << "0x" << std::hex << std::setw(2) << std::setfill('0') 
-                    << static_cast<int>(csc_ledBuffer[i]) << " ";
+void SurfaceControllerWing::debugCSCLedPrint() const
+{
+    for (int i = 0; i < 10; ++i)
+    {
+        std::cout << "0x" << std::hex << std::setw(2) << std::setfill('0')
+                  << static_cast<int>(csc_ledBuffer[i]) << " ";
     }
     std::cout << "\n";
 }
@@ -392,7 +426,8 @@ void SurfaceControllerWing::debugCSCLedPrint() const {
 // Setzt den Zustand einer einzelnen LED (0 bis 39)
 void SurfaceControllerWing::setCSCLedStripRaw(int ledIndex, LedState state)
 {
-    if (ledIndex < 0 || ledIndex >= 39) {
+    if (ledIndex < 0 || ledIndex >= 39)
+    {
         return; // Ungültiger LED-Index
     }
 
@@ -413,7 +448,7 @@ void SurfaceControllerWing::setCSCLedStripRaw(int ledIndex, LedState state)
 
     // 2. Neuen Zustand an die richtige Position schieben und einfügen
     csc_led_Strip_buffer[col] |= (static_cast<uint8_t>(state) << bitShift);
-    
+
     return;
 }
 
@@ -425,7 +460,8 @@ const uint8_t* SurfaceControllerWing::getCSCLedStripBuffer() const
 // Setzt den Zustand einer einzelnen LED (0 bis 8)
 void SurfaceControllerWing::setPnlcLedRaw(int ledIndex, LedState state)
 {
-    if (ledIndex < 0 || ledIndex > 8) {
+    if (ledIndex < 0 || ledIndex > 8)
+    {
         return; // Index außerhalb des gültigen Bereichs
     }
 
@@ -453,13 +489,13 @@ const uint8_t* SurfaceControllerWing::getPnlcLedBuffer() const
 
 //###################################################################################
 //
-//  ########  ########   #######  ########  #######   ######   #######  ##       
-//  ##     ## ##     ## ##     ##    ##    ##     ## ##    ## ##     ## ##       
-//  ##     ## ##     ## ##     ##    ##    ##     ## ##       ##     ## ##       
-//  ########  ########  ##     ##    ##    ##     ## ##       ##     ## ##       
-//  ##        ##   ##   ##     ##    ##    ##     ## ##       ##     ## ##       
-//  ##        ##    ##  ##     ##    ##    ##     ## ##    ## ##     ## ##       
-//  ##        ##     ##  #######     ##     #######   ######   #######  ######## 
+//  ########  ########   #######  ########  #######   ######   #######  ##
+//  ##     ## ##     ## ##     ##    ##    ##     ## ##    ## ##     ## ##
+//  ##     ## ##     ## ##     ##    ##    ##     ## ##       ##     ## ##
+//  ########  ########  ##     ##    ##    ##     ## ##       ##     ## ##
+//  ##        ##   ##   ##     ##    ##    ##     ## ##       ##     ## ##
+//  ##        ##    ##  ##     ##    ##    ##     ## ##    ## ##     ## ##
+//  ##        ##     ##  #######     ##     #######   ######   #######  ########
 //
 //###################################################################################
 
@@ -475,7 +511,8 @@ void SurfaceControllerWing::SendHeartbeat()
 
 void SurfaceControllerWing::SetFaderRaw(uint8_t wingFaderIndex, uint16_t position)
 {
-    if (wingFaderIndex > 12 || position > 4095) return;
+    if (wingFaderIndex > 12 || position > 4095)
+        return;
 
     uint8_t payload[3];
     payload[0] = wingFaderIndex;
@@ -536,7 +573,7 @@ void SurfaceControllerWing::SetLed(SurfaceElementId buttonOrLed, bool ledOn, boo
         setCSCLedRaw(csc_led_map.at(buttonOrLed), state);
         SendWingFrame(false, 'L', getCSCLedBuffer(), 10);
     }
-    
+
     if (csc_led_strip_map.count(buttonOrLed))
     {
         setCSCLedStripRaw(csc_led_strip_map.at(buttonOrLed), state);
@@ -567,7 +604,7 @@ void SurfaceControllerWing::SetLcd(LcdData* p_data, uint p_textCount)
     }
 
 
-    while(lcdIndex > 3)
+    while (lcdIndex > 3)
     {
         lcdIndex = lcdIndex - 4;
         lcdGroup++;
@@ -611,8 +648,8 @@ void SurfaceControllerWing::SetLcd(LcdData* p_data, uint p_textCount)
         {
             text = text.substring(0, WING_LCD_MAX_TEXT_LENGTH);
         }
-        
-        uint textlength  = text.length(); 
+
+        uint textlength = text.length();
         if (textindex == 1)
         {
             textlength = textlength | 0x80; // + 0x80 - solid background
@@ -646,7 +683,7 @@ void SurfaceControllerWing::SetUserLcd(LcdData* p_data, uint p_textCount)
         payload[p++] = 0x00;
         payload[p++] = 0x00;
     }
-    
+
     // 1. Text
     // names can be set via OSC with any length, so limit them to the size of payload[]
     String text = p_data->texts[0].text.substring(0, WING_LCD_MAX_TEXT_LENGTH);
