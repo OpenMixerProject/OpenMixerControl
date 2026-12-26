@@ -138,6 +138,12 @@ void Surface::LoadDefaultSurfaceBinding()
         config->SurfaceBind(SurfaceElementId::LIBRARY, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::LIBRARY));
         config->SurfaceBind(SurfaceElementId::EFFECTS, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::EFFECTS));
         config->SurfaceBind(SurfaceElementId::UTILITY, MixerparameterAction::TOGGLE, DISPLAY_UTILITY);
+        if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32ROrRack())
+        {
+            // monitor and oscillators are on the first page of the setup, the USB-functions belong to the expansion-card
+            config->SurfaceBind(SurfaceElementId::VIEW_MONITOR, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::SETUP));
+            config->SurfaceBind(SurfaceElementId::VIEW_USB, MixerparameterAction::SET_TO_INDEX, ACTIVE_PAGE, (uint)(X32_PAGE::SETUP_CARD));
+        }
     }
 
     if (config->IsModelX32FullOrCompactOrProducerOrM32OrM32ROrRack() || config->IsModelAnyWing())
@@ -438,6 +444,23 @@ void Surface::SetChannelstripBinding(X32FaderBank* bank, uint i, uint chanIndex)
     bank->channelstrip[i]->lcd->FillBindingParameter(MixerparameterAction::LCD_Channel, NONE, chanIndex);
     bank->channelstrip[i]->mute->FillBindingParameter(MixerparameterAction::TOGGLE, CHANNEL_MUTE, chanIndex);
     bank->channelstrip[i]->fader->FillBindingParameter(MixerparameterAction::SET, CHANNEL_VOLUME, chanIndex);
+}
+
+// Shows the function of a display-encoder on LCD and fader of the bank FLEX3, the six encoders are using the last strips
+void Surface::SetChannelstripBindingFromDisplayEncoder(uint encoder)
+{
+    X32ChannelStrip* strip = GetBank(OMCBankId::FLEX3)->channelstrip[encoder + 2];
+    SurfaceBindingParameter* binding = config->GetSurfaceBinding(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, encoder));
+
+    if (binding == 0 || binding->mp_id == NONE)
+    {
+        strip->lcd->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+        strip->fader->FillBindingParameter(MixerparameterAction::NONE, NONE, 0);
+        return;
+    }
+
+    strip->lcd->FillBindingParameter(MixerparameterAction::LCD_Utility, binding->mp_id, binding->mp_index);
+    strip->fader->FillBindingParameter(binding->mp_action, binding->mp_id, binding->mp_index);
 }
 
 void Surface::InitBank_Channelstrip_DCA(X32FaderBank* bank, uint offset)

@@ -33,6 +33,7 @@ class CtrlClient : public X32Base
         String ipAddress;
 
         OMCBankId preSpillLoadedBank = OMCBankId::None;
+        bool utilityBankActive = false;
 
         map<X32_PAGE, Page*> pages;
         X32_PAGE lastPage = X32_PAGE::HOME;
@@ -88,12 +89,14 @@ class CtrlClient : public X32Base
 
         void syncGuiOrLcd();
         void syncSurface(bool fullSync);
+        void SyncUtilityBank();
 
         void SetLcdFromChannel(uint8_t p_boardId, uint8_t lcdIndex, uint8_t channelIndex);
         void SetLcdFromAssign(uint8_t p_boardId, uint8_t lcdIndex, SurfaceElementId element_id);
         void GetAssignLcdText(LcdData* data, SurfaceElementId encoder, SurfaceElementId upper_button, SurfaceElementId lower_button);
 
         void SetLcdFromArtnet(uint8_t p_boardId, uint8_t lcdIndex, uint8_t artnetIndex);
+        void SetLcdFromUtility(uint8_t p_boardId, uint8_t lcdIndex, MP_ID mp_id);
 
         void SetLcdDark(uint8_t p_boardId, uint8_t lcdIndex);
         void UpdateMeters();

@@ -27,6 +27,37 @@
 namespace OMC
 {
 
+// Titles of the tabs. Pages of the same group belong together and are selected with Left/Right
+struct sPageTitle
+{
+        X32_PAGE page;
+        const char* title;
+        uint group;
+};
+static constexpr sPageTitle PAGE_TITLES[] = {
+    {X32_PAGE::HOME, "Home", 0},
+    {X32_PAGE::CONFIG, "Config", 0},
+    {X32_PAGE::GATE, "Gate", 0},
+    {X32_PAGE::COMPRESSOR, "Dynamics", 0},
+    {X32_PAGE::EQ, "EQ", 0},
+    {X32_PAGE::SENDS, "Sends", 0},
+    {X32_PAGE::MAIN, "Main", 0},
+    {X32_PAGE::METERS, "Meters", 1},
+    {X32_PAGE::RTA, "Analyzer", 1},
+    {X32_PAGE::ROUTING, "Overview", 2},
+    {X32_PAGE::ROUTING_FPGA, "FPGA", 2},
+    {X32_PAGE::ROUTING_DSP1, "DSP In", 2},
+    {X32_PAGE::ROUTING_DSP2, "DSP Out", 2},
+    {X32_PAGE::SETUP, "Setup", 3},
+    {X32_PAGE::SETUP_CARD, "Card", 3},
+    {X32_PAGE::SETUP_SURFACE, "Surface", 3},
+    {X32_PAGE::ABOUT, "About", 3},
+    {X32_PAGE::DEBUG, "Debug", 3},
+    {X32_PAGE::PROTOTYPEGUI, "Prototype", 3},
+};
+
+static constexpr uint32_t CONFIRM_TIME_MS = 4000;
+
 Page::Page(PageBaseParameter* pagebasepar) : X32Base(pagebasepar)
 {
     helper->DEBUG_GUI(DEBUGLEVEL_NORMAL, "Page::Page()");
@@ -38,12 +69,12 @@ void Page::Init()
     helper->DEBUG_GUI(DEBUGLEVEL_NORMAL, "Page::Init()");
 
     // build list of lvgl encoder widgets for easy enumeration
-    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_1] = new LVGLEncoderWidget(objects.widget1__label, objects.widget1__slider, objects.widget1__label_buttonpress);
-    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_2] = new LVGLEncoderWidget(objects.widget2__label, objects.widget2__slider, objects.widget2__label_buttonpress);
-    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_3] = new LVGLEncoderWidget(objects.widget3__label, objects.widget3__slider, objects.widget3__label_buttonpress);
-    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_4] = new LVGLEncoderWidget(objects.widget4__label, objects.widget4__slider, objects.widget4__label_buttonpress);
-    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_5] = new LVGLEncoderWidget(objects.widget5__label, objects.widget5__slider, objects.widget5__label_buttonpress);
-    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_6] = new LVGLEncoderWidget(objects.widget6__label, objects.widget6__slider, objects.widget6__label_buttonpress);
+    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_1] = new LVGLEncoderWidget(objects.widget1__label, objects.widget1__value, objects.widget1__slider, objects.widget1__label_buttonpress);
+    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_2] = new LVGLEncoderWidget(objects.widget2__label, objects.widget2__value, objects.widget2__slider, objects.widget2__label_buttonpress);
+    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_3] = new LVGLEncoderWidget(objects.widget3__label, objects.widget3__value, objects.widget3__slider, objects.widget3__label_buttonpress);
+    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_4] = new LVGLEncoderWidget(objects.widget4__label, objects.widget4__value, objects.widget4__slider, objects.widget4__label_buttonpress);
+    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_5] = new LVGLEncoderWidget(objects.widget5__label, objects.widget5__value, objects.widget5__slider, objects.widget5__label_buttonpress);
+    lvgl_encoder_widgets[SurfaceElementId::DISPLAY_ENCODER_6] = new LVGLEncoderWidget(objects.widget6__label, objects.widget6__value, objects.widget6__slider, objects.widget6__label_buttonpress);
 
     OnInit();
     initDone = true;
@@ -76,6 +107,9 @@ void Page::Show()
         lv_tabview_set_active(tabLayer1, tabIndex1, LV_ANIM_OFF);
     }
 
+    confirmEncoder = -1;
+    SetHint("");
+    UpdateTabs();
     ResetEncoderBinding();
 
     // show page and trigger a complete update
@@ -99,6 +133,131 @@ void Page::ResetEncoderBinding()
     config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_4);
     config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5);
     config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6);
+}
+
+vector<String> Page::GetTabs(uint& activeTab)
+{
+    vector<String> titles;
+    const X32_PAGE activePage = (X32_PAGE)config->GetUint(ACTIVE_PAGE);
+    const sPageTitle* active = std::ranges::find(PAGE_TITLES, activePage, &sPageTitle::page);
+    if (active == std::end(PAGE_TITLES))
+    {
+        return titles;
+    }
+
+    for (const sPageTitle& entry : PAGE_TITLES)
+    {
+        if (entry.group != active->group)
+        {
+            continue;
+        }
+        if (entry.page == activePage)
+        {
+            activeTab = titles.size();
+        }
+        titles.push_back(entry.title);
+    }
+    return titles;
+}
+
+void Page::UpdateTabs()
+{
+    lv_obj_t* tabs[] = {objects.tab_1, objects.tab_2, objects.tab_3, objects.tab_4, objects.tab_5, objects.tab_6, objects.tab_7, objects.tab_8};
+    uint activeTab = 0;
+    const vector<String> titles = GetTabs(activeTab);
+    for (uint i = 0; i < std::size(tabs); i++)
+    {
+        SetHidden(tabs[i], i >= titles.size());
+        if (i < titles.size())
+        {
+            SetLabelTextIfChanged(tabs[i], titles[i].c_str());
+            lv_obj_set_state(tabs[i], LV_STATE_CHECKED, i == activeTab);
+        }
+    }
+}
+
+void Page::SetHint(String text, uint layer, uint layerCount)
+{
+    if (layerCount > 1)
+    {
+        if (text.length() > 0)
+        {
+            text += "   ";
+        }
+        text += String(LV_SYMBOL_UP) + LV_SYMBOL_DOWN + " " + String(layer + 1) + "/" + String(layerCount);
+    }
+    SetLabelTextIfChanged(objects.page_hint, text.c_str());
+}
+
+bool Page::ChangeLayer(uint& layer, uint layerCount)
+{
+    if (config->HasParameterChanged(DISPLAY_UP) && layer > 0)
+    {
+        layer--;
+        return true;
+    }
+    if (config->HasParameterChanged(DISPLAY_DOWN) && layer + 1 < layerCount)
+    {
+        layer++;
+        return true;
+    }
+    return false;
+}
+
+// SurfaceBindCustom() triggers a sync of the surface, so only call it if there is something new
+void Page::BindCustom(SurfaceElementId surface_element_id, String label)
+{
+    SurfaceBindingParameter* binding = config->GetSurfaceBinding(surface_element_id);
+    if (binding == 0 || binding->mp_action != MixerparameterAction::CUSTOM || binding->custom_label != label)
+    {
+        config->SurfaceBindCustom(surface_element_id, label);
+    }
+}
+
+void Page::SetCustomEncoder(uint encoder, String name, String value, int percent)
+{
+    if (AreEncodersOccupied())
+    {
+        return;
+    }
+
+    custom_encoder[encoder].value = value;
+    custom_encoder[encoder].percent = percent;
+    BindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, encoder), name);
+}
+
+void Page::SetCustomButton(uint encoder, String text, bool highlight)
+{
+    if (AreEncodersOccupied())
+    {
+        return;
+    }
+
+    custom_encoder[encoder].buttonHighlight = highlight;
+    BindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, encoder), text);
+}
+
+bool Page::Confirm(uint encoder)
+{
+    if (confirmEncoder == (int)encoder)
+    {
+        confirmEncoder = -1;
+        return true;
+    }
+    confirmEncoder = encoder;
+    confirmTime = lv_tick_get();
+    return false;
+}
+
+void Page::CancelConfirm()
+{
+    if (confirmEncoder < 0)
+    {
+        return;
+    }
+    confirmEncoder = -1;
+    OnConfirmTimeout();
+    SyncEncoderWidgets(false);
 }
 
 void Page::Change(bool syncAll)
@@ -139,7 +298,9 @@ void Page::Change(bool syncAll)
                 {
                     for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
                     {
-                        config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String(LV_SYMBOL_LIST));
+                        custom_encoder[i].value = "Assign";
+                        custom_encoder[i].percent = -1;
+                        config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String("Mute group ") + String(i + 1));
                         config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, i),
                             MixerparameterAction::TOGGLE_SELECTED_CHANNEL, config->MpCalcId(MUTE_GROUP_1, i));
                     }
@@ -149,7 +310,9 @@ void Page::Change(bool syncAll)
                 {
                     for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
                     {
-                        config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String(LV_SYMBOL_MUTE) + String("\nToggle\n"));
+                        custom_encoder[i].value = "On / Off";
+                        custom_encoder[i].percent = -1;
+                        config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String("Mute group ") + String(i + 1));
                         config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, i),
                             MixerparameterAction::TOGGLE, config->MpCalcId(MUTE_GROUP_1_MUTE, i));
                     }
@@ -173,51 +336,25 @@ void Page::Change(bool syncAll)
             lv_obj_set_flag(objects.display_encoder_sliders, LV_OBJ_FLAG_HIDDEN, hideEncoders);
         }
 
-        // Utility Groups
-        if (config->HasParameterChanged(DISPLAY_UTILITY))
-        {
-            if (config->GetBool(DISPLAY_UTILITY))
-            {
-                // Show Display Encoders
-                lv_obj_set_flag(objects.display_encoder_sliders, LV_OBJ_FLAG_HIDDEN, false);
-
-                // Bind Encoder Widgets to DCA Groups
-
-                // on Page Config -> edit mute group assignment
-                if (config->GetUint(ACTIVE_PAGE) == (uint)X32_PAGE::CONFIG)
-                {
-                    for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
-                    {
-                        config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String(LV_SYMBOL_LIST));
-                        config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, i),
-                            MixerparameterAction::TOGGLE_SELECTED_CHANNEL, config->MpCalcId(DCA_GROUP_1, i));
-                    }
-                }
-
-                // force reload of Encoder Widgets
-                syncAll = true;
-            }
-            else
-            {
-                // rebind Encoder Widgets of page
-                ResetEncoderBinding();
-                OnShow();
-                OnChange(true);
-            }
-        }
-
         SyncEncoderWidgets(syncAll);
     }
 }
 
 void Page::ChangeCustomButton(SurfaceElementId surface_element_id)
 {
+    // another button cancels the question
+    if (confirmEncoder >= 0 && config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, confirmEncoder) != surface_element_id)
+    {
+        CancelConfirm();
+    }
+
     OnChangeCustomButton(surface_element_id);
     SyncEncoderWidgets(false);
 }
 
 void Page::ChangeCustomEncoder(SurfaceElementId surface_element_id, int amount)
 {
+    CancelConfirm();
     OnChangeCustomEncoder(surface_element_id, amount);
     SyncEncoderWidgets(false);
 }
@@ -226,6 +363,11 @@ void Page::UpdateMeters()
 {
     if (initDone)
     {
+        if (confirmEncoder >= 0 && lv_tick_elaps(confirmTime) > CONFIRM_TIME_MS)
+        {
+            CancelConfirm();
+        }
+
         OnUpdateMeters();
     }
 }
@@ -255,14 +397,34 @@ void Page::SyncEncoderWidgets(bool force)
     SyncEncoderWidget(SurfaceElementId::DISPLAY_ENCODER_6, SurfaceElementId::DISPLAY_ENCODER_BUTTON_6, force);
 }
 
+String Page::GetEncoderName(Mixerparameter* parameter, uint index, MixerparameterAction action)
+{
+    // the name of the selected channel is part of the header, but these encoders are changing another one
+    if (action == MixerparameterAction::CHANGE && parameter->BelongsToChannel())
+    {
+        const String channel = config->GetString(CHANNEL_NAME, index);
+        return parameter->GetId() == CHANNEL_VOLUME ? channel : channel + " " + parameter->GetName();
+    }
+    if (parameter->GetId() == ROUTING_DSP_OUTPUT && index == DSP_OUTPUT_IDX_RTA)
+    {
+        return "Analyzer source";
+    }
+    if (parameter->GetId() == OSC_FREQUENCY || parameter->GetId() == OSC_LEVEL)
+    {
+        return parameter->GetName() + " " + String(index + 1);
+    }
+    return parameter->GetLabel(index);
+}
+
 void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId elementIdButton, bool force)
 {
+    uint encoder = (uint)elementIdEncoder - (uint)SurfaceElementId::DISPLAY_ENCODER_1;
     SurfaceBindingParameter* surface_binding_encoder = config->GetSurfaceBinding(elementIdEncoder);
     SurfaceBindingParameter* surface_binding_button = config->GetSurfaceBinding(elementIdButton);
     LVGLEncoderWidget* lvgl_encoder_widget = lvgl_encoder_widgets[elementIdEncoder];
 
-    // if Surface binding has changed -> refresh all
-    if (config->HasSurfaceBindingChanged(elementIdEncoder) || config->HasSurfaceBindingChanged(elementIdButton))
+    // if Surface binding or a channel name in GetEncoderName() has changed -> refresh all
+    if (config->HasSurfaceBindingChanged(elementIdEncoder) || config->HasSurfaceBindingChanged(elementIdButton) || config->HasParameterChanged(CHANNEL_NAME))
     {
         force = true;
     }
@@ -274,14 +436,20 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
     }
     else
     {
-        // Custom Display Encoder -> just show the label and clear slider and button
+        // Custom Display Encoder -> show the texts that were set by the page
         if (surface_binding_encoder->mp_action == MixerparameterAction::CUSTOM)
         {
             // set label
             SetLabelTextIfChanged(lvgl_encoder_widget->Label, surface_binding_encoder->custom_label.c_str());
 
-            // hide slider
-            lv_obj_set_flag(lvgl_encoder_widget->Slider, LV_OBJ_FLAG_HIDDEN, true);
+            SetValueTextIfChanged(lvgl_encoder_widget->Value, custom_encoder[encoder].value);
+
+            // Hide or Show Slider
+            SetHidden(lvgl_encoder_widget->Slider, custom_encoder[encoder].percent < 0);
+            if (custom_encoder[encoder].percent >= 0)
+            {
+                lv_slider_set_value(lvgl_encoder_widget->Slider, custom_encoder[encoder].percent, LV_ANIM_OFF);
+            }
         }
         else
         {
@@ -298,7 +466,8 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
                 {
                     Mixerparameter* parameter = config->GetParameter(id);
 
-                    SetLabelTextIfChanged(lvgl_encoder_widget->Label, parameter->GetLabelAndValue(index).c_str());
+                    SetLabelTextIfChanged(lvgl_encoder_widget->Label, GetEncoderName(parameter, index, surface_binding_encoder->mp_action).c_str());
+                    SetValueTextIfChanged(lvgl_encoder_widget->Value, GetDisplayValue(parameter, index));
 
                     // Hide or Show Slider
                     if (parameter->GetHideEncoderSlider())
@@ -320,6 +489,18 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
     {
         ClearEncoderButton(lvgl_encoder_widget);
     }
+    // Custom Button -> show the text that was set by the page
+    else if (surface_binding_button->mp_action == MixerparameterAction::CUSTOM)
+    {
+        if (confirmEncoder == (int)encoder)
+        {
+            SetEncoderButton(lvgl_encoder_widget, "Press again!", true, true);
+        }
+        else
+        {
+            SetEncoderButton(lvgl_encoder_widget, surface_binding_button->custom_label, custom_encoder[encoder].buttonHighlight, false);
+        }
+    }
     else
     {
         MP_ID id = config->ParameterCalcId(surface_binding_button);
@@ -336,28 +517,24 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
                 MixerparameterAction action = surface_binding_button->mp_action;
                 Mixerparameter* parameter_button = config->GetParameter(id);
                 String text;
+                bool highlight = false;
 
                 // Button Text
                 if (action == MixerparameterAction::RESET ||
                     action == MixerparameterAction::RESET_SELECTED_CHANNEL)
                 {
                     text = parameter_button->GetResetLabel(index);
+                    text.replace("<C>", "Center");
                 }
                 else
                 {
                     text = parameter_button->GetName();
+                    highlight = parameter_button->GetBool(index);
                 }
-                SetLabelTextIfChanged(lvgl_encoder_widget->ButtonLabel, text.c_str());
 
-                // Button Highlight
-                if (parameter_button->GetBool(index))
-                {
-                    add_style_label_bg_yellow(lvgl_encoder_widget->ButtonLabel);
-                }
-                else
-                {
-                    remove_style_label_bg_yellow(lvgl_encoder_widget->ButtonLabel);
-                }
+                // Button Highlight, active mutes are red
+                bool isMute = id == CHANNEL_MUTE || (id >= MUTE_GROUP_1_MUTE && id <= config->MpCalcId(MUTE_GROUP_1_MUTE, MUTE_GROUPS - 1));
+                SetEncoderButton(lvgl_encoder_widget, text, highlight, isMute);
             }
         }
     }
@@ -366,13 +543,20 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
 void Page::ClearEncoder(LVGLEncoderWidget* binding)
 {
     SetLabelTextIfChanged(binding->Label, "");
+    SetLabelTextIfChanged(binding->Value, "");
     lv_obj_set_flag(binding->Slider, LV_OBJ_FLAG_HIDDEN, true);
 }
 
 void Page::ClearEncoderButton(LVGLEncoderWidget* binding)
 {
-    SetLabelTextIfChanged(binding->ButtonLabel, "");
-    remove_style_label_bg_yellow(binding->ButtonLabel);
+    SetEncoderButton(binding, "", false, false);
+}
+
+void Page::SetEncoderButton(LVGLEncoderWidget* binding, String text, bool highlight, bool warning)
+{
+    SetHidden(binding->ButtonLabel, text.length() == 0);
+    SetLabelTextIfChanged(binding->ButtonLabel, text.c_str());
+    SetIndicator(binding->ButtonLabel, highlight, warning);
 }
 
 }

@@ -13,13 +13,13 @@ class PageDynamics : public PageDynamicsBase
 
     public:
         PageDynamics(PageBaseParameter* pagebasepar) : PageDynamicsBase(pagebasepar,
-                                                           {objects.current_channel_comp, objects.current_channel_comp_gr, objects.current_channel_comp_gr_text, objects.current_channel_comp_info},
-                                                           CHANNEL_DYNAMICS_TRESHOLD, CHANNEL_DYNAMICS_GAINREDUCTION,
-                                                           {CHANNEL_DYNAMICS_TRESHOLD, CHANNEL_DYNAMICS_RATIO, CHANNEL_DYNAMICS_MAKEUP, CHANNEL_DYNAMICS_MODE, CHANNEL_DYNAMICS_KNEE, CHANNEL_DYNAMICS_MIX})
+                                                           X32_PAGE::COMPRESSOR, CHANNEL_COMPRESSOR_ENABLE, CHANNEL_DYNAMICS_GAINREDUCTION,
+                                                           {CHANNEL_DYNAMICS_TRESHOLD, CHANNEL_DYNAMICS_RATIO, CHANNEL_DYNAMICS_MAKEUP, CHANNEL_DYNAMICS_ATTACK, CHANNEL_DYNAMICS_HOLD, CHANNEL_DYNAMICS_RELEASE,
+                                                               CHANNEL_DYNAMICS_KNEE, CHANNEL_DYNAMICS_MIX, CHANNEL_DYNAMICS_MODE},
+                                                           -60.0f)
         {
             prevPage = X32_PAGE::GATE;
             nextPage = X32_PAGE::EQ;
-            tabIndex1 = 3;
         }
 
     protected:

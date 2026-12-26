@@ -13,15 +13,12 @@ class PageGate : public PageDynamicsBase
 
     public:
         PageGate(PageBaseParameter* pagebasepar) : PageDynamicsBase(pagebasepar,
-                                                       {objects.current_channel_gate, objects.current_channel_gate_gr, objects.current_channel_gate_gr_text, objects.current_channel_gate_info},
-                                                       CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_GAINREDUCTION,
-                                                       {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE})
+                                                       X32_PAGE::GATE, CHANNEL_GATE_ENABLE, CHANNEL_GATE_GAINREDUCTION,
+                                                       {CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE, CHANNEL_GATE_MODE, CHANNEL_GATE_ATTACK, CHANNEL_GATE_HOLD, CHANNEL_GATE_RELEASE, CHANNEL_GATE_KEYSOURCE},
+                                                       -80.0f)
         {
             prevPage = X32_PAGE::CONFIG;
             nextPage = X32_PAGE::COMPRESSOR;
-            tabIndex1 = 2;
-            colorActive = lv_palette_main(LV_PALETTE_GREEN);
-            colorInactive = lv_palette_main(LV_PALETTE_RED);
         }
 
     protected:

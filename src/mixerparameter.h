@@ -787,17 +787,22 @@ class Mixerparameter
             return _name_short;
         }
 
+        String GetLabel(uint index = 0)
+        {
+            String label = GetName();
+            if (index >= (uint)X32_VCHANNEL_BLOCK::BUS && category == MP_CAT::CHANNEL_SENDS)
+            {
+                // Mixbusses, Main and Sub are sent to the matrices
+                label.replace("Bus", "Mtx");
+            }
+            return label;
+        }
+
         String GetLabelAndValue(uint index = 0)
         {
             if (index < instances)
             {
-                String label = GetName();
-                if (index >= (uint)X32_VCHANNEL_BLOCK::BUS && category == MP_CAT::CHANNEL_SENDS)
-                {
-                    // Mixbusses, Main and Sub are sent to the matrices
-                    label.replace("Bus", "Mtx");
-                }
-                return label + String(": ") + GetFormatedValue(index);
+                return GetLabel(index) + String(": ") + GetFormatedValue(index);
             }
 
             return "";

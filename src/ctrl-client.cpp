@@ -19,7 +19,6 @@
 #include "page-routing-fpga.h"
 #include "page-routing-channels.h"
 #include "page-routing-dsp.h"
-#include "page-library.h"
 #include "page-effects.h"
 #include "page-setup.h"
 #include "page-setup-card.h"
@@ -279,7 +278,7 @@ void CtrlClient::Tick100ms()
         {
             // show DSP debug infos
             char text[160];
-            snprintf(text, sizeof(text), "DSP1 L: %.0f %% V: v%.2f G: %.0f DSP2 L: %.1f %% V: v%.2f G: %.0f H: %.0f free",
+            snprintf(text, sizeof(text), "DSP1 %.0f %%  v%.2f  G %.0f\nDSP2 %.1f %%  v%.2f  G %.0f  H %.0f",
                 (double)((state->dspLoad[0] * 100) / DSP1_100_PERCENT_CYCLES), (double)state->dspVersion[0], (double)state->dspAudioGlitchCounter[0], /*mixer->dsp->spi->GetDspTxQueueLength(0),*/
                 (double)state->dspLoad[1], (double)state->dspVersion[1], (double)state->dspAudioGlitchCounter[1], (double)state->dspFreeHeapWords[1]/*, mixer->dsp->spi->GetDspTxQueueLength(1)*/
             );
@@ -342,7 +341,7 @@ void CtrlClient::InitPagesAndGUI()
     pages[X32_PAGE::ABOUT] = new PageAbout(pagebasepar);
     pages[X32_PAGE::DEBUG] = new PageDebug(pagebasepar);
     pages[X32_PAGE::PROTOTYPEGUI] = new PagePrototypeGui(pagebasepar);
-    pages[X32_PAGE::LIBRARY] = new PageLibrary(pagebasepar);
+    pages[X32_PAGE::LIBRARY] = new PageScenes(pagebasepar);
     pages[X32_PAGE::EFFECTS] = new PageEffects(pagebasepar);
     pages[X32_PAGE::SCENES] = new PageScenes(pagebasepar);
 
@@ -443,43 +442,52 @@ void CtrlClient::syncGuiOrLcd()
                                          CHANNEL_COLOR},
             chanIndex))
     {
-        lv_color_t color = lv_color_make(0, 0, 0);
-
-        switch (config->GetUint(CHANNEL_COLOR, chanIndex))
-        {
-            case SURFACE_COLOR_BLACK:
-                color = lv_color_make(0, 0, 0);
-                break;
-            case SURFACE_COLOR_RED:
-                color = lv_color_make(255, 0, 0);
-                break;
-            case SURFACE_COLOR_GREEN:
-                color = lv_color_make(0, 255, 0);
-                break;
-            case SURFACE_COLOR_YELLOW:
-                color = lv_color_make(255, 255, 0);
-                break;
-            case SURFACE_COLOR_BLUE:
-                color = lv_color_make(0, 0, 255);
-                break;
-            case SURFACE_COLOR_PINK:
-                color = lv_color_make(255, 0, 255);
-                break;
-            case SURFACE_COLOR_CYAN:
-                color = lv_color_make(0, 255, 255);
-                break;
-            case SURFACE_COLOR_WHITE:
-                color = lv_color_make(255, 255, 255);
-                break;
-        }
-
         lv_label_set_text(objects.current_channel_number, config->GetString(CHANNEL_NAME, chanIndex).c_str());
         lv_label_set_text(objects.current_channel_name, config->GetString(CHANNEL_NAME_INTERN, chanIndex).c_str());
-        lv_obj_set_style_bg_color(objects.current_channel_color, color, 0);
+        lv_obj_set_style_bg_color(objects.current_channel_color, UiColor::Channel(config->GetUint(CHANNEL_COLOR, chanIndex)), 0);
     }
 }
 
 // sync mixer state to Surface
+// Utility on the page Config: the bus section shows the functions of the display-encoders.
+// BANKING_BUS keeps the bank that is loaded again afterwards.
+void CtrlClient::SyncUtilityBank()
+{
+    // selecting a bank ends Utility
+    if (utilityBankActive && config->HasParameterChanged(BANKING_BUS))
+    {
+        config->Set(DISPLAY_UTILITY, false);
+    }
+
+    bool active = config->GetBool(DISPLAY_UTILITY) && config->GetUint(ACTIVE_PAGE) == (uint)X32_PAGE::CONFIG;
+    bool update = active != utilityBankActive;
+    utilityBankActive = active;
+
+    if (!active)
+    {
+        if (update)
+        {
+            config->Refresh(BANKING_BUS);
+        }
+        return;
+    }
+
+    for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
+    {
+        update |= config->HasSurfaceBindingChanged(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i));
+    }
+    if (!update)
+    {
+        return;
+    }
+
+    for (uint i = 0; i < MAX_DISPLAY_ENCODER; i++)
+    {
+        surface->SetChannelstripBindingFromDisplayEncoder(i);
+    }
+    surface->LoadBank(OMCBankTarget::BusSection, OMCBankId::FLEX3);
+}
+
 void CtrlClient::syncSurface(bool fullSync)
 {
     // ######################################
@@ -551,6 +559,8 @@ void CtrlClient::syncSurface(bool fullSync)
             }
             faderBankChanged = true;
         }
+
+        SyncUtilityBank();
 
         if (config->HasParameterChanged(BANKING_BUS))
         {
@@ -800,6 +810,7 @@ void CtrlClient::syncSurface(bool fullSync)
             uint contrast = config->GetUint(LCD_CONTRAST);
             helper->DEBUG_SURFACE(DEBUGLEVEL_NORMAL, "Set LCD Contrast to %d", contrast);
 
+            surface->SetContrast(X32_BOARD_MAIN, contrast);
             surface->SetContrast(X32_BOARD_EXTRA, contrast);
             surface->SetContrast(X32_BOARD_L, contrast);
             surface->SetContrast(X32_BOARD_M, contrast);
@@ -811,6 +822,7 @@ void CtrlClient::syncSurface(bool fullSync)
             uint brightness = config->GetUint(LED_BRIGHTNESS);
             helper->DEBUG_SURFACE(DEBUGLEVEL_NORMAL, "Set LED Brightness to %d", brightness);
 
+            surface->SetBrightness(X32_BOARD_MAIN, brightness);
             surface->SetBrightness(X32_BOARD_EXTRA, brightness);
             surface->SetBrightness(X32_BOARD_L, brightness);
             surface->SetBrightness(X32_BOARD_M, brightness);
@@ -1159,6 +1171,10 @@ void CtrlClient::syncSurface(bool fullSync)
                     else if (binding_parameter->mp_action == MixerparameterAction::LCD_Artnet)
                     {
                         SetLcdFromArtnet(element->GetBoard(), element->GetIndex(), parameter_index);
+                    }
+                    else if (binding_parameter->mp_action == MixerparameterAction::LCD_Utility)
+                    {
+                        SetLcdFromUtility(element->GetBoard(), element->GetIndex(), parameter_id);
                     }
                     else
                     {
@@ -1509,6 +1525,26 @@ void CtrlClient::SetLcdFromAssign(uint8_t p_boardId, uint8_t lcdIndex, SurfaceEl
     }
 
     surface->SetLcd(data, textcount);
+    delete data;
+}
+
+void CtrlClient::SetLcdFromUtility(uint8_t p_boardId, uint8_t lcdIndex, MP_ID mp_id)
+{
+    LcdData* data = new LcdData();
+
+    data->boardId = p_boardId;
+    data->lcdIndex = lcdIndex;
+    data->color = SURFACE_COLOR_WHITE | SURFACE_COLOR_INVERTED;
+    data->icon.icon = 0;
+    data->icon.x = 0;
+    data->icon.y = 0;
+
+    data->texts[0].text = config->GetParameter(mp_id)->GetName();
+    data->texts[0].size = 0;
+    data->texts[0].x = 0;
+    data->texts[0].y = 0;
+
+    surface->SetLcd(data, 1);
     delete data;
 }
 

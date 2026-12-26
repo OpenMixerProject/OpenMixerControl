@@ -8,29 +8,57 @@
     "selectedLvglGroupObject": "[OpenX32Gui.eez-project]:/lvglGroups/groups/0",
     "subnavigationSelectedItems": {
       "variables-tab/sub-navigation/selected-item": "Global"
-    }
+    },
+    "projectExplorerSelectedGroup": "PAGES",
+    "propertiesDialogOpened": false
   },
   "layoutModel": {
-    "rootEditor": {
-      "version": 115,
+    "rootProjectExplorer": {
+      "version": 3,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
+          "tabSetMinWidth": 50,
+          "tabSetMinHeight": 50,
+          "borderEnableAutoHide": true
+        },
+        "borders": [],
+        "layout": {
+          "type": "row",
+          "id": "#247b83b7-1d35-477a-9d4d-b2d4cf3cfacb",
+          "children": [
+            {
+              "type": "tabset",
+              "id": "EDITORS",
+              "selected": -1,
+              "enableDeleteWhenEmpty": false,
+              "enableClose": false,
+              "children": []
+            }
+          ]
+        },
+        "subLayouts": {}
+      }
+    },
+    "rootEditor": {
+      "version": 116,
+      "json": {
+        "global": {
+          "tabEnableRename": false,
+          "tabSetMinWidth": 50,
+          "tabSetMinHeight": 50,
           "borderEnableAutoHide": true
         },
         "borders": [
           {
-            "type": "border",
             "location": "top",
+            "type": "border",
             "children": []
           },
           {
-            "type": "border",
-            "selected": 5,
-            "size": 297.5,
             "location": "right",
+            "type": "border",
+            "size": 240,
             "children": [
               {
                 "type": "tab",
@@ -71,22 +99,13 @@
                 "component": "lvgl-groups",
                 "enableClose": false,
                 "icon": "material:view_compact"
-              },
-              {
-                "type": "tab",
-                "id": "COMPONENTS_PALETTE",
-                "name": "Components Palette",
-                "component": "componentsPalette",
-                "enableClose": false,
-                "icon": "svg:components"
               }
             ]
           },
           {
-            "type": "border",
-            "selected": 0,
-            "size": 260.5,
             "location": "bottom",
+            "type": "border",
+            "selected": 1,
             "children": [
               {
                 "type": "tab",
@@ -119,26 +138,25 @@
             ]
           },
           {
+            "location": "left",
             "type": "border",
             "size": 240,
-            "location": "left",
             "children": []
           }
         ],
         "layout": {
           "type": "row",
-          "id": "#fa561375-a3ec-4b54-84ad-127f7e36262e",
+          "id": "#54ba02db-ecaf-46ac-a6d0-48a42a2150b8",
           "children": [
             {
               "type": "row",
-              "id": "#f78277aa-c701-481b-a0bb-9cf1b7e08a56",
-              "weight": 11.713293064663953,
+              "id": "#5c448687-f95a-40df-82fa-ab7294cfc7e5",
+              "weight": 15,
               "children": [
                 {
                   "type": "tabset",
-                  "id": "#79a3d779-12e8-44a9-9d8e-626528bd4ed3",
-                  "weight": 0.6628922418218985,
-                  "enableClose": false,
+                  "id": "#17173914-74c6-48f8-a56d-633afe1831bd",
+                  "weight": 1,
                   "children": [
                     {
                       "type": "tab",
@@ -168,13 +186,12 @@
                 },
                 {
                   "type": "tabset",
-                  "id": "#53535229-d14c-4d96-897c-ebfec499b8c9",
-                  "weight": 2.00939210802263,
-                  "enableClose": false,
+                  "id": "#f2178830-7dd0-41a1-900e-62f30f098d45",
+                  "weight": 1,
                   "children": [
                     {
                       "type": "tab",
-                      "id": "#2fb7ac63-1595-4f64-bf0f-4639127c7548",
+                      "id": "#45c74409-c911-4b5a-8dd1-b56ea18ad585",
                       "name": "Widgets Structure",
                       "component": "flow-structure",
                       "enableClose": false,
@@ -184,9 +201,8 @@
                 },
                 {
                   "type": "tabset",
-                  "id": "#0f260a68-eb21-4467-898f-292455a2cb4e",
-                  "weight": 0.3277156501554722,
-                  "enableClose": false,
+                  "id": "#0311c542-e6c3-4bfa-92a0-d6969a7476ba",
+                  "weight": 1,
                   "children": [
                     {
                       "type": "tab",
@@ -203,18 +219,18 @@
             {
               "type": "tabset",
               "id": "EDITORS",
-              "weight": 28.906489317474783,
+              "weight": 65,
               "enableDeleteWhenEmpty": false,
               "enableClose": false,
               "children": [
                 {
                   "type": "tab",
-                  "id": "#dbab9156-9676-43a9-aac2-052835856f54",
+                  "id": "#d7853b8e-20ea-4125-8f0b-542a863c7da8",
                   "name": "Main",
                   "component": "editor",
                   "config": {
                     "objectPath": "[OpenX32Gui.eez-project]:/userPages/0",
-                    "permanent": true
+                    "permanent": false
                   },
                   "icon": "svg:page"
                 }
@@ -222,48 +238,69 @@
               "active": true
             },
             {
-              "type": "tabset",
-              "id": "#5f1a3c3a-2fe6-49fc-865b-e77b2b5f558d",
-              "weight": 13.529429864372895,
+              "type": "row",
+              "id": "#9f07b5d2-04f3-452c-a836-31b3f57757dd",
+              "weight": 20,
               "children": [
                 {
-                  "type": "tab",
-                  "id": "PROPERTIES",
-                  "name": "Properties",
-                  "component": "propertiesPanel",
-                  "enableClose": false,
-                  "icon": "svg:properties"
+                  "type": "tabset",
+                  "id": "#c32fc972-0d30-4f47-b554-92f3ac60233c",
+                  "weight": 2,
+                  "children": [
+                    {
+                      "type": "tab",
+                      "id": "PROPERTIES",
+                      "name": "Properties",
+                      "component": "propertiesPanel",
+                      "enableClose": false,
+                      "icon": "svg:properties"
+                    }
+                  ]
+                },
+                {
+                  "type": "tabset",
+                  "id": "#4c069e9f-2ef1-4637-811a-69c152246ea8",
+                  "weight": 1,
+                  "children": [
+                    {
+                      "type": "tab",
+                      "id": "COMPONENTS_PALETTE",
+                      "name": "Components Palette",
+                      "component": "componentsPalette",
+                      "enableClose": false,
+                      "icon": "svg:components"
+                    }
+                  ]
                 }
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "rootEditorForIEXT": {
       "version": 5,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
         "borders": [
           {
-            "type": "border",
             "location": "top",
+            "type": "border",
             "children": []
           },
           {
+            "location": "right",
             "type": "border",
             "size": 240,
-            "location": "right",
             "children": []
           },
           {
-            "type": "border",
             "location": "bottom",
+            "type": "border",
             "children": [
               {
                 "type": "tab",
@@ -296,9 +333,9 @@
             ]
           },
           {
+            "location": "left",
             "type": "border",
             "size": 240,
-            "location": "left",
             "children": []
           }
         ],
@@ -347,32 +384,32 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "rootRuntime": {
-      "version": 54,
+      "version": 55,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
+          "tabSetMinWidth": 50,
+          "tabSetMinHeight": 50,
           "borderEnableAutoHide": true
         },
         "borders": [],
         "layout": {
           "type": "row",
-          "id": "#9898e7c9-9b85-44fe-b571-ae1877127800",
+          "id": "#67e8daee-c1c1-45fc-a1a9-e2686c15ba97",
           "children": [
             {
               "type": "row",
-              "id": "#855f4b21-b8ef-442b-87de-b4e82efc1def",
-              "weight": 0,
-              "width": 320,
+              "id": "#3ac591ef-e79d-42aa-ab2a-02b2e4790dce",
+              "weight": 1,
               "children": [
                 {
                   "type": "tabset",
-                  "id": "#ab2ac413-6b07-46a4-920d-e5cbc2315d33",
+                  "id": "#74b1b86a-ad61-44ce-82b0-3e5c33ca88ab",
                   "weight": 1,
                   "children": [
                     {
@@ -403,12 +440,12 @@
                 },
                 {
                   "type": "tabset",
-                  "id": "#629461e6-9efa-4f8e-b84b-283fa05a7f0d",
+                  "id": "#8d1e4c17-a798-41b4-a5f3-9fa37fa34bc1",
                   "weight": 1,
                   "children": [
                     {
                       "type": "tab",
-                      "id": "#f23636c2-3276-4d04-b570-92407c0ba9db",
+                      "id": "#fb4bcc49-72e1-4850-9c22-f425b09a3579",
                       "name": "Active Flows",
                       "component": "active-flows",
                       "enableClose": false,
@@ -418,12 +455,12 @@
                 },
                 {
                   "type": "tabset",
-                  "id": "#3a345ae4-5a27-447f-b02a-6809060d30b6",
+                  "id": "#7df83185-fafc-4d5f-ac0b-1bda43c5ddd3",
                   "weight": 2,
                   "children": [
                     {
                       "type": "tab",
-                      "id": "#4a5e8e6a-1f0b-4970-8638-48b61ffdd850",
+                      "id": "#f8a3ad35-b26b-454f-82cf-00bda21871e3",
                       "name": "Watch",
                       "component": "watch",
                       "enableClose": false,
@@ -436,7 +473,7 @@
             {
               "type": "tabset",
               "id": "RUNTIME-EDITORS",
-              "weight": 1,
+              "weight": 3,
               "selected": -1,
               "enableDeleteWhenEmpty": false,
               "enableClose": false,
@@ -444,18 +481,17 @@
             },
             {
               "type": "row",
-              "id": "#9ae17699-dabb-4252-bdce-0ae86a5e4e9a",
-              "weight": 0,
-              "width": 320,
+              "id": "#58a805c6-bcc6-4b3e-9c10-ee83266e443f",
+              "weight": 1,
               "children": [
                 {
                   "type": "tabset",
-                  "id": "#939509cc-2362-4cf9-95bc-714604d87aff",
+                  "id": "#115071ee-6339-42b8-81e9-f3e9d4efbf63",
                   "weight": 1,
                   "children": [
                     {
                       "type": "tab",
-                      "id": "#9644ee76-574e-4549-8ce5-0518ef93d6db",
+                      "id": "#67f12412-1b9a-490d-b39b-846a5dba993a",
                       "name": "Queue",
                       "component": "queue",
                       "enableClose": false,
@@ -473,7 +509,7 @@
                 },
                 {
                   "type": "tabset",
-                  "id": "#9cab0d80-1995-484d-86b5-d3462a379520",
+                  "id": "#611a9f8f-07f9-4f36-9f5d-8805591f4c35",
                   "weight": 2,
                   "children": [
                     {
@@ -489,15 +525,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "rootDockerSimulator": {
       "version": 1,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -572,15 +607,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "bitmaps": {
       "version": 2,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -633,15 +667,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "fonts": {
       "version": 1,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -683,15 +716,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "scpi": {
       "version": 3,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -740,15 +772,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "styles": {
       "version": 2,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -800,15 +831,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "lvglStyles": {
       "version": 1,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -861,15 +891,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "themes": {
       "version": 1,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -917,15 +946,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "texts": {
       "version": 7,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -980,15 +1008,14 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     },
     "lvglGroups": {
       "version": 3,
       "json": {
         "global": {
-          "splitterSize": 4,
-          "splitterExtra": 4,
           "tabEnableRename": false,
           "borderEnableAutoHide": true
         },
@@ -1041,7 +1068,8 @@
               ]
             }
           ]
-        }
+        },
+        "subLayouts": {}
       }
     }
   },
@@ -1080,24 +1108,7 @@
         "0": {
           "2": {},
           "4": {},
-          "5": {
-            "0": {},
-            "3": {
-              "0": {
-                "0": {},
-                "3": {
-                  "0": {
-                    "$selected": true
-                  },
-                  "1": {
-                    "$selected": true
-                  }
-                },
-                "4": {},
-                "5": {}
-              }
-            }
-          },
+          "5": {},
           "7": {}
         }
       }
@@ -1314,11 +1325,6 @@
     }
   },
   "activeOutputSection": 0,
-  "searchPattern": "",
-  "searchMatchCase": false,
-  "searchMatchWholeWord": false,
-  "replaceEnabled": false,
-  "replaceText": "",
   "pageRuntimeFrontFace": true,
   "breakpoints": {},
   "watchExpressions": [],

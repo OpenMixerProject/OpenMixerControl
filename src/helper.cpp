@@ -651,6 +651,8 @@ String Helper::MixerparameterAction2String(MixerparameterAction action)
             return "LCD Assign";
         case LCD_Artnet:
             return "LCD Artnet";
+        case LCD_Utility:
+            return "LCD Utility";
         case VUMETER:
             return "VUMETER";
         case DMX:

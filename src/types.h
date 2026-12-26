@@ -107,10 +107,12 @@ typedef struct
         float volume;
 } sDsp2Oscillator;
 
+// Custom function of a display-encoder, the name is part of the surface-binding
 typedef struct
 {
-        WString::String label;
         WString::String value;
+        int percent;            // < 0: without bar
+        bool buttonHighlight;
 } sDisplayEncoder;
 
 typedef void (*SurfaceCallback)(void* arg, OMC_BOARD board, char command, uint8_t index, uint16_t value);

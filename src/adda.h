@@ -37,7 +37,6 @@ class Adda : public X32Base
         // last gain-command of each channel, to prevent sending the same hardware-gain again
         String lastGainCommand[4][8];
 
-        void Send(String cmd);
         bool GetNextMessage(String* message);
 
     public:
@@ -45,6 +44,7 @@ class Adda : public X32Base
         void Init();
 
         String Receive();
+        void Send(String cmd);
         String SendReceive(String cmd);
         void FlushRxBuffer();
 

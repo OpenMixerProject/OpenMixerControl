@@ -1,426 +1,349 @@
 #pragma once
+
 #include "page.h"
+
 using namespace std;
+using enum MP_ID;
 
 namespace OMC
 {
 
+// Expansion-card: source and number of channels, recorder of the X-LIVE. The functions are part of the class Card
 class PageSetupCard : public Page
 {
     private:
-        uint8_t card_channelmode;
-        int gui_selected_item = 0;
-        int gui_selected_item_before = 0;
 
-        uint banking = 0;
-        uint bankingBefore = 0;
+        static constexpr uint LAYERS = 2; // 0 = recorder, 1 = delete and format
+        static constexpr uint ROWS = 8;
+        static constexpr int SEEK_STEP = 5; // seconds
 
-        uint numberOfEntries = 0;
-        String TOC;
-
-        void Encodertext()
-        {
-            String cardmode = String("Channelmode\n"); // TODO: + mixer->GetCardChannelModeString(card_channelmode);
-            custom_encoder[0].label = cardmode;
-        }
-
-        static void draw_event_header_cb(lv_event_t* e)
-        {
-            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
-            //lv_obj_t* obj = (lv_obj_t*)lv_event_get_target_obj(e);
-
-            // if the cells are drawn
-            if (base_dsc->part == LV_PART_ITEMS)
-            {
-                uint32_t row = base_dsc->id1;
-                //uint32_t col = base_dsc->id2;
-
-                if (row == 0)
-                {
-                    lv_draw_label_dsc_t* label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if (label_draw_dsc)
-                    {
-                        label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
-                    }
-                    lv_draw_fill_dsc_t* fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
-                    if (fill_draw_dsc)
-                    {
-                        fill_draw_dsc->color = lv_color_mix(lv_palette_main(LV_PALETTE_BLUE), fill_draw_dsc->color, LV_OPA_20);
-                        fill_draw_dsc->opa = LV_OPA_COVER;
-                    }
-                }
-            }
-        }
-
-        static void draw_event_cb(lv_event_t* e)
-        {
-            lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
-            lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
-            lv_obj_t* obj = (lv_obj_t*)lv_event_get_target_obj(e);
-
-            // if the cells are drawn
-            if (base_dsc->part == LV_PART_ITEMS)
-            {
-                uint32_t row = base_dsc->id1;
-                //uint32_t col = base_dsc->id2;
-
-                /*
-                // Make the texts in the first cell center aligned
-                if(row == 0) {
-                    lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if(label_draw_dsc) {
-                        label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
-                    }
-                    lv_draw_fill_dsc_t * fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
-                    if(fill_draw_dsc) {
-                        fill_draw_dsc->color = lv_color_mix(lv_palette_main(LV_PALETTE_BLUE), fill_draw_dsc->color, LV_OPA_20);
-                        fill_draw_dsc->opa = LV_OPA_COVER;
-                    }
-                }
-                */
-                /*
-                // In the first column align the texts to the right
-                else if(col == 0) {
-                    lv_draw_label_dsc_t * label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if(label_draw_dsc) {
-                        label_draw_dsc->align = LV_TEXT_ALIGN_RIGHT;
-                    }
-                }
-                */
-                /*
-                // Make every 2nd row grayish
-                if((row != 0 && row % 2) == 0) {
-                    lv_draw_fill_dsc_t * fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
-                    if(fill_draw_dsc) {
-                        fill_draw_dsc->color = lv_color_mix(lv_palette_main(LV_PALETTE_GREY), fill_draw_dsc->color, LV_OPA_10);
-                        //fill_draw_dsc->opa = LV_OPA_COVER;
-                    }
-                }
-                */
-
-                // highlight selected row
-                if (row == (*(int*)lv_obj_get_user_data(obj)))
-                {
-                    lv_draw_fill_dsc_t* fill_draw_dsc = lv_draw_task_get_fill_dsc(draw_task);
-                    if (fill_draw_dsc)
-                    {
-                        fill_draw_dsc->color = lv_palette_main(LV_PALETTE_BLUE);
-                        //fill_draw_dsc->opa = LV_OPA_20;
-                    }
-
-                    // draw all cells center-aligned
-                    lv_draw_label_dsc_t* label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if (label_draw_dsc)
-                    {
-                        label_draw_dsc->color = LV_COLOR_MAKE(0x00, 0x00, 0x00);
-                        label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
-                    }
-                }
-                else
-                {
-                    // draw all cells center-aligned
-                    lv_draw_label_dsc_t* label_draw_dsc = lv_draw_task_get_label_dsc(draw_task);
-                    if (label_draw_dsc)
-                    {
-                        label_draw_dsc->color = LV_COLOR_MAKE(0xFA, 0xFA, 0xFA);
-                        label_draw_dsc->align = LV_TEXT_ALIGN_CENTER;
-                    }
-                }
-            }
-        }
-
-        // void RefreshTOC() {
-        //     // Header
-        //     lv_table_set_column_count(objects.setup_card_toc_header, 3);
-        //     lv_table_set_column_width(objects.setup_card_toc_header, 0, 25); // selection marker
-        //     lv_table_set_column_width(objects.setup_card_toc_header, 1, 125); // entries (HEX)
-        //     lv_table_set_column_width(objects.setup_card_toc_header, 2, 300); // entries (TimeCode)
-        //     lv_table_set_cell_value(objects.setup_card_toc_header, 0, 1, "File-ID");
-        //     lv_table_set_cell_value(objects.setup_card_toc_header, 0, 2, "Date and Time");
-
-        //     lv_obj_add_event_cb(objects.setup_card_toc_header, draw_event_header_cb, LV_EVENT_DRAW_TASK_ADDED, NULL);
-        //     lv_obj_add_flag(objects.setup_card_toc_header, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
-
-        //     // Selection-Table
-        //     lv_table_set_row_count(objects.setup_card_toc, numberOfEntries); /*Not required but avoids a lot of memory reallocation lv_table_set_set_value*/
-        //     lv_table_set_column_count(objects.setup_card_toc, 3);
-        //     lv_table_set_column_width(objects.setup_card_toc, 0, 25); // selection marker
-        //     lv_table_set_column_width(objects.setup_card_toc, 1, 125); // entries (HEX)
-        //     lv_table_set_column_width(objects.setup_card_toc, 2, 300); // entries (TimeCode)
-        //     for (uint8_t i=0; i < numberOfEntries; i++)
-        //     {
-        //         lv_table_set_cell_value_fmt(objects.setup_card_toc, i, 1, "%s", helper->split(TOC, ',', i).c_str());
-        //         lv_table_set_cell_value_fmt(objects.setup_card_toc, i, 2, "%s", mixer->card->XLIVE_SessionNameToString(helper->split(TOC, ',', i)).c_str());
-        //     }
-        //     lv_table_set_cell_value(objects.setup_card_toc, gui_selected_item, 0, LV_SYMBOL_RIGHT);
-
-        //     lv_obj_add_event_cb(objects.setup_card_toc, draw_event_cb, LV_EVENT_DRAW_TASK_ADDED, NULL);
-        //     lv_obj_add_flag(objects.setup_card_toc, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
-
-        //     // store config pointer in user data for use in draw callback
-        //     lv_obj_set_user_data(objects.setup_card_toc, &gui_selected_item);
-        // }
+        lv_obj_t* rows[ROWS] = {};
+        uint layer = 0;
 
     public:
+
         PageSetupCard(PageBaseParameter* pagebasepar) : Page(pagebasepar)
         {
             prevPage = X32_PAGE::SETUP;
             nextPage = X32_PAGE::SETUP_SURFACE;
             tabLayer0 = objects.maintab;
-            tabIndex0 = 3;
-            tabLayer1 = objects.setuptab;
-            tabIndex1 = 1;
+            tabIndex0 = 13;
         }
 
-        // void OnShow() override
-        // {
-        //     // request card-information
-        //     mixer->card->XLIVE_ReadTotalCardSpaceMB(0);
-        //     mixer->card->XLIVE_ReadTotalCardSpaceMB(1);
-
-        //     // get all files from CARD
-        //     numberOfEntries = 0;
-        //     TOC = mixer->card->XLIVE_RequestToc(&numberOfEntries);
-
-        //     UpdateEncoderBinding(banking);
-        //     lv_label_set_text_fmt(objects.setup_card_detected, "%s", mixer->GetCardModelString().c_str());
-        // }
-
-        void UpdateEncoderBinding(uint bank)
+        void OnInit() override
         {
-            switch (bank)
+            lv_obj_t* widgets[ROWS] = {objects.card_session_1, objects.card_session_2, objects.card_session_3, objects.card_session_4,
+                objects.card_session_5, objects.card_session_6, objects.card_session_7, objects.card_session_8};
+            std::copy(begin(widgets), end(widgets), rows);
+            for (lv_obj_t* row : rows)
             {
-                case 0: // regular controls
-                    config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, CARD_AUDIO_SOURCE);
-                    config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, MixerparameterAction::CHANGE, CARD_NUMBER_OF_CHANNELS);
-                    config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE, CARD_SDCARD);
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_3, "Stop");
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_4, "Play/Pause");
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_5, "Record");
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, "Select Track");
-                    break;
-                case 1: // additional controls
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, "<< 15 Seconds");
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_2, "15 Seconds >>");
-                    config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_3);
-                    config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_4);
-                    config->SurfaceUnbind(SurfaceElementId::DISPLAY_ENCODER_5);
-                    config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_6, "Format Card");
-                    break;
+                // the row of the EEZ-Userwidget "ui_row" is a bit shorter here
+                lv_obj_set_width(lv_obj_get_child(row, 2), 100);
+                lv_obj_set_x(lv_obj_get_child(row, 2), 284);
             }
+        }
+
+        void OnShow() override
+        {
+            layer = 0;
+            BindLayer();
         }
 
         void OnChange(bool force_update) override
         {
-            if (config->HasParameterChanged(DISPLAY_UP))
+            if (config->HasParameterChanged(CARD_TYPE))
             {
-                prevParameterBank();
+                layer = 0;
+                BindLayer();
+                force_update = true;
+            }
+            if (IsRecorder() && ChangeLayer(layer, LAYERS))
+            {
+                CancelConfirm();
+                BindLayer();
             }
 
-            if (config->HasParameterChanged(DISPLAY_DOWN))
+            if (force_update || config->HasParametersChanged({CARD_TYPE, CARD_SESSION, CARD_SESSION_COUNT, CARD_SESSION_NAME, CARD_SDCARD_STATE, CARD_SDCARD, CARD_TRANSPORT}))
             {
-                nextParameterBank();
+                UpdateSessions();
+            }
+            if (force_update || config->HasParametersChanged({CARD_TYPE, CARD_TRANSPORT, CARD_POSITION, CARD_LENGTH, CARD_SESSION_CHANNELS, CARD_MARKER_COUNT, CARD_MESSAGE}))
+            {
+                UpdateRecorder();
+            }
+            if (force_update || config->HasParametersChanged({CARD_TYPE, CARD_SDCARD, CARD_SDCARD_STATE, CARD_SDCARD_TOTAL_SPACE, CARD_SDCARD_REMAINING_SPACE, CARD_NUMBER_OF_CHANNELS, CARD_AUDIO_SOURCE}))
+            {
+                UpdateCards();
+            }
+            if (force_update || config->HasParametersChanged({CARD_TYPE, CARD_TRANSPORT, CARD_POSITION, CARD_LENGTH, CARD_SESSION, CARD_SESSION_COUNT, CARD_MARKER_COUNT, CARD_SDCARD, CARD_AUDIO_SOURCE, CARD_NUMBER_OF_CHANNELS}))
+            {
+                UpdateEncoders();
+            }
+        }
+
+        void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
+        {
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_5 && IsRecorder())
+            {
+                config->Set(CARD_AUDIO_SOURCE, amount > 0 ? 1 : 0);
+            }
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_6 && HasChannels())
+            {
+                config->Change(CARD_NUMBER_OF_CHANNELS, amount);
+            }
+            if (!IsRecorder())
+            {
+                return;
             }
 
-            if (gui_selected_item_before != gui_selected_item)
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_1 && config->GetUint(CARD_SESSION_COUNT) > 0)
             {
+                config->Set(CARD_SESSION, helper->CheckBoundaries(config->GetInt(CARD_SESSION), amount, 0, config->GetInt(CARD_SESSION_COUNT) - 1));
+            }
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_2 && layer == 0 && config->GetUint(CARD_LENGTH) > 0 && Transport() != CARD_TRANSPORT_STATE::RECORD)
+            {
+                config->Set(CARD_SEEK, helper->CheckBoundaries(config->GetInt(CARD_POSITION), amount * SEEK_STEP, 0, config->GetInt(CARD_LENGTH)));
+            }
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_3 && layer == 0)
+            {
+                Execute(amount > 0 ? CARD_COMMAND_ID::MARKER_NEXT : CARD_COMMAND_ID::MARKER_PREVIOUS);
+            }
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_4)
+            {
+                config->Set(CARD_SDCARD, amount > 0 ? 1 : 0);
+            }
+        }
 
-                if (numberOfEntries == 0)
+        void OnChangeCustomButton(SurfaceElementId surface_element_id) override
+        {
+            if (!IsRecorder())
+            {
+                return;
+            }
+
+            if (layer == 0)
+            {
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_1)
                 {
-                    gui_selected_item = 0;
+                    Execute(CARD_COMMAND_ID::PLAY_PAUSE);
+                }
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_2)
+                {
+                    Execute(CARD_COMMAND_ID::STOP);
+                }
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_3)
+                {
+                    Execute(CARD_COMMAND_ID::MARKER_ADD);
+                }
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_4)
+                {
+                    Execute(CARD_COMMAND_ID::RECORD);
+                }
+            }
+            else
+            {
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_1 && config->GetUint(CARD_SESSION_COUNT) > 0 && Confirm(0))
+                {
+                    Execute(CARD_COMMAND_ID::DELETE_SESSION);
+                }
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_2)
+                {
+                    Execute(CARD_COMMAND_ID::RELOAD);
+                }
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_4 && Confirm(3))
+                {
+                    Execute(CARD_COMMAND_ID::FORMAT);
+                }
+            }
+        }
+
+    private:
+
+        CARD Type() { return (CARD)config->GetUint(CARD_TYPE); }
+        CARD_TRANSPORT_STATE Transport() { return (CARD_TRANSPORT_STATE)config->GetUint(CARD_TRANSPORT); }
+        bool IsRecorder() { return Type() == CARD::XLIVE; }
+        bool HasChannels() { return Type() == CARD::XLIVE || Type() == CARD::XUSB; }
+
+        void Execute(CARD_COMMAND_ID command) { config->Set(CARD_COMMAND, (uint)command); }
+
+        static String FormatTime(uint seconds)
+        {
+            char text[24];
+            snprintf(text, sizeof(text), "%02u:%02u:%02u", seconds / 3600, seconds / 60 % 60, seconds % 60);
+            return text;
+        }
+
+        void BindLayer()
+        {
+            if (!IsRecorder())
+            {
+                SetHint("");
+            }
+            else
+            {
+                SetHint(layer == 0 ? "Recorder" : "Delete / Format", layer, LAYERS);
+            }
+
+            if (AreEncodersOccupied())
+            {
+                return;
+            }
+            ResetEncoderBinding();
+            UpdateEncoders();
+        }
+
+        void UpdateEncoders()
+        {
+            if (IsRecorder())
+            {
+                const uint count = config->GetUint(CARD_SESSION_COUNT), session = config->GetUint(CARD_SESSION);
+                const CARD_TRANSPORT_STATE transport = Transport();
+                const String sessionText = count == 0 ? String("-") : String(session + 1) + " / " + String(count);
+                const int sessionPercent = count > 1 ? session * 100 / (count - 1) : -1;
+                SetCustomEncoder(0, "Session", sessionText, sessionPercent);
+                SetCustomEncoder(3, "SD card", GetDisplayValue(config->GetParameter(CARD_SDCARD), 0));
+                if (layer == 0)
+                {
+                    const uint length = config->GetUint(CARD_LENGTH), position = config->GetUint(CARD_POSITION);
+                    SetCustomEncoder(1, "Position", FormatTime(position), length > 0 ? min(100u, position * 100 / length) : -1);
+                    SetCustomEncoder(2, "Marker", String(config->GetUint(CARD_MARKER_COUNT)));
+                    SetCustomButton(0, transport == CARD_TRANSPORT_STATE::PLAY ? "Pause" : "Play", transport == CARD_TRANSPORT_STATE::PLAY);
+                    SetCustomButton(1, "Stop");
+                    SetCustomButton(2, "Add marker");
+                    SetCustomButton(3, "Record", transport == CARD_TRANSPORT_STATE::RECORD);
                 }
                 else
                 {
-                    if (gui_selected_item < 0)
-                    {
-                        // limit list at the top
-                        gui_selected_item = 0;
-                    }
-                    else if (gui_selected_item >= numberOfEntries)
-                    {
-                        // limit list at the bottom
-                        gui_selected_item = numberOfEntries - 1;
-                    }
+                    SetCustomButton(0, "Delete session");
+                    SetCustomButton(1, "Read again");
+                    SetCustomButton(3, "Format SD card");
                 }
-
-                // remove old indicator
-                lv_table_set_cell_value(objects.setup_card_toc, gui_selected_item_before, 0, " ");
-
-                // display new indicator
-                lv_table_set_cell_value(objects.setup_card_toc, gui_selected_item, 0, LV_SYMBOL_RIGHT);
-
-                // set select to scroll table
-                lv_table_set_selected_cell(objects.setup_card_toc, gui_selected_item, 0);
-
-                gui_selected_item_before = gui_selected_item;
+                SetCustomEncoder(4, "Source", GetDisplayValue(config->GetParameter(CARD_AUDIO_SOURCE), 0));
             }
-
-            if (banking != bankingBefore)
+            if (HasChannels())
             {
-                UpdateEncoderBinding(banking);
-                bankingBefore = banking;
+                SetCustomEncoder(5, "Channels in/out", GetDisplayValue(config->GetParameter(CARD_NUMBER_OF_CHANNELS), 0));
             }
+        }
 
-            if (config->HasParameterChanged(CARD_NUMBER_OF_CHANNELS) || force_update)
+        void UpdateSessions()
+        {
+            const int count = IsRecorder() ? config->GetInt(CARD_SESSION_COUNT) : 0;
+            const int session = config->GetInt(CARD_SESSION);
+            const int first = max(0, min(session - (int)ROWS / 2, count - (int)ROWS));
+            for (int i = 0; i < (int)ROWS; i++)
             {
-                lv_label_set_text(objects.setup_card_channelmode, config->GetParameter(CARD_NUMBER_OF_CHANNELS)->GetFormatedValue().c_str());
-            }
-
-            if (config->HasParameterChanged(CARD_AUDIO_SOURCE) || force_update)
-            {
-                lv_label_set_text(objects.setup_card_sourcemode, config->GetParameter(CARD_AUDIO_SOURCE)->GetFormatedValue().c_str());
-                lv_image_set_offset_x(objects.setup_card_sdusb, config->GetUint(CARD_AUDIO_SOURCE) * -lv_obj_get_width(objects.setup_card_sdusb));
-            }
-
-            // if (config->HasParameterChanged(CARD_POSITION) || force_update) {
-            //     if (mixer->card->XLIVE_Playing) {
-            //         // update text-fields and progressbar
-            //         lv_label_set_text(objects.setup_card_currentposition, helper->secondsToHmsHuman(mixer->card->currentSongPositionSeconds).c_str());
-            //         lv_label_set_text(objects.setup_card_totaltime, helper->secondsToHmsHuman(mixer->card->currentSongTotalSeconds).c_str());
-            //         int32_t percentage = (mixer->card->currentSongPositionSeconds * 100) / mixer->card->currentSongTotalSeconds;
-            //         lv_bar_set_value(objects.setup_card_progress, percentage, LV_ANIM_OFF);
-            //     }else{
-            //         lv_bar_set_value(objects.setup_card_progress, 0, LV_ANIM_OFF);
-            //     }
-            // }
-
-            // if (config->HasParameterChanged(CARD_SDCARD) || force_update) {
-            //     RefreshTOC(); // read TOC again and reset UI as we have changed the SD-Card
-            // }
-
-            if (config->HasParameterChanged(CARD_SDCARD_STATE) || config->HasParameterChanged(CARD_SDCARD) || force_update)
-            {
-                // // logic for the icons
-                // if (mixer->card->XLIVE_CardPresent[config->GetUint(CARD_SDCARD)]) {
-                //     if (mixer->card->XLIVE_Playing) {
-                //         lv_image_set_offset_x(objects.setup_card_sdcard, (2 + (config->GetUint(CARD_SDCARD) * 3)) * -lv_obj_get_width(objects.setup_card_sdcard));
-                //     }else if (mixer->card->XLIVE_Recording) {
-                //         lv_image_set_offset_x(objects.setup_card_sdcard, (3 + (config->GetUint(CARD_SDCARD) * 3)) * -lv_obj_get_width(objects.setup_card_sdcard));
-                //     }else{
-                //         lv_image_set_offset_x(objects.setup_card_sdcard, (1 + (config->GetUint(CARD_SDCARD) * 3)) * -lv_obj_get_width(objects.setup_card_sdcard));
-                //     }
-                // }else{
-                //     // no card on this slot -> show "X"ed card
-                //     lv_image_set_offset_x(objects.setup_card_sdcard, 0);
-                // }
-
-                // update card-info
-                lv_obj_t* sdInfo[2] = {objects.setup_card_sd1info, objects.setup_card_sd2info};
-
-                for (uint i = 0; i < 2; i++)
+                const int entry = first + i;
+                SetHidden(rows[i], entry >= count);
+                if (entry >= count)
                 {
-                    String sdtext = config->GetParameter(CARD_SDCARD_STATE)->GetFormatedValue(i);
-                    lv_label_set_text(sdInfo[i], sdtext.c_str());
+                    continue;
+                }
+                SetLabelTextIfChanged(lv_obj_get_child(rows[i], 0), String(entry + 1).c_str());
+                SetLabelTextIfChanged(lv_obj_get_child(rows[i], 1), config->GetString(CARD_SESSION_NAME, entry).c_str());
+                SetLabelTextIfChanged(lv_obj_get_child(rows[i], 2), entry == 0 ? "newest" : "");
+                lv_obj_set_state(rows[i], LV_STATE_CHECKED, entry == session && Transport() != CARD_TRANSPORT_STATE::RECORD);
+            }
+
+            const uint card = min(config->GetUint(CARD_SDCARD), (uint)CARD_SDCARDS - 1);
+            String info;
+            if (Type() == CARD::NONE)
+            {
+                info = "No expansion card found";
+            }
+            else if (Type() == CARD::XUSB)
+            {
+                info = "Audio via USB.\nThis card has no recorder.";
+            }
+            else if (!IsRecorder())
+            {
+                info = "This card has no settings";
+            }
+            else if (config->GetUint(CARD_SDCARD_STATE, card) == (uint)CARD_STATE::REMOVED)
+            {
+                info = String("No SD card in slot ") + String(card + 1);
+            }
+            else
+            {
+                info = "No sessions on this SD card";
+            }
+            SetHidden(objects.card_list_info, count > 0);
+            SetLabelTextIfChanged(objects.card_list_info, info.c_str());
+        }
+
+        void UpdateRecorder()
+        {
+            SetHidden(objects.card_recorder, !IsRecorder());
+            if (!IsRecorder())
+            {
+                return;
+            }
+
+            static const char* states[] = {"STOP", "PLAY", "PAUSE", "RECORD"};
+            const CARD_TRANSPORT_STATE transport = Transport();
+            const uint length = config->GetUint(CARD_LENGTH), position = config->GetUint(CARD_POSITION);
+            SetLabelTextIfChanged(objects.card_state, states[min((uint)transport, 3u)]);
+            SetIndicator(objects.card_state, transport != CARD_TRANSPORT_STATE::STOP, transport == CARD_TRANSPORT_STATE::RECORD);
+            SetLabelTextIfChanged(objects.card_message, config->GetString(CARD_MESSAGE).c_str());
+            SetLabelTextIfChanged(objects.card_time, FormatTime(position).c_str());
+            SetLabelTextIfChanged(objects.card_length, length > 0 ? (String("of ") + FormatTime(length)).c_str() : "");
+            const uint channels = config->GetUint(CARD_SESSION_CHANNELS), markers = config->GetUint(CARD_MARKER_COUNT);
+            SetLabelTextIfChanged(objects.card_details, length > 0 ? (String(channels) + " ch, " + String(markers) + (markers == 1 ? " marker" : " markers")).c_str() : "");
+            const int progress = length > 0 ? min(1000u, position * 1000 / length) : 0;
+            if (lv_bar_get_value(objects.card_progress) != progress)
+            {
+                lv_bar_set_value(objects.card_progress, progress, LV_ANIM_OFF);
+            }
+        }
+
+        void UpdateCards()
+        {
+            lv_obj_t* panels[] = {objects.card_sd_1, objects.card_sd_2};
+            lv_obj_t* states[] = {objects.card_sd_1_state, objects.card_sd_2_state};
+            lv_obj_t* spaces[] = {objects.card_sd_1_space, objects.card_sd_2_space};
+            lv_obj_t* times[] = {objects.card_sd_1_time, objects.card_sd_2_time};
+            lv_obj_t* bars[] = {objects.card_sd_1_bar, objects.card_sd_2_bar};
+            static const uint recordChannels[] = {32, 16, 8, 32, 8, 2};
+
+            for (uint i = 0; i < CARD_SDCARDS; i++)
+            {
+                SetHidden(panels[i], !IsRecorder());
+                if (!IsRecorder())
+                {
+                    continue;
                 }
 
+                const uint cardState = config->GetUint(CARD_SDCARD_STATE, i);
+                const uint total = config->GetUint(CARD_SDCARD_TOTAL_SPACE, i), remaining = config->GetUint(CARD_SDCARD_REMAINING_SPACE, i);
+                const bool readable = cardState == (uint)CARD_STATE::OK || cardState == (uint)CARD_STATE::WRITE_PROTECTED;
+                lv_obj_set_state(panels[i], LV_STATE_CHECKED, i == config->GetUint(CARD_SDCARD));
+                SetLabelTextIfChanged(states[i], config->GetParameter(CARD_SDCARD_STATE)->GetFormatedValue(i).c_str());
+                SetHidden(bars[i], !readable || total == 0);
 
-                // if (mixer->card->XLIVE_CardPresent[1])
-                // {
-                //     lv_label_set_text_fmt(objects.setup_card_sd2info, "%s / %s (%d%% free)", mixer->card->XLIVE_CardUsedSpaceToString(1).c_str(), mixer->card->XLIVE_GetCardNominalSizeString(1).c_str(), (mixer->card->XLIVE_CardRemaingSpaceMB[1] * 100) / mixer->card->XLIVE_CardTotalSpaceMB[1]);
-                // }
-                // else
-                // {
-                //     lv_label_set_text(objects.setup_card_sd2info, "No Card");
-                // }
+                String space, time;
+                if (readable)
+                {
+                    space = String(remaining / 1000.0f, 1) + (total > 0 ? String(" of ") + String(total / 1000.0f, 1) : String("")) + " GB free";
+                    // every sample has 32 bit
+                    const uint bytesPerSecond = recordChannels[min(config->GetUint(CARD_NUMBER_OF_CHANNELS), 5u)] * 4 * config->GetUint(SAMPLERATE);
+                    const uint minutes = (uint64_t)remaining * 1000000 / bytesPerSecond / 60;
+                    time = String(minutes / 60) + " h " + String(minutes % 60) + " min to record";
+                }
+                SetLabelTextIfChanged(spaces[i], space.c_str());
+                SetLabelTextIfChanged(times[i], time.c_str());
+                const int used = total > remaining ? (uint64_t)(total - remaining) * 100 / total : 0;
+                if (lv_bar_get_value(bars[i]) != used)
+                {
+                    lv_bar_set_value(bars[i], used, LV_ANIM_OFF);
+                }
             }
-        }
 
-        // void OnChangeCustomButton(SurfaceElementId surface_element_id) override
-        // {
-        //     if (banking == 0)
-        //     {
-        //         switch (surface_element_id)
-        //         {
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_3:
-        //                 // Stop
-        //                 mixer->card->XLIVE_Stop();
-        //                 if (mixer->card->XLIVE_Recording) {
-        //                     lv_delay_ms(100);
-        //                     mixer->card->FlushRxBuffer(); // purge all commands send by Expansion-Card (several *9N24 and *9N00 commands)
-        //                     RefreshTOC(); // refresh list as content could have changed
-        //                 }
-        //                 break;
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_4: // Play/Pause
-        //                 mixer->card->XLIVE_PlayPause(); // toggle between play and pause
-        //                 OnChange(false);
-        //                 break;
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_5: // Record
-        //                 mixer->card->XLIVE_RecordNewSession();
-        //                 OnChange(false);
-        //                 break;
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_6: // Select
-        //                 mixer->card->XLIVE_SelectSession(helper->split(TOC, ',', gui_selected_item));
-        //                 break;
-        //             default:
-        //                 break;
-        //         }
-        //     }
-
-        //     if (banking == 1)
-        //     {
-        //         switch (surface_element_id)
-        //         {
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_1:
-        //                 // seek 15 seconds to left
-        //                 {
-        //                     int newPosition = mixer->card->currentSongPositionSeconds - 15;
-        //                     if (newPosition < 0) {
-        //                         newPosition = 0;
-        //                     }
-        //                     mixer->card->XLIVE_Seek((uint)newPosition * config->GetUint(SAMPLERATE));
-        //                 }
-        //                 break;
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_2:
-        //                 // seek 15 seconds to right
-        //                 {
-        //                     uint newPosition = mixer->card->currentSongPositionSeconds + 15;
-        //                     if (newPosition < mixer->card->currentSongTotalSeconds) {
-        //                         mixer->card->XLIVE_Seek(newPosition * config->GetUint(SAMPLERATE));
-        //                     }
-        //                 }
-        //                 break;
-        //             case SurfaceElementId::DISPLAY_ENCODER_BUTTON_6:
-        //                 // format current card
-        //                 mixer->card->XLIVE_FormatCard(); // TODO: we should ask the user with a nice message if he/she really wants to format the card
-        //                 break;
-        //             default:
-        //                 break;
-        //         }
-        //     }
-        // }
-
-        // void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override
-        // {
-        //     if (banking == 0)
-        //     {
-        //         switch (surface_element_id)
-        //         {
-        //             case SurfaceElementId::DISPLAY_ENCODER_6: // Select
-        //                 gui_selected_item += amount;
-        //                 OnChange(false);
-        //                 break;
-        //             default:
-        //                 break;
-        //         }
-        //     }
-
-        // }
-
-        void nextParameterBank()
-        {
-            if (banking < 1)
-            {
-                banking++;
-            }
-        }
-
-        void prevParameterBank()
-        {
-            if (banking > 0)
-            {
-                banking--;
-            }
+            LVGLParameterCell(objects.card_type).Set("Expansion card", GetDisplayValue(config->GetParameter(CARD_TYPE), 0), -1);
+            LVGLParameterCell source(objects.card_source), channels(objects.card_channels);
+            source.Set("Audio source", IsRecorder() ? GetDisplayValue(config->GetParameter(CARD_AUDIO_SOURCE), 0) : String("USB"), -1);
+            channels.Set("Channels in/out", GetDisplayValue(config->GetParameter(CARD_NUMBER_OF_CHANNELS), 0), -1);
+            SetHidden(source.Widget, !HasChannels());
+            SetHidden(channels.Widget, !HasChannels());
         }
 };
 
