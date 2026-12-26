@@ -5,9 +5,10 @@
 namespace OMC
 {
 
-class SurfaceMessage : public MessageBase {
-        public:
-                SurfaceMessage();
+class SurfaceMessage : public MessageBase
+{
+    public:
+        SurfaceMessage();
 };
 
 }

@@ -28,7 +28,8 @@
 namespace OMC
 {
 
-class WSM : public X32Base {
+class WSM : public X32Base
+{
     private:
 
         struct sockaddr_in ServerAddr;

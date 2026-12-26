@@ -1,21 +1,21 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
@@ -41,18 +41,19 @@ SPI::SPI(X32BaseParameter* basepar) : X32Base(basepar) {}
 // accepts path to bitstream-file
 // returns 0 if sucecssul, -1 on errors
 // Xilinx FPGAs do *not* use ChipSelect during SPI Slave Programming!
-int SPI::UploadBitstreamFpgaXilinx() {
+int SPI::UploadBitstreamFpgaXilinx()
+{
 
     string filename_xilinx = app->get_option("--X")->as<string>();
 
     // abort if no file path was given
-    if(filename_xilinx.length() == 0)
+    if (filename_xilinx.length() == 0)
     {
         return -1;
     }
 
     int spi_fd = -1;
-    FILE *bitstream_file = NULL;
+    FILE* bitstream_file = NULL;
     int ret = 0;
     struct spi_ioc_transfer tr = {0};
     uint8_t* tx_buffer = (uint8_t*)malloc(FPGA_BUFFER_SIZE); // use heap instead of stack
@@ -88,11 +89,12 @@ int SPI::UploadBitstreamFpgaXilinx() {
     ioctl(spi_fd, SPI_IOC_WR_MODE, &spiMode);
     ioctl(spi_fd, SPI_IOC_WR_BITS_PER_WORD, &spiBitsPerWord);
     ioctl(spi_fd, SPI_IOC_WR_MAX_SPEED_HZ, &spiSpeed);
-    helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "SPI-Bus '%s' initialized. (Mode %d, Speed %d Hz).", SPI_DEVICE_FPGA, spiMode, spiSpeed/2);
+    helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "SPI-Bus '%s' initialized. (Mode %d, Speed %d Hz).", SPI_DEVICE_FPGA, spiMode, spiSpeed / 2);
 
     // read bitstream-file and search for RAW-data
     long file_size = helper->GetFileSize(filename_xilinx.c_str());
-    if (file_size <= 0) {
+    if (file_size <= 0)
+    {
         helper->Error("Problem with bitstream-file\n");
         close(spi_fd);
         free(tx_buffer);
@@ -102,32 +104,42 @@ int SPI::UploadBitstreamFpgaXilinx() {
     }
 
     bitstream_file = fopen(filename_xilinx.c_str(), "rb");
-    if (!bitstream_file) {
+    if (!bitstream_file)
+    {
         helper->Error("Could not open bitstream-file\n");
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
+        if (bitstream_file)
+            fclose(bitstream_file);
+        if (spi_fd >= 0)
+            close(spi_fd);
         free(tx_buffer);
         free(rx_buffer);
         free(file_buffer);
         return -1;
     }
-    if ((bytes_read = fread(file_buffer, 1, FPGA_FILE_BUFFER_SIZE, bitstream_file)) > 0) {
-        if (file_buffer[0] != 0xFF) {
+    if ((bytes_read = fread(file_buffer, 1, FPGA_FILE_BUFFER_SIZE, bitstream_file)) > 0)
+    {
+        if (file_buffer[0] != 0xFF)
+        {
             // skip header
-            offset = ((file_buffer[0]<<8) | file_buffer[1]) + 4;
+            offset = ((file_buffer[0] << 8) | file_buffer[1]) + 4;
 
             // find 'e' record in header
-            while ((offset >= (FPGA_FILE_BUFFER_SIZE - 2)) || (file_buffer[offset] != 0x65)) {
+            while ((offset >= (FPGA_FILE_BUFFER_SIZE - 2)) || (file_buffer[offset] != 0x65))
+            {
                 // skip the record
-                if (offset < (FPGA_FILE_BUFFER_SIZE - 2)) {
-                    offset += (file_buffer[offset+1]<<8 | file_buffer[offset+2]) + 3;
+                if (offset < (FPGA_FILE_BUFFER_SIZE - 2))
+                {
+                    offset += (file_buffer[offset + 1] << 8 | file_buffer[offset + 2]) + 3;
                 }
 
                 // exit if the next record isn't within the buffer
-                if (offset >= (FPGA_FILE_BUFFER_SIZE - 2)) {
+                if (offset >= (FPGA_FILE_BUFFER_SIZE - 2))
+                {
                     helper->Error("Cannot find expected header in bit-file!\n");
-                    if (bitstream_file) fclose(bitstream_file);
-                    if (spi_fd >= 0) close(spi_fd);
+                    if (bitstream_file)
+                        fclose(bitstream_file);
+                    if (spi_fd >= 0)
+                        close(spi_fd);
                     free(tx_buffer);
                     free(rx_buffer);
                     free(file_buffer);
@@ -139,9 +151,11 @@ int SPI::UploadBitstreamFpgaXilinx() {
             offset += 5;
 
             helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Detected bit-file with header...");
-        }else{
-                helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Detected bin-file without header...");
-                offset = 0; // start reading at byte 0
+        }
+        else
+        {
+            helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Detected bin-file without header...");
+            offset = 0; // start reading at byte 0
         }
     }
     fclose(bitstream_file);
@@ -151,17 +165,21 @@ int SPI::UploadBitstreamFpgaXilinx() {
     // now open the file again and jump of the header (if any)
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Configuring Xilinx Spartan-3A...");
     bitstream_file = fopen(filename_xilinx.c_str(), "rb");
-    if (!bitstream_file) {
+    if (!bitstream_file)
+    {
         helper->Error("Could not open bitstream-file\n");
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
+        if (bitstream_file)
+            fclose(bitstream_file);
+        if (spi_fd >= 0)
+            close(spi_fd);
         free(tx_buffer);
         free(rx_buffer);
         free(file_buffer);
         return -1;
     }
     // read number of header-bytes to buffer (will remain unused and will be overwritten)
-    if (offset > 0) {
+    if (offset > 0)
+    {
         fread(tx_buffer, 1, offset, bitstream_file);
     }
 
@@ -180,13 +198,17 @@ int SPI::UploadBitstreamFpgaXilinx() {
     int progress_bar_width = 50;
     int last_progress = -1;
     int current_progress;
-    while ((bytes_read = fread(tx_buffer, 1, FPGA_BUFFER_SIZE, bitstream_file)) > 0) {
+    while ((bytes_read = fread(tx_buffer, 1, FPGA_BUFFER_SIZE, bitstream_file)) > 0)
+    {
         tr.len = bytes_read;
         ret = ioctl(spi_fd, SPI_IOC_MESSAGE(1), &tr);
-        if (ret < 0) {
+        if (ret < 0)
+        {
             helper->Error("SPI-transmission failed\n");
-            if (bitstream_file) fclose(bitstream_file);
-            if (spi_fd >= 0) close(spi_fd);
+            if (bitstream_file)
+                fclose(bitstream_file);
+            if (spi_fd >= 0)
+                close(spi_fd);
             free(tx_buffer);
             free(rx_buffer);
             free(file_buffer);
@@ -196,13 +218,18 @@ int SPI::UploadBitstreamFpgaXilinx() {
         // calculate progress-bar
         total_bytes_sent += bytes_read;
         current_progress = (total_bytes_sent * 100) / file_size;
-        if ((current_progress > (last_progress + 5)) || (total_bytes_sent == file_size)) {
+        if ((current_progress > (last_progress + 5)) || (total_bytes_sent == file_size))
+        {
             int progress = (int)((float)total_bytes_sent / file_size * progress_bar_width);
             printf("\rFPGA [");  //TODO implement with helper->Log()
-            for (int i = 0; i < progress_bar_width; ++i) {
-                if (i < progress) {
+            for (int i = 0; i < progress_bar_width; ++i)
+            {
+                if (i < progress)
+                {
                     printf("█");
-                }else{
+                }
+                else
+                {
                     printf(" ");
                 }
             }
@@ -214,7 +241,7 @@ int SPI::UploadBitstreamFpgaXilinx() {
     }
     printf("\n");
 
-/*
+    /*
     // write additional dummy-data (ones = 0xFF = 0b11111111) to finalize configuration
     tr.len = 8; // eight additional bytes
     for (uint16_t i=0; i<100; i++) {
@@ -235,40 +262,43 @@ int SPI::UploadBitstreamFpgaXilinx() {
 
 // configures a Lattice ECP5 via SPI
 // returns 0 if successul, -1 on errors
-int SPI::UploadBitstreamFpgaLattice() {
+int SPI::UploadBitstreamFpgaLattice()
+{
 
     string filename_lattice = app->get_option("--L")->as<string>();
 
     // abort if no file path was given
-    if(filename_lattice.length() == 0)
+    if (filename_lattice.length() == 0)
     {
         // no bitstream-file given for Lattice FPGA, so try Xilinx afterwards
         return -1;
     }
 
     int spi_fd = -1;
-	uint32_t status;
-    FILE *bitstream_file = NULL;
+    uint32_t status;
+    FILE* bitstream_file = NULL;
 
     uint8_t spiMode = SPI_MODE_3; // both SPI_MODE_0 and SPI_MODE_3 can be used as the Lattice ECP5-FPGA is reading on rising edge
     uint8_t spiBitsPerWord = 8;
     uint32_t spiSpeed = 2 * state->fpga_spi_speed; // Linux SPI driver seems to divide speed by 2
 
-	setFpgaDonePin(false); // deassert DONE-pin
-	
+    setFpgaDonePin(false); // deassert DONE-pin
+
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Connecting to SPI...");
     spi_fd = open(SPI_DEVICE_FPGA, O_RDWR);
-    if (spi_fd < 0) {
+    if (spi_fd < 0)
+    {
         perror("Error: Could not open SPI-device (Bitstream Lattice)\n");
         return -2; // Return Error-Code -2
     }
 
     ioctl(spi_fd, SPI_IOC_WR_BITS_PER_WORD, &spiBitsPerWord);
     ioctl(spi_fd, SPI_IOC_WR_MAX_SPEED_HZ, &spiSpeed);
-    helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "SPI-Bus '%s' initialized. (Mode %d, Speed %d Hz).", SPI_DEVICE_FPGA, spiMode, spiSpeed/2);
+    helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "SPI-Bus '%s' initialized. (Mode %d, Speed %d Hz).", SPI_DEVICE_FPGA, spiMode, spiSpeed / 2);
 
-    if (helper->DEBUG_SPI(DEBUGLEVEL_NORMAL)){
-	    status = fpgaLatticeReadData(&spi_fd, CMD_LSC_READ_STATUS);
+    if (helper->DEBUG_SPI(DEBUGLEVEL_NORMAL))
+    {
+        status = fpgaLatticeReadData(&spi_fd, CMD_LSC_READ_STATUS);
         fpgaLatticePrintBits(status);
     }
 
@@ -276,18 +306,23 @@ int SPI::UploadBitstreamFpgaLattice() {
 
     struct stat st;
     size_t bitstream_size = 0;
-    if (stat(filename_lattice.c_str(), &st) == 0) {
+    if (stat(filename_lattice.c_str(), &st) == 0)
+    {
         bitstream_size = st.st_size;
     }
     bitstream_file = fopen(filename_lattice.c_str(), "rb");
-    if (!bitstream_file) {
+    if (!bitstream_file)
+    {
         perror("Error: Could not open bitstream-file");
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
+        if (bitstream_file)
+            fclose(bitstream_file);
+        if (spi_fd >= 0)
+            close(spi_fd);
         return -1; // no bitstream-file for Lattice available -> try Xilinx afterwards
     }
 
-    if (bitstream_size == 0) {
+    if (bitstream_size == 0)
+    {
         helper->Error("Problem with bitstream-file\n");
         fclose(bitstream_file);
         close(spi_fd);
@@ -297,66 +332,78 @@ int SPI::UploadBitstreamFpgaLattice() {
     // perform configuration-process
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Configuring Lattice FPGA...");
 
-	// first activate the configuration-mode by toggle the PROGRAMN-pin
+    // first activate the configuration-mode by toggle the PROGRAMN-pin
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Setting PROGRAMN-Sequence HIGH -> LOW -> HIGH and start upload...");
-	toggleFpgaProgramnPin(4000, 50000);
+    toggleFpgaProgramnPin(4000, 50000);
 
     // read IDCODE
     uint32_t idcode = fpgaLatticeReadData(&spi_fd, CMD_READ_ID);
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Read IDCODE: 0x%08X", idcode);
-	// check if we've found the ID for the Lattice LFE5U-25 FPGA
-    if (idcode != 0x41111043) {
-		//helper->Error("Error: Unexpected IDCODE: 0x%08X\n", idcode); // <- don't print error here, because we want to try Xilinx afterwards if this fails
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
+    // check if we've found the ID for the Lattice LFE5U-25 FPGA
+    if (idcode != 0x41111043)
+    {
+        //helper->Error("Error: Unexpected IDCODE: 0x%08X\n", idcode); // <- don't print error here, because we want to try Xilinx afterwards if this fails
+        if (bitstream_file)
+            fclose(bitstream_file);
+        if (spi_fd >= 0)
+            close(spi_fd);
         return -1; // the device is not a Lattice-Device -> try Xilinx afterwards
-	}
+    }
 
     // Enable SRAM Programming: send ISC_ENABLE command [class C command]
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Sending ISC_ENABLE...");
     fpgaLatticeSendCommand(&spi_fd, CMD_ISC_ENABLE, false, false);
-    
-	// =========== BEGIN of bitstream-transmitting without deasserting ChipSelect ===========
+
+    // =========== BEGIN of bitstream-transmitting without deasserting ChipSelect ===========
 
     // transmit large bitstream in chunks but without deasserting CS
-    fseek(bitstream_file, 0, SEEK_SET); 
+    fseek(bitstream_file, 0, SEEK_SET);
     const size_t CHUNK_SIZE = 1024; // 1 KB as maximum chunk-size
 
     // buffer for data-payload
-    uint8_t *bitstream_payload = (uint8_t *)malloc(bitstream_size);
-    if (!bitstream_payload) {
+    uint8_t* bitstream_payload = (uint8_t*)malloc(bitstream_size);
+    if (!bitstream_payload)
+    {
         perror("Error: Failed to allocate memory for bitstream payload");
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
+        if (bitstream_file)
+            fclose(bitstream_file);
+        if (spi_fd >= 0)
+            close(spi_fd);
         return -3; // return Error-Code -3
     }
     // read buffer into large payload-buffer
     size_t total_bytes_read = fread(bitstream_payload, sizeof(char), bitstream_size, bitstream_file);
-    if (total_bytes_read != bitstream_size) {
+    if (total_bytes_read != bitstream_size)
+    {
         fprintf(stderr, "Error: Failed to read complete bitstream file.\n");
         free(bitstream_payload);
-        if (bitstream_file) fclose(bitstream_file);
-        if (spi_fd >= 0) close(spi_fd);
+        if (bitstream_file)
+            fclose(bitstream_file);
+        if (spi_fd >= 0)
+            close(spi_fd);
         return -4; // return Error-Code -4
     }
 
-    if (helper->DEBUG_SPI(DEBUGLEVEL_NORMAL)) {
+    if (helper->DEBUG_SPI(DEBUGLEVEL_NORMAL))
+    {
         int p = (bitstream_size < 20) ? (int)bitstream_size : 20;
         printf("\n\n-----------------------------------------\n");
         printf("first and last %d bytes of bitstream:\n\n", p);
-    
-        for (int i=0; i < p; i++){
+
+        for (int i = 0; i < p; i++)
+        {
             printf("0x%.2X ", bitstream_payload[i]);
         }
         printf("\n...");
         printf("\n...");
         printf("\n...\n");
-        for (int i=p; i > 0; i--){
+        for (int i = p; i > 0; i--)
+        {
             printf("0x%.2X ", bitstream_payload[bitstream_size - i]);
         }
         printf("\n-----------------------------------------\n\n");
     }
-    
+
     setFpgaChipSelectPin(true);
 
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Sending LSC_BITSTREAM_BURST");
@@ -368,13 +415,15 @@ int SPI::UploadBitstreamFpgaLattice() {
     int progress_bar_width = 50;
     int last_progress = -1;
     int current_progress;
-    while (current_offset < bitstream_size) {
+    while (current_offset < bitstream_size)
+    {
         size_t len = bitstream_size - current_offset;
-        if (len > CHUNK_SIZE) {
+        if (len > CHUNK_SIZE)
+        {
             len = CHUNK_SIZE;
         }
 
-		// get a temporary struct for the current transfer-element for configuration
+        // get a temporary struct for the current transfer-element for configuration
         // (all elements must be zero, otherwise random values end up in speed_hz, delay_usecs, tx_nbits, ...)
         struct spi_ioc_transfer tr = {0};
 
@@ -383,27 +432,35 @@ int SPI::UploadBitstreamFpgaLattice() {
         tr.len = len;
         tr.bits_per_word = spiBitsPerWord;
         tr.cs_change = 0; // keep CS asserted between individual chunks, but deassert after last chunk. Behavior tested on RaspberryPi 4.
-        
+
         int ret = ioctl(spi_fd, SPI_IOC_MESSAGE(1), &tr);
-        if (ret < 0) {
+        if (ret < 0)
+        {
             helper->Error("SPI-transmission failed\n");
-			free(bitstream_payload);
+            free(bitstream_payload);
             setFpgaChipSelectPin(false);
-            if (bitstream_file) fclose(bitstream_file);
-            if (spi_fd >= 0) close(spi_fd);
+            if (bitstream_file)
+                fclose(bitstream_file);
+            if (spi_fd >= 0)
+                close(spi_fd);
             return -5; // return Error-Code -5
         }
 
         // calculate progress-bar
         total_bytes_sent += len;
         current_progress = (total_bytes_sent * 100) / bitstream_size;
-        if ((current_progress > (last_progress + 5)) || (total_bytes_sent == bitstream_size)) {
+        if ((current_progress > (last_progress + 5)) || (total_bytes_sent == bitstream_size))
+        {
             int progress = (int)((float)total_bytes_sent / bitstream_size * progress_bar_width);
             printf("\rFPGA [");  //TODO implement with helper->Log()
-            for (int i = 0; i < progress_bar_width; ++i) {
-                if (i < progress) {
+            for (int i = 0; i < progress_bar_width; ++i)
+            {
+                if (i < progress)
+                {
                     printf("█");
-                }else{
+                }
+                else
+                {
                     printf(" ");
                 }
             }
@@ -422,44 +479,52 @@ int SPI::UploadBitstreamFpgaLattice() {
     printf("\n");
     fflush(stdout); // immediately write to console!
 
-	// =========== END of bitstream-transmitting without deasserting ChipSelect ===========
-  
+    // =========== END of bitstream-transmitting without deasserting ChipSelect ===========
+
     setFpgaChipSelectPin(false);
 
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Sending CMD_LSC_READ_STATUS");
     status = fpgaLatticeReadData(&spi_fd, CMD_LSC_READ_STATUS);
-    if(helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL)) {
+    if (helper->DEBUG_FPGA(DEBUGLEVEL_NORMAL))
+    {
         fpgaLatticePrintBits(status);
     }
 
     // Exit Programming Mode: send ISC_DISABLE
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Sending CMD_ISC_DISABLE");
-	fpgaLatticeSendCommand(&spi_fd, CMD_ISC_DISABLE, false, true);
+    fpgaLatticeSendCommand(&spi_fd, CMD_ISC_DISABLE, false, true);
 
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "wait 100 ms");
-	usleep(100000); // wait 100 ms
+    usleep(100000); // wait 100 ms
 
     // check Status-Bits
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Sending CMD_LSC_READ_STATUS");
-	status = fpgaLatticeReadData(&spi_fd, CMD_LSC_READ_STATUS);
-    if(helper->DEBUG_SPI(DEBUGLEVEL_NORMAL)) {
+    status = fpgaLatticeReadData(&spi_fd, CMD_LSC_READ_STATUS);
+    if (helper->DEBUG_SPI(DEBUGLEVEL_NORMAL))
+    {
         fpgaLatticePrintBits(status);
     }
     bool cleanUpload =
-        ((status) & (1<<(8))) &&  // Bit 8 (DONE) must be 1
-        !((status) & (1<<(26)));  // Bit 26 (EXECUTION ERROR) must be 0
+        ((status) & (1 << (8))) &&  // Bit 8 (DONE) must be 1
+        !((status) & (1 << (26)));  // Bit 26 (EXECUTION ERROR) must be 0
 
-	if (bitstream_file) fclose(bitstream_file);
-	if (spi_fd >= 0) close(spi_fd);
-    
-    if (cleanUpload) {
+    if (bitstream_file)
+        fclose(bitstream_file);
+    if (spi_fd >= 0)
+        close(spi_fd);
+
+    if (cleanUpload)
+    {
         return 0; // everything OK
-    }else{
-    	return 1; // DONE-bit or EXECUTION-Bit is set unexpected
+    }
+    else
+    {
+        return 1; // DONE-bit or EXECUTION-Bit is set unexpected
     }
 }
 
-void SPI::toggleFpgaProgramnPin(uint32_t assertTime, uint32_t waitTime) {
+void SPI::toggleFpgaProgramnPin(uint32_t assertTime, uint32_t waitTime)
+{
 
     // raspi GPIO25
     if (state->raspi)
@@ -474,14 +539,14 @@ void SPI::toggleFpgaProgramnPin(uint32_t assertTime, uint32_t waitTime) {
         system("pinctrl set 25 dh");
 
         // wait 50ms until FPGA is ready
-        helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "wait %d ms", waitTime/1000);
+        helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "wait %d ms", waitTime / 1000);
         usleep(waitTime);
     }
-    else 
+    else
     {
         int fd = open("/sys/class/leds/reset_fpga/brightness", O_WRONLY);
         write(fd, "1", 1); // assert PROGRAMN-pin (this sets the real GPIO to LOW)
-        helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "PROGRAMN-pin set to LOW for %d ms", assertTime/1000);
+        helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "PROGRAMN-pin set to LOW for %d ms", assertTime / 1000);
 
         // we have to keep at least 25ns. So keep it 4ms asserted
         usleep(assertTime);
@@ -489,9 +554,9 @@ void SPI::toggleFpgaProgramnPin(uint32_t assertTime, uint32_t waitTime) {
         write(fd, "0", 1); // deassert PROGRAMN-pin (this sets the real GPIO to HIGH)
         helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "PROGRAMN-pin set to HIGH");
         close(fd);
-        
+
         // wait 50ms until FPGA is ready
-        helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "wait %d ms", waitTime/1000);
+        helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "wait %d ms", waitTime / 1000);
         usleep(waitTime);
     }
 }
@@ -501,71 +566,84 @@ void SPI::setFpgaChipSelectPin(bool cs_state)
     if (!this->state->raspi)
     {
         // this function is called twice for every FPGA-message, so open the file only once
-        if (fpgaChipSelectHandle < 0) {
+        if (fpgaChipSelectHandle < 0)
+        {
             fpgaChipSelectHandle = open("/sys/class/leds/cs_fpga/brightness", O_WRONLY | O_CLOEXEC);
         }
-        if (fpgaChipSelectHandle < 0) {
+        if (fpgaChipSelectHandle < 0)
+        {
             return;
         }
 
-        if (cs_state) {
+        if (cs_state)
+        {
             pwrite(fpgaChipSelectHandle, "1", 1, 0); // assert ChipSelect (sets the real pin to LOW)
             helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "asserted ChipSelect");
-        }else{
+        }
+        else
+        {
             pwrite(fpgaChipSelectHandle, "0", 1, 0); // deassert ChipSelect (sets the real pin to HIGH)
             helper->DEBUG_SPI(DEBUGLEVEL_VERBOSE, "deasserted ChipSelect");
         }
-    }   
+    }
 }
 
-void SPI::setFpgaDonePin(bool state) {
-	int fd = open("/sys/class/leds/done_fpga/brightness", O_WRONLY);
-	if (state) {
-		write(fd, "1", 1); // assert FPGA_DONE (sets the real pin to HIGH)
-	}else{
-		write(fd, "0", 1); // deassert FPGA_DONE (sets the real pin to LOW)
-	}
-	close(fd);
+void SPI::setFpgaDonePin(bool state)
+{
+    int fd = open("/sys/class/leds/done_fpga/brightness", O_WRONLY);
+    if (state)
+    {
+        write(fd, "1", 1); // assert FPGA_DONE (sets the real pin to HIGH)
+    }
+    else
+    {
+        write(fd, "0", 1); // deassert FPGA_DONE (sets the real pin to LOW)
+    }
+    close(fd);
 }
 
 // ===============================================
 // Functions for Lattice FPGA
 // ===============================================
 
-int SPI::fpgaLatticeReadData(int* spi_fd, uint8_t cmd) {
-	// prepare ioc-message
+int SPI::fpgaLatticeReadData(int* spi_fd, uint8_t cmd)
+{
+    // prepare ioc-message
     uint8_t tx_buf[8] = {0};
     uint8_t rx_buf[8] = {0};
     struct spi_ioc_transfer tr_cmd = {
         .tx_buf = (unsigned long)tx_buf,
         .rx_buf = (unsigned long)rx_buf,
         .len = 8, // 4 byte for command + 4 byte for read
-        .bits_per_word = 8
-    };
+        .bits_per_word = 8};
     tx_buf[0] = cmd; // command
 
-	// transmit and read message (8 bytes in total)
-	setFpgaChipSelectPin(true); // assert ChipSelect
-    ioctl(*spi_fd, SPI_IOC_MESSAGE(1), &tr_cmd);    
-	setFpgaChipSelectPin(false); // deassert ChipSelect
+    // transmit and read message (8 bytes in total)
+    setFpgaChipSelectPin(true); // assert ChipSelect
+    ioctl(*spi_fd, SPI_IOC_MESSAGE(1), &tr_cmd);
+    setFpgaChipSelectPin(false); // deassert ChipSelect
 
-	// copy desired data to 32-bit word
+    // copy desired data to 32-bit word
     int rx_data;
     memcpy(&rx_data, &rx_buf[4], 4);
-	rx_data = fpgaLatticeReverseByteOrder_uint32(rx_data); // reverse byte-order
+    rx_data = fpgaLatticeReverseByteOrder_uint32(rx_data); // reverse byte-order
 
-	return rx_data;
+    return rx_data;
 }
 
-uint32_t SPI::fpgaLatticeReverseByteOrder_uint32(uint32_t x) { 
-  return 
-      ((x >> 24) & 0x000000FFul) | 
-      ((x >>  8) & 0x0000FF00ul) | 
-      ((x <<  8) & 0x00FF0000ul) | 
-      ((x << 24) & 0xFF000000ul); 
-} 
+uint32_t SPI::fpgaLatticeReverseByteOrder_uint32(uint32_t x)
+{
+    return ((x >> 24) & 0x000000FFul) |
+        ((x >> 8) & 0x0000FF00ul) |
+        ((x << 8) & 0x00FF0000ul) |
+        ((x << 24) & 0xFF000000ul);
+}
 
-#define SHOWSTATUSBIT(status, bit, desc) if (status & (1<<(bit))) { printf("| %2d | %-30s | %1s |\n", bit, desc, ((status) & (1<<(bit))) ? "X" : " "); };
+#define SHOWSTATUSBIT(status, bit, desc) \
+    if (status & (1 << (bit))) \
+    { \
+        printf("| %2d | %-30s | %1s |\n", bit, desc, ((status) & (1 << (bit))) ? "X" : " "); \
+    };
 
 // Assumes little endian
 void SPI::fpgaLatticePrintBits(uint32_t status)
@@ -576,7 +654,7 @@ void SPI::fpgaLatticePrintBits(uint32_t status)
     printf("+----+--------------------------------+---+\n");
     printf("|Bit |Description                     |Set|\n");
     printf("+----+--------------------------------+---+\n");
-      
+
     SHOWSTATUSBIT(status, 0, "JTAG Transparent");
     SHOWSTATUSBIT(status, 1, "X32Config Target Selection [0]");
     SHOWSTATUSBIT(status, 2, "X32Config Target Selection [1]");
@@ -609,76 +687,87 @@ void SPI::fpgaLatticePrintBits(uint32_t status)
     SHOWSTATUSBIT(status, 29, "SED Error");
     SHOWSTATUSBIT(status, 30, "Bypass Mode");
     SHOWSTATUSBIT(status, 31, "Flow Through Mode");
-    
+
     printf("+----+--------------------------------+---+\n");
 }
 
-bool SPI::fpgaLatticePollBusyFlag(int* spi_fd) {
-	uint8_t busyState;
-	int timeout = 0;
-	
-	do {
-		busyState = fpgaLatticeReadData(spi_fd, CMD_LSC_CHECK_BUSY);
-		
-		timeout++;
-		if (timeout == 100) { // wait maximum 100 ms
-			return false;
-		}
-		
-		usleep(1000); // wait 1 ms until next read of status
-	} while(busyState != 0);
-		
-	return true;
+bool SPI::fpgaLatticePollBusyFlag(int* spi_fd)
+{
+    uint8_t busyState;
+    int timeout = 0;
+
+    do
+    {
+        busyState = fpgaLatticeReadData(spi_fd, CMD_LSC_CHECK_BUSY);
+
+        timeout++;
+        if (timeout == 100)
+        { // wait maximum 100 ms
+            return false;
+        }
+
+        usleep(1000); // wait 1 ms until next read of status
+    } while (busyState != 0);
+
+    return true;
 }
 
-bool SPI::fpgaLatticeSendCommand(int* spi_fd, uint8_t cmd, bool keepCS, bool checkBusyAndStatus) {
-	// prepare ioc-message
+bool SPI::fpgaLatticeSendCommand(int* spi_fd, uint8_t cmd, bool keepCS, bool checkBusyAndStatus)
+{
+    // prepare ioc-message
     uint8_t tx_buf[4] = {0x00, 0x00, 0x00, 0x00};
     uint8_t rx_buf[4] = {0x0};
     struct spi_ioc_transfer tr_cmd = {
         .tx_buf = (unsigned long)tx_buf,
         .rx_buf = (unsigned long)rx_buf,
         .len = 4, // Standard 4-Byte-Befehl (8-Bit Cmd + 24-Bit Dummy)
-        .bits_per_word = 8
-    };
-	if (keepCS) {
-		tr_cmd.cs_change = 1; // inverted logic here: 1 = no change=keep CS asserted, 0 = deassert CS after command
-	}else{
-		tr_cmd.cs_change = 0; // inverted logic here: 1 = no change=keep CS asserted, 0 = deassert CS after command
-	}
+        .bits_per_word = 8};
+    if (keepCS)
+    {
+        tr_cmd.cs_change = 1; // inverted logic here: 1 = no change=keep CS asserted, 0 = deassert CS after command
+    }
+    else
+    {
+        tr_cmd.cs_change = 0; // inverted logic here: 1 = no change=keep CS asserted, 0 = deassert CS after command
+    }
     tx_buf[0] = cmd; // command
 
-	// transmit message (4 bytes)
-	setFpgaChipSelectPin(true); // assert ChipSelect
+    // transmit message (4 bytes)
+    setFpgaChipSelectPin(true); // assert ChipSelect
     int ret = ioctl(*spi_fd, SPI_IOC_MESSAGE(1), &tr_cmd);
-	if(!keepCS){
-		setFpgaChipSelectPin(false); // deassert ChipSelect
-	}
-	
-	// optional: wait until busy-flag is reset
-	if (checkBusyAndStatus) {
-		if (!fpgaLatticePollBusyFlag(spi_fd)) {
-			return false;
-		}
+    if (!keepCS)
+    {
+        setFpgaChipSelectPin(false); // deassert ChipSelect
+    }
+
+    // optional: wait until busy-flag is reset
+    if (checkBusyAndStatus)
+    {
+        if (!fpgaLatticePollBusyFlag(spi_fd))
+        {
+            return false;
+        }
         return true;
-	}else{
-		return (ret >= 0);
-	}
+    }
+    else
+    {
+        return (ret >= 0);
+    }
 };
 
-int SPI::fpgaLatticeTransferCommand(int* spi_fd, uint8_t cmd) {
-	// prepare ioc-message
+int SPI::fpgaLatticeTransferCommand(int* spi_fd, uint8_t cmd)
+{
+    // prepare ioc-message
     uint8_t tx_buf[4] = {0x00, 0x00, 0x00, 0x00};
     uint8_t rx_buf[4] = {0x0};
     struct spi_ioc_transfer tr_cmd = {
         .tx_buf = (unsigned long)tx_buf,
         .rx_buf = (unsigned long)rx_buf,
         .len = 4, // Standard 4-Byte-Befehl (8-Bit Cmd + 24-Bit Dummy)
-        .bits_per_word = 8
-    };
+        .bits_per_word = 8};
     tx_buf[0] = cmd; // command
 
-	return ioctl(*spi_fd, SPI_IOC_MESSAGE(1), &tr_cmd);
+    return ioctl(*spi_fd, SPI_IOC_MESSAGE(1), &tr_cmd);
 };
 
 
@@ -695,10 +784,11 @@ int SPI::fpgaLatticeTransferCommand(int* spi_fd, uint8_t cmd) {
 //   - load IVT (1536 8-bit words)
 // DMA-Transfer expects a seemless data-transport while the manual says something about handshake and wait-states... strange
 //
-int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
-    
+int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2)
+{
+
     int spi_fd[2] = {-1, -1};
-    FILE *bitstream_file[2] = {NULL, NULL};
+    FILE* bitstream_file[2] = {NULL, NULL};
     int ret = 0;
     struct spi_ioc_transfer tr = {0};
     size_t bytesRead;
@@ -718,12 +808,14 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     string filename_dsp1 = "";
     string filename_dsp2 = "";
 
-    switch (dsp1) {
+    switch (dsp1)
+    {
         case 0:
             filename_dsp1 = app->get_option("--D1")->as<string>();
             break;
     }
-    switch (dsp2) {
+    switch (dsp2)
+    {
         case 0:
             filename_dsp2 = app->get_option("--D2")->as<string>();
             break;
@@ -733,42 +825,51 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     }
 
     // abort if no file path was given for dsp1
-    if (filename_dsp1.length() == 0) {
+    if (filename_dsp1.length() == 0)
+    {
         return -1;
     }
 
     uint8_t numStreams = 0;
-    if (filename_dsp1.length() > 0) {
+    if (filename_dsp1.length() > 0)
+    {
         numStreams = 1;
     }
-    if (filename_dsp2.length() > 0) {
+    if (filename_dsp2.length() > 0)
+    {
         numStreams = 2;
     }
 
     // read size of bitstream-files
     file_size[0] = helper->GetFileSize(filename_dsp1.c_str());
-    if (file_size[0] <= 0) {
+    if (file_size[0] <= 0)
+    {
         helper->Error("Problem with bitstream-file\n");
-              return -1;
+        return -1;
     }
-    if (numStreams == 2) {
+    if (numStreams == 2)
+    {
         file_size[1] = helper->GetFileSize(filename_dsp2.c_str());
-        if (file_size[1] <= 0) {
+        if (file_size[1] <= 0)
+        {
             helper->Error("Problem with bitstream-file\n");
-                  return -1;
-         }
+            return -1;
+        }
     }
 
     helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Connecting to SPI for DSP1...\n");
     spi_fd[0] = open(SPI_DEVICE_DSP1, O_RDWR);
-    if (spi_fd[0] < 0) {
+    if (spi_fd[0] < 0)
+    {
         helper->Error("Could not open SPI-device (DSP1)\n");
         return -1;
     }
-    if (numStreams == 2) {
+    if (numStreams == 2)
+    {
         helper->DEBUG_SPI(DEBUGLEVEL_NORMAL, "Connecting to SPI for DSP2...\n");
         spi_fd[1] = open(SPI_DEVICE_DSP2, O_RDWR);
-        if (spi_fd[1] < 0) {
+        if (spi_fd[1] < 0)
+        {
             helper->Error("Could not open SPI-device (DSP2)\n");
             close(spi_fd[0]);
             return -1;
@@ -779,7 +880,8 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     ioctl(spi_fd[0], SPI_IOC_WR_BITS_PER_WORD, &spiBitsPerWord);
     ioctl(spi_fd[0], SPI_IOC_WR_MAX_SPEED_HZ, &spiSpeed);
     //ioctl(spi_fd[0], SPI_IOC_WR_LSB_FIRST, &spiLsbFirst); //  // Linux-driver for i.MX25 seems to ignore this option, so we flip bitorder manually
-    if (numStreams == 2) {
+    if (numStreams == 2)
+    {
         ioctl(spi_fd[1], SPI_IOC_WR_MODE, &spiMode);
         ioctl(spi_fd[1], SPI_IOC_WR_BITS_PER_WORD, &spiBitsPerWord);
         ioctl(spi_fd[1], SPI_IOC_WR_MAX_SPEED_HZ, &spiSpeed);
@@ -801,7 +903,8 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     // write some dummy-data to initialize SPI of i.MX25
     tr.len = 4; // send only 4 bytes
     ioctl(spi_fd[0], SPI_IOC_MESSAGE(1), &tr);
-    if (numStreams == 2) {
+    if (numStreams == 2)
+    {
         ioctl(spi_fd[1], SPI_IOC_MESSAGE(1), &tr);
     }
     usleep(400);
@@ -812,18 +915,25 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
     // wait at least 4096 16MHz clock-cycles (256 us) (see page 16-10 of ADSP-2137x SHARC Processor Hardware Reference v2.2)
     usleep(800);
 
-    for (uint8_t i = 0; i < numStreams; i++) {
-        if (i == 0) {
+    for (uint8_t i = 0; i < numStreams; i++)
+    {
+        if (i == 0)
+        {
             bitstream_file[i] = fopen(filename_dsp1.c_str(), "rb");
         }
-        if (i == 1) {
+        if (i == 1)
+        {
             bitstream_file[i] = fopen(filename_dsp2.c_str(), "rb");
         }
-        if (!bitstream_file[i]) {
+        if (!bitstream_file[i])
+        {
             helper->Error("Could not open bitstream-file\n");
-            for (uint8_t i_b = 0; i_b < numStreams; i_b++) {
-                if (bitstream_file[i_b]) fclose(bitstream_file[i_b]);
-                if (spi_fd[i_b] >= 0) close(spi_fd[i_b]);
+            for (uint8_t i_b = 0; i_b < numStreams; i_b++)
+            {
+                if (bitstream_file[i_b])
+                    fclose(bitstream_file[i_b]);
+                if (spi_fd[i_b] >= 0)
+                    close(spi_fd[i_b]);
             }
             return -1;
         }
@@ -833,23 +943,28 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
         totalBytesSent = 0;
         last_progress = -1;
         progress_bar_width = 50;
-        while ((bytesRead = fread(&spiTxData[0], 1, sizeof(spiTxData), bitstream_file[i])) > 0) {
+        while ((bytesRead = fread(&spiTxData[0], 1, sizeof(spiTxData), bitstream_file[i])) > 0)
+        {
             tr.len = bytesRead;
 
             // reverse bitorder as linux-driver seems to have no support for this
             helper->ReverseBitOrderArray(&spiTxData[0], bytesRead);
 
             ret = ioctl(spi_fd[i], SPI_IOC_MESSAGE(1), &tr);
-            if (ret < 0) {
+            if (ret < 0)
+            {
                 helper->Error("SPI-transmission failed\n");
-                for (uint8_t i_b = 0; i_b < numStreams; i_b++) {
-                    if (bitstream_file[i_b]) fclose(bitstream_file[i_b]);
-                    if (spi_fd[i_b] >= 0) close(spi_fd[i_b]);
+                for (uint8_t i_b = 0; i_b < numStreams; i_b++)
+                {
+                    if (bitstream_file[i_b])
+                        fclose(bitstream_file[i_b]);
+                    if (spi_fd[i_b] >= 0)
+                        close(spi_fd[i_b]);
                 }
                 return ret;
             }
 
-/*
+            /*
             // check handshake
             if ((spiRxData[0] != 0xFF) && (spiRxData[1] != 0xFF) && (spiRxData[2] != 0xFF) && (spiRxData[3] != 0xFF)) {
                 // wait for DSP
@@ -864,16 +979,22 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
 */
 
             // calculate progress-bar
-            if (useCli) {
+            if (useCli)
+            {
                 totalBytesSent += bytesRead;
                 current_progress = (totalBytesSent * 100) / file_size[i];
-                if ((current_progress > (last_progress + 5)) || (totalBytesSent == file_size[i])) {
+                if ((current_progress > (last_progress + 5)) || (totalBytesSent == file_size[i]))
+                {
                     int progress = (int)((float)totalBytesSent / file_size[i] * progress_bar_width);
-                    printf("\rDSP%u [", i+1);
-                    for (int i_progress = 0; i_progress < progress_bar_width; ++i_progress) {
-                        if (i_progress < progress) {
+                    printf("\rDSP%u [", i + 1);
+                    for (int i_progress = 0; i_progress < progress_bar_width; ++i_progress)
+                    {
+                        if (i_progress < progress)
+                        {
                             printf("█");
-                        }else{
+                        }
+                        else
+                        {
                             printf(" ");
                         }
                     }
@@ -884,8 +1005,9 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2) {
                 }
             }
         }
-        
-        if (useCli) {
+
+        if (useCli)
+        {
             printf("\n");
         }
 
@@ -915,7 +1037,8 @@ bool SPI::OpenConnectionFpga()
         spiFpgaHandle = open(SPI_DEVICE_FPGA, O_RDWR);
     }
 
-    if (spiFpgaHandle < 0) {
+    if (spiFpgaHandle < 0)
+    {
         helper->Error("Error: Could not open SPI-device (FPGA)\n");
         return false;
     }
@@ -926,28 +1049,36 @@ bool SPI::OpenConnectionFpga()
     return true;
 }
 
-bool SPI::CloseConnectionFpga() {
-    if (spiFpgaHandle >= 0) {
+bool SPI::CloseConnectionFpga()
+{
+    if (spiFpgaHandle >= 0)
+    {
         close(spiFpgaHandle);
         spiFpgaHandle = -1;
     }
     return true;
 }
 
-bool SPI::OpenConnectionDsps() {
+bool SPI::OpenConnectionDsps()
+{
     uint8_t spiMode = SPI_MODE_3; // user-program uses SPI MODE 3
     uint8_t spiBitsPerWord = 32; // we are using 32-bit-mode here for communication
     uint32_t spiSpeed = 2 * state->dsp_spi_speed; // Linux SPI driver seems to divide speed by 2
 
-    for (uint8_t i = 0; i < 2; i++) {
-        if (i == 0) {
+    for (uint8_t i = 0; i < 2; i++)
+    {
+        if (i == 0)
+        {
             spiDspHandle[i] = open(SPI_DEVICE_DSP1, O_RDWR);
-        }else if (i == 1) {
+        }
+        else if (i == 1)
+        {
             spiDspHandle[i] = open(SPI_DEVICE_DSP2, O_RDWR);
         }
-        if (spiDspHandle[i] < 0) {
+        if (spiDspHandle[i] < 0)
+        {
             connected = false;
-            helper->Error("Error: Could not open SPI-device (DSPs)\n");            
+            helper->Error("Error: Could not open SPI-device (DSPs)\n");
             return false;
         }
 
@@ -971,20 +1102,26 @@ bool SPI::OpenConnectionDsps() {
     return true;
 }
 
-bool SPI::CloseConnectionDsps() {
-    if (!connected) return false;
+bool SPI::CloseConnectionDsps()
+{
+    if (!connected)
+        return false;
 
-    for (uint8_t i = 0; i < 2; i++) {
-        if (spiDspHandle[i] >= 0) close(spiDspHandle[i]);
+    for (uint8_t i = 0; i < 2; i++)
+    {
+        if (spiDspHandle[i] >= 0)
+            close(spiDspHandle[i]);
         spiDspHandle[i] = -1;
     }
     connected = false;
     return true;
 }
 
-bool SPI::SendFpgaData(uint8_t txData[], uint8_t rxData[], uint8_t len) {
-//    if (!connected) return false; // this line prevents SPI-communication at the moment
-    if (spiFpgaHandle < 0) return false;
+bool SPI::SendFpgaData(uint8_t txData[], uint8_t rxData[], uint8_t len)
+{
+    //    if (!connected) return false; // this line prevents SPI-communication at the moment
+    if (spiFpgaHandle < 0)
+        return false;
 
     struct spi_ioc_transfer tr = {0};
 
@@ -999,26 +1136,30 @@ bool SPI::SendFpgaData(uint8_t txData[], uint8_t rxData[], uint8_t len) {
 
     setFpgaChipSelectPin(true); // assert ChipSelect
     int ret = ioctl(spiFpgaHandle, SPI_IOC_MESSAGE(1), &tr); // send via SPI
-	setFpgaChipSelectPin(false); // deassert ChipSelect
+    setFpgaChipSelectPin(false); // deassert ChipSelect
 
     return (ret >= 0);
 }
 
-void SPI::QueueDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, float values[]) {
+void SPI::QueueDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, float values[])
+{
     // check if our ringbuffer has at least one element left
-    if (spiTxRingBuffer[dsp].level >= SPI_TX_BUFFER_SIZE) {
+    if (spiTxRingBuffer[dsp].level >= SPI_TX_BUFFER_SIZE)
+    {
         // fatal error: ringbuffer is full -> throw this message away
         helper->Error("BufferOverflow in DspTxQueue!\n");
         return;
     }
 
-    if (valueCount > SPI_TX_MAX_WORD_COUNT) {
+    if (valueCount > SPI_TX_MAX_WORD_COUNT)
+    {
         // fatal error: SPI_TX_MAX_WORD_COUNT is our maximum at the moment
         helper->Error("Attempt to write more than %d values into DspTxQueue!\n", SPI_TX_MAX_WORD_COUNT);
         return;
     }
 
-    if (spiTxRingBuffer[dsp].buffer.empty()) {
+    if (spiTxRingBuffer[dsp].buffer.empty())
+    {
         spiTxRingBuffer[dsp].buffer.resize(SPI_TX_BUFFER_SIZE);
     }
 
@@ -1029,25 +1170,30 @@ void SPI::QueueDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t in
     buffer->index = index;
     buffer->valueCount = valueCount;
     memcpy(&buffer->values[0], &values[0], valueCount * sizeof(float));
-    
+
     // increment level and head
     spiTxRingBuffer[dsp].level++;
     spiTxRingBuffer[dsp].head++;
-    if (spiTxRingBuffer[dsp].head == SPI_TX_BUFFER_SIZE) {
+    if (spiTxRingBuffer[dsp].head == SPI_TX_BUFFER_SIZE)
+    {
         spiTxRingBuffer[dsp].head = 0;
     }
 }
 
-uint32_t SPI::GetDspTxQueueLength(uint8_t dsp) {
+uint32_t SPI::GetDspTxQueueLength(uint8_t dsp)
+{
     return spiTxRingBuffer[dsp].level;
 }
 
 // returns the newest matching message, that is waiting for transmission (used by the unit-tests)
-const sSpiTxBufferElement* SPI::FindQueuedDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index) {
+const sSpiTxBufferElement* SPI::FindQueuedDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index)
+{
     sSpiTxRingBuffer* ringBuffer = &spiTxRingBuffer[dsp];
-    for (int i = 1; i <= ringBuffer->level; i++) {
+    for (int i = 1; i <= ringBuffer->level; i++)
+    {
         const sSpiTxBufferElement* element = &ringBuffer->buffer[(ringBuffer->head - i + SPI_TX_BUFFER_SIZE) % SPI_TX_BUFFER_SIZE];
-        if (element->classId == classId && element->channel == channel && element->index == index) {
+        if (element->classId == classId && element->channel == channel && element->index == index)
+        {
             return element;
         }
     }
@@ -1080,27 +1226,32 @@ void SPI::ProcessDspTxQueue(uint8_t dsp)
     }
 
     int tail = spiTxRingBuffer[dsp].head - spiTxRingBuffer[dsp].level;
-    if (tail < 0) {
+    if (tail < 0)
+    {
         tail += SPI_TX_BUFFER_SIZE;
     }
-    for (int i = 0; i < messagesToSend; i++) {
+    for (int i = 0; i < messagesToSend; i++)
+    {
         SendDspData(dsp, &spiTxRingBuffer[dsp].buffer[tail]);
         tail++;
-        if (tail == SPI_TX_BUFFER_SIZE) {
+        if (tail == SPI_TX_BUFFER_SIZE)
+        {
             tail = 0;
         }
     }
     spiTxRingBuffer[dsp].level -= messagesToSend;
 }
 
-bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer) {
+bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer)
+{
 
     if (state->bodyless || state->raspi || config->IsModelAnyWing())
     {
         return false;
     }
 
-    if (buffer->valueCount == 0) {
+    if (buffer->valueCount == 0)
+    {
         // dont allow empty messages
         return false;
     }
@@ -1123,11 +1274,14 @@ bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer) {
     memcpy(&spiTxData[2], &buffer->values[0], buffer->valueCount * sizeof(uint32_t));
     spiTxData[(buffer->valueCount + 3) - 1] = SPI_END_MARKER; // add EndMarker = '#'
 
-    if (helper->DEBUG_SPI(DEBUGLEVEL_TRACE)) {
+    if (helper->DEBUG_SPI(DEBUGLEVEL_TRACE))
+    {
         printf("SendDspData: ");
-        for(uint32_t v = 0; v < txBytes; v++) {
+        for (uint32_t v = 0; v < txBytes; v++)
+        {
             printf("0x%.2X ", ((uint8_t*)spiTxData)[v]);
-            if (!((v+1) % 4)) {
+            if (!((v + 1) % 4))
+            {
                 printf("| ");
             }
         }
@@ -1136,7 +1290,8 @@ bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer) {
 
     UpdateNumberOfExpectedReadBytes(dsp, buffer->classId, buffer->channel, buffer->index);
 
-    if (spiDspHandle[dsp] < 0) {
+    if (spiDspHandle[dsp] < 0)
+    {
         return false;
     }
 
@@ -1144,23 +1299,30 @@ bool SPI::SendDspData(uint8_t dsp, sSpiTxBufferElement* buffer) {
     return (ret >= 0);
 }
 
-void SPI::UpdateNumberOfExpectedReadBytes(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index) {
+void SPI::UpdateNumberOfExpectedReadBytes(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index)
+{
     // we expect only read-class here
-    if (classId != '?') {
+    if (classId != '?')
+    {
         return;
     }
 
     // channel == 0 is a dummy-option and will not be handled here
-    if (channel == 0) {
+    if (channel == 0)
+    {
         return;
     }
 
     // we want to read data from DSP, so check how many bytes we should receive (only payload, without header and tail)
-    switch (channel) {
+    switch (channel)
+    {
         case 'u': // update-packet
-            if (dsp == 0) {
+            if (dsp == 0)
+            {
                 dataToRead[dsp] = SPI_DMA_COMMDATA_SIZE; // DSP1: DspVersion, DspLoad, VolumeDspChan, VolumeFxReturn, VolumeMixBus, VolumeMainLRS
-            }else{
+            }
+            else
+            {
                 dataToRead[dsp] = 4 + 64; // DSP2: DspVersion, DspHeapSpace, DspLoad, audioGlitchCounter, RTA-Data
             }
             break;
@@ -1169,15 +1331,17 @@ void SPI::UpdateNumberOfExpectedReadBytes(uint8_t dsp, uint8_t classId, uint8_t 
     }
 }
 
-bool SPI::ReadDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index) {
-//    if (!connected) return false; // this line prevents SPI-communication at the moment
+bool SPI::ReadDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t index)
+{
+    //    if (!connected) return false; // this line prevents SPI-communication at the moment
 
     // at the moment we are not using the ring-buffer-system, so this is just a simple buffer at the moment
     spiRxRingBuffer[dsp].head = 0;
     spiRxRingBuffer[dsp].tail = 0;
     uint32_t valueCount = dataToRead[dsp];
 
-    if (valueCount == 0 || spiDspHandle[dsp] < 0) {
+    if (valueCount == 0 || spiDspHandle[dsp] < 0)
+    {
         // dont allow empty messages
         return false;
     }
@@ -1204,32 +1368,37 @@ bool SPI::ReadDspData(uint8_t dsp, uint8_t classId, uint8_t channel, uint8_t ind
 
     int32_t bytesRead = ioctl(spiDspHandle[dsp], SPI_IOC_MESSAGE(1), &tr); // send via SPI
 
-    if (helper->DEBUG_SPI(DEBUGLEVEL_TRACE)) {
-        printf("ReadDsp%dData: ", dsp+1);
+    if (helper->DEBUG_SPI(DEBUGLEVEL_TRACE))
+    {
+        printf("ReadDsp%dData: ", dsp + 1);
         int z = 0;
-        for(int v = 0; v < bytesRead; v++) {
+        for (int v = 0; v < bytesRead; v++)
+        {
             printf("0x%.2X ", spiRxDataRaw[v]);
-            if (!((v+1) % 4)) {
+            if (!((v + 1) % 4))
+            {
                 printf(" [%d]| ", z++);
             }
         }
         printf("\n");
     }
 
-    if (bytesRead <= 0) {
+    if (bytesRead <= 0)
+    {
         // transmission failed. Dont process the buffer as "-1" would be interpreted as a huge number of values
         dataToRead[dsp] = 0;
         return false;
     }
 
     //helper->DEBUG_SPI(DEBUGLEVEL_TRACE, "DSP%d, %d Bytes received", dsp+1, bytesRead);
-    PushValuesToRxBuffer(dsp, bytesRead/sizeof(uint32_t), (uint32_t*)spiRxDataRaw);
+    PushValuesToRxBuffer(dsp, bytesRead / sizeof(uint32_t), (uint32_t*)spiRxDataRaw);
 
     return (bytesRead > 0);
 }
 
-void SPI::PushValuesToRxBuffer(uint8_t dsp, uint32_t valueCount, uint32_t values[]) {
-//    if (!connected) return;
+void SPI::PushValuesToRxBuffer(uint8_t dsp, uint32_t valueCount, uint32_t values[])
+{
+    //    if (!connected) return;
 
     if (state->bodyless || state->raspi)
     {
@@ -1237,26 +1406,33 @@ void SPI::PushValuesToRxBuffer(uint8_t dsp, uint32_t valueCount, uint32_t values
     }
 
 
-    if (valueCount == 0) {
+    if (valueCount == 0)
+    {
         return;
     }
 
-    for (int i = 0; i < valueCount; i++) {
+    for (int i = 0; i < valueCount; i++)
+    {
         // check for buffer-overflow
         int next_head = spiRxRingBuffer[dsp].head + 1;
-        if (next_head >= SPI_RX_BUFFER_SIZE) {
+        if (next_head >= SPI_RX_BUFFER_SIZE)
+        {
             next_head -= SPI_RX_BUFFER_SIZE;
         }
-        if (next_head != spiRxRingBuffer[dsp].tail) {
+        if (next_head != spiRxRingBuffer[dsp].tail)
+        {
             // no overflow -> store data
             spiRxRingBuffer[dsp].buffer[spiRxRingBuffer[dsp].head] = values[i];
             spiRxRingBuffer[dsp].head = next_head;
 
             // check for EndMarker '#'
-            if (values[i] == SPI_END_MARKER) {
+            if (values[i] == SPI_END_MARKER)
+            {
                 ProcessRxData(dsp);
             }
-        }else{
+        }
+        else
+        {
             // buffer-overflow -> reject new data
             // clear buffer (we receive 0x000000 if no data is sent)
             helper->Log("DSP%d: buffer-overflow -> reject new data", dsp);
@@ -1267,33 +1443,42 @@ void SPI::PushValuesToRxBuffer(uint8_t dsp, uint32_t valueCount, uint32_t values
     }
 
     // reduce or reset dataToRead-counter
-    if (dataToRead[dsp] >= valueCount) {
+    if (dataToRead[dsp] >= valueCount)
+    {
         dataToRead[dsp] -= valueCount;
-    }else{
+    }
+    else
+    {
         dataToRead[dsp] = 0;
     }
 }
 
-void SPI::ProcessRxData(uint8_t dsp) {
-//    if (!connected) return;
+void SPI::ProcessRxData(uint8_t dsp)
+{
+    //    if (!connected) return;
 
-    while (spiRxRingBuffer[dsp].head != spiRxRingBuffer[dsp].tail) {
+    while (spiRxRingBuffer[dsp].head != spiRxRingBuffer[dsp].tail)
+    {
         uint32_t data = spiRxRingBuffer[dsp].buffer[spiRxRingBuffer[dsp].tail];
         spiRxRingBuffer[dsp].tail += 1;
-        if (spiRxRingBuffer[dsp].tail >= SPI_RX_BUFFER_SIZE) {
+        if (spiRxRingBuffer[dsp].tail >= SPI_RX_BUFFER_SIZE)
+        {
             spiRxRingBuffer[dsp].tail -= SPI_RX_BUFFER_SIZE;
         }
 
-        switch (spiRxRingBuffer[dsp].state) {
+        switch (spiRxRingBuffer[dsp].state)
+        {
             case LOOKING_FOR_START_MARKER:
                 // check for StartMarker
-                if (data == SPI_START_MARKER) {
+                if (data == SPI_START_MARKER)
+                {
                     spiRxRingBuffer[dsp].payloadIdx = 0;
                     spiRxRingBuffer[dsp].state = COLLECTING_PAYLOAD;
                 }
                 break;
             case COLLECTING_PAYLOAD:
-                if (spiRxRingBuffer[dsp].payloadIdx == 0) {
+                if (spiRxRingBuffer[dsp].payloadIdx == 0)
+                {
                     // the current data contains the expected message length
                     spiRxRingBuffer[dsp].payloadLength = ((data & 0xFF000000) >> 24) + 1; // '*' parameter values '#'
                 }
@@ -1301,23 +1486,27 @@ void SPI::ProcessRxData(uint8_t dsp) {
                 // read data
                 spiRxRingBuffer[dsp].payload[spiRxRingBuffer[dsp].payloadIdx++] = data;
 
-                if ((spiRxRingBuffer[dsp].payloadIdx == spiRxRingBuffer[dsp].payloadLength) || (spiRxRingBuffer[dsp].payloadIdx == SPI_MAX_RX_PAYLOAD_SIZE)) {
+                if ((spiRxRingBuffer[dsp].payloadIdx == spiRxRingBuffer[dsp].payloadLength) || (spiRxRingBuffer[dsp].payloadIdx == SPI_MAX_RX_PAYLOAD_SIZE))
+                {
                     // payload is complete. Now check the end marker
                     spiRxRingBuffer[dsp].state = LOOKING_FOR_END_MARKER;
                 }
                 break;
             case LOOKING_FOR_END_MARKER:
                 // check for the character '#'
-                if (data == SPI_END_MARKER) {
+                if (data == SPI_END_MARKER)
+                {
                     // we received a valid payload
-                    uint8_t classId    =  (spiRxRingBuffer[dsp].payload[0] & 0x000000FF);
-                    uint8_t channel    = ((spiRxRingBuffer[dsp].payload[0] & 0x0000FF00) >> 8);
-                    uint8_t index      = ((spiRxRingBuffer[dsp].payload[0] & 0x00FF0000) >> 16);
+                    uint8_t classId = (spiRxRingBuffer[dsp].payload[0] & 0x000000FF);
+                    uint8_t channel = ((spiRxRingBuffer[dsp].payload[0] & 0x0000FF00) >> 8);
+                    uint8_t index = ((spiRxRingBuffer[dsp].payload[0] & 0x00FF0000) >> 16);
                     uint8_t valueCount = ((spiRxRingBuffer[dsp].payload[0] & 0xFF000000) >> 24);
 
                     eventBuffer.emplace_back(dsp, classId, channel, index, valueCount, &spiRxRingBuffer[dsp].payload[1]);
                     spiRxRingBuffer[dsp].state = LOOKING_FOR_START_MARKER; // reset state
-                }else{
+                }
+                else
+                {
                     // error: end-marker not found
                     spiRxRingBuffer[dsp].state = LOOKING_FOR_START_MARKER; // reset state anyway
                 }
@@ -1328,13 +1517,15 @@ void SPI::ProcessRxData(uint8_t dsp) {
     }
 }
 
-bool SPI::HasNextEvent(){
-//    if (!connected) return false; // this line prevents SPI-communication at the moment
+bool SPI::HasNextEvent()
+{
+    //    if (!connected) return false; // this line prevents SPI-communication at the moment
 
     return eventBuffer.size() > 0;
 }
 
-SpiEvent SPI::GetNextEvent(){
+SpiEvent SPI::GetNextEvent()
+{
     // oldest event first
     SpiEvent event = eventBuffer.front();
     eventBuffer.pop_front();

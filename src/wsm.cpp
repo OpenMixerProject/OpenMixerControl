@@ -1,26 +1,26 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
   GNU General Public License for more details.
-  
+
 
   This file offers a server for the XRemote-protocol
 
@@ -43,22 +43,24 @@ namespace OMC
 WSM::WSM(X32BaseParameter* basepar) : X32Base(basepar) {}
 
 int WSM::Init()
-{ 
+{
     ServerAddr.sin_family = AF_INET;
     ServerAddr.sin_addr.s_addr = INADDR_ANY;
     ServerAddr.sin_port = htons(53212);
 
-    if ((UdpHandle = socket(AF_INET, SOCK_DGRAM, 0)) < 0) {
+    if ((UdpHandle = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
+    {
         //fprintf(stderr, "Error on creating UDP-socket!");
         return -1;
     }
-    
-    if (bind(UdpHandle, (const struct sockaddr *)&ServerAddr, sizeof(ServerAddr)) < 0) {
+
+    if (bind(UdpHandle, (const struct sockaddr*)&ServerAddr, sizeof(ServerAddr)) < 0)
+    {
         //fprintf(stderr, "Error on binding UDP-socket!");
         close(UdpHandle);
         return -1;
     }
-    
+
     // debug
     //AddClient("192.168.188.109");
 
@@ -99,9 +101,8 @@ void WSM::SendCommand(String command, String ip)
         (char*)command.c_str(),
         command.length(),
         0,
-        (struct sockaddr *) &Addr,
-        sizeof(Addr)
-    );
+        (struct sockaddr*)&Addr,
+        sizeof(Addr));
 }
 
 }

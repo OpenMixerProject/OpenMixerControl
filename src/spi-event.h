@@ -5,7 +5,8 @@
 namespace OMC
 {
 
-class SpiEvent{
+class SpiEvent
+{
 
     public:
         uint8_t dsp;

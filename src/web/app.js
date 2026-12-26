@@ -2,9 +2,21 @@
 // Protocol: see web-server.h
 
 // MP_IDs, checked by static_assert in web-server.cpp. All other parameters are defined by the server (see "defs")
-const SELECTED = 24, SOLO_ACTIVE = 42, CLEAR_SOLO = 43, NAME = 72, COLOR = 74, INVERTED = 75, VOLUME = 78, MUTE = 80, SOLO = 81;
+const SELECTED = 24,
+  SOLO_ACTIVE = 42,
+  CLEAR_SOLO = 43,
+  NAME = 72,
+  COLOR = 74,
+  INVERTED = 75,
+  VOLUME = 78,
+  MUTE = 80,
+  SOLO = 81;
 
-const BUS = 48, MATRIX = 64, SUB = 71, DCA = 72, MAIN = 80;
+const BUS = 48,
+  MATRIX = 64,
+  SUB = 71,
+  DCA = 72,
+  MAIN = 80;
 const range = (first, count) => Array.from({ length: count }, (_, i) => first + i);
 const COLORS = ["#3b4148", "#e8463c", "#3fbf62", "#f2d23c", "#4b7bf0", "#e766c4", "#3cc9d6", "#f2f4f6"];
 
@@ -15,27 +27,42 @@ const create = (tag, className = "", content = "") => {
   element.textContent = content;
   return element;
 };
-const setText = (element, content) => { if (element.textContent !== content) element.textContent = content; };
+const setText = (element, content) => {
+  if (element.textContent !== content) element.textContent = content;
+};
 // Browsers suppress the "click" of a tap shortly after a swipe. This does not happen if the swipe is not a gesture for them
 const ownGestures = element => element.addEventListener("touchstart", event => event.preventDefault(), { passive: false });
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
-const values = {};                              // values[id][index] = text, as received
+const values = {}; // values[id][index] = text, as received
 const get = (id, index = 0) => values[id]?.[index] ?? "";
 const num = (id, index = 0) => +get(id, index) || 0;
 const isOn = (id, index = 0) => num(id, index) !== 0;
-const setValue = (id, index, value) => { (values[id] ??= [])[index] = String(value); };
+const setValue = (id, index, value) => {
+  (values[id] ??= [])[index] = String(value);
+};
 
-let defs = {};                                  // defs[name] = { id, kind, min, max, standard, decimals, log, title, options }
-let functions = null;                           // of the current channel: { index, bands, lowcut, gate, dyn, sends }
+let defs = {}; // defs[name] = { id, kind, min, max, standard, decimals, log, title, options }
+let functions = null; // of the current channel: { index, bands, lowcut, gate, dyn, sends }
 let samplerate = 48000;
-let xlrInputs = 32, xlrOutputs = 16;            // available connectors
-let role = 0;                                   // 0 = no login, 1 = view only, 2 = full access
+let xlrInputs = 32,
+  xlrOutputs = 16; // available connectors
+let role = 0; // 0 = no login, 1 = view only, 2 = full access
 
 // ---------------------------------------------------------------- settings of this device
 
-const load = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
-const store = (key, value) => { try { localStorage.setItem(key, value); } catch { } };
+const load = (key, fallback) => {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+const store = (key, value) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {}
+};
 
 let size = +load("size", innerWidth >= 1000 ? 16 : 8) === 16 ? 16 : 8;
 let first = +load("first", 0);
@@ -44,17 +71,20 @@ let view = load("view", "mixer");
 if (!["mixer", "channel", "meters", "routing", "effects", "screen"].includes(view)) view = "mixer";
 let tab = load("tab", "EQ");
 let meterTab = load("metertab", "Levels") === "RTA" ? "RTA" : "Levels";
-let target = 0;                                 // sends on fader: bus or matrix, 0 = off
+let target = 0; // sends on fader: bus or matrix, 0 = off
 let fine = false;
 
 // ---------------------------------------------------------------- connection
 
-let socket = null, lastMessage = 0, retry = 0, version = "";
+let socket = null,
+  lastMessage = 0,
+  retry = 0,
+  version = "";
 const text = new TextDecoder();
 
 function connect() {
   clearTimeout(retry);
-  const s = socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  const s = (socket = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"));
   s.binaryType = "arraybuffer";
   lastMessage = Date.now();
   s.onopen = () => {
@@ -62,8 +92,12 @@ function connect() {
     if (load("pin", "")) send(`p ${load("pin", "")}`);
     subscribe();
   };
-  s.onmessage = event => { if (s === socket) receive(new Uint8Array(event.data)); };
-  s.onclose = () => { if (s === socket) offline("Connection lost, reconnecting …", 1000); };
+  s.onmessage = event => {
+    if (s === socket) receive(new Uint8Array(event.data));
+  };
+  s.onclose = () => {
+    if (s === socket) offline("Connection lost, reconnecting …", 1000);
+  };
 }
 
 function offline(message, delay) {
@@ -88,13 +122,15 @@ function send(line) {
 function subscribe() {
   const visible = !document.hidden;
   const sendNumber = target >= MATRIX ? target - MATRIX : target - BUS;
-  send([
-    `m ${visible && (["mixer", "channel", "routing"].includes(view) || view === "meters" && meterTab === "Levels") ? 1 : 0}`,
-    `v ${visible && view === "screen" ? 1 : 0}`,
-    `c ${view === "channel" ? channel : -1}`,
-    `b ${view === "mixer" && target ? sendNumber : -1}`,
-    `g ${view === "effects" ? 3 : view === "routing" ? 1 : visible && rtaVisible() ? 4 : 0}`,
-  ].join("\n"));
+  send(
+    [
+      `m ${visible && (["mixer", "channel", "routing"].includes(view) || (view === "meters" && meterTab === "Levels")) ? 1 : 0}`,
+      `v ${visible && view === "screen" ? 1 : 0}`,
+      `c ${view === "channel" ? channel : -1}`,
+      `b ${view === "mixer" && target ? sendNumber : -1}`,
+      `g ${view === "effects" ? 3 : view === "routing" ? 1 : visible && rtaVisible() ? 4 : 0}`,
+    ].join("\n"),
+  );
 }
 
 // OMC sends something every second
@@ -112,7 +148,10 @@ function receive(data) {
         const match = /^(\d+) (\d+) (.*)$/.exec(line);
         if (!match) continue;
         const key = `${match[1]} ${match[2]}`;
-        if (touched.has(key)) { touched.get(key).late = match[3]; continue; }
+        if (touched.has(key)) {
+          touched.get(key).late = match[3];
+          continue;
+        }
         setValue(match[1], match[2], match[3]);
         changed.push([+match[1], +match[2]]);
       }
@@ -122,21 +161,27 @@ function receive(data) {
     }
     case "I": {
       const [display, width, height, rate, inputs, outputs, omc] = content().split(" ");
-      if (version && version !== omc) { location.reload(); return; } // OMC has been updated
+      if (version && version !== omc) {
+        location.reload();
+        return;
+      } // OMC has been updated
       version = omc;
       samplerate = +rate || 48000;
-      xlrInputs = +inputs; xlrOutputs = +outputs;
+      xlrInputs = +inputs;
+      xlrOutputs = +outputs;
       document.title = "OpenMixerControl " + version;
       document.querySelector("[data-view=screen]").hidden = display !== "1";
       if (display !== "1" && view === "screen") show("mixer");
-      canvas.width = +width; canvas.height = +height;
+      canvas.width = +width;
+      canvas.height = +height;
       break;
     }
     case "D":
       defs = {};
       for (const line of content().split("\n")) {
         const [name, id, kind, min, max, standard, decimals, log, title, ...options] = line.split("\t");
-        if (id) defs[name] = { id: +id, kind, min: +min, max: +max, standard: +standard, decimals: +decimals, log: log === "1", title, options };
+        if (id)
+          defs[name] = { id: +id, kind, min: +min, max: +max, standard: +standard, decimals: +decimals, log: log === "1", title, options };
       }
       showBank();
       if (view === "channel") showEditor();
@@ -169,11 +214,22 @@ function receive(data) {
       login(wait ? `Too many wrong attempts, wait ${wait} seconds` : "Wrong PIN");
       break;
     }
-    case "M": showMeters(data); break;
-    case "T": showSpectrum(data); break;
-    case "S": drawScreen(data); send("a"); break;
-    case "N": toast(`"${content()}" has no function in OpenMixerControl yet`); break;
-    case "F": offline("All connections are in use. Trying again …", 5000); break;
+    case "M":
+      showMeters(data);
+      break;
+    case "T":
+      showSpectrum(data);
+      break;
+    case "S":
+      drawScreen(data);
+      send("a");
+      break;
+    case "N":
+      toast(`"${content()}" has no function in OpenMixerControl yet`);
+      break;
+    case "F":
+      offline("All connections are in use. Trying again …", 5000);
+      break;
   }
 }
 
@@ -186,19 +242,25 @@ function login(message) {
 $("login").onsubmit = event => {
   event.preventDefault();
   const pin = $("pin").value.trim();
-  if (!/^\d{4,12}$/.test(pin)) { $("loginerror").textContent = "4 to 12 digits"; return; }
+  if (!/^\d{4,12}$/.test(pin)) {
+    $("loginerror").textContent = "4 to 12 digits";
+    return;
+  }
   store("pin", pin);
   $("pin").value = "";
   send(`p ${pin}`);
   subscribe();
 };
-$("lock").onclick = () => { store("pin", ""); offline("Locked", 100); };
+$("lock").onclick = () => {
+  store("pin", "");
+  offline("Locked", 100);
+};
 
 // ---------------------------------------------------------------- changes by the user
 
 // Values from the mixer must not overwrite a control as long as somebody touches it. The latest one is kept
 // and shown shortly after the release, because the answers to the own changes may still be on their way.
-const touched = new Map();                      // "id index" -> { until, late }
+const touched = new Map(); // "id index" -> { until, late }
 const hold = (id, index) => {
   if (role === 2) touched.set(`${id} ${index}`, { ...touched.get(`${id} ${index}`), until: Infinity });
 };
@@ -244,33 +306,43 @@ function reset(id, index) {
   send(`r ${id} ${index}`);
 }
 
-const command = line => { if (role === 2) send(line); };
+const command = line => {
+  if (role === 2) send(line);
+};
 
 // ---------------------------------------------------------------- scales and texts
 
 // same as Helper::Fadervalue2dBfs()
 function toDb(position) {
   if (position <= 0) return -100;
-  if (position >= .5) return position * 40 - 30;
-  return position > .25 ? position * 80 - 50 : position * 160 - 70;
+  if (position >= 0.5) return position * 40 - 30;
+  return position > 0.25 ? position * 80 - 50 : position * 160 - 70;
 }
 function toPosition(db) {
   const position = db >= -10 ? (db + 30) / 40 : db >= -30 ? (db + 50) / 80 : (db + 70) / 160;
   return clamp(position, 0, 1);
 }
 const signed = (value, decimals) => (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toFixed(decimals);
-const formatDb = db => db <= -70 ? "−∞" : signed(db, 1);
+const formatDb = db => (db <= -70 ? "−∞" : signed(db, 1));
 
 function format(def, value) {
   switch (def.kind) {
-    case "dB": return (def.min <= -100 ? formatDb(value) : def.min < 0 ? signed(value, 1) : value.toFixed(1)) + " dB";
-    case "Hz": return value >= 1000 ? (value / 1000).toFixed(2) + " kHz" : value.toFixed(def.decimals ? 2 : 0) + " Hz";
-    case "ms": return value.toFixed(value < 10 ? 1 : 0) + " ms";
-    case "s": return value.toFixed(value < 10 ? 1 : 0) + " s";
-    case "%": return (value * 100).toFixed(0) + " %";
-    case "pan": return value < 0 ? "L " + -value : value > 0 ? "R " + value : "Center";
-    case "slope": return value + " dB/oct";
-    case "list": return def.options[value] ?? "";
+    case "dB":
+      return (def.min <= -100 ? formatDb(value) : def.min < 0 ? signed(value, 1) : value.toFixed(1)) + " dB";
+    case "Hz":
+      return value >= 1000 ? (value / 1000).toFixed(2) + " kHz" : value.toFixed(def.decimals ? 2 : 0) + " Hz";
+    case "ms":
+      return value.toFixed(value < 10 ? 1 : 0) + " ms";
+    case "s":
+      return value.toFixed(value < 10 ? 1 : 0) + " s";
+    case "%":
+      return (value * 100).toFixed(0) + " %";
+    case "pan":
+      return value < 0 ? "L " + -value : value > 0 ? "R " + value : "Center";
+    case "slope":
+      return value + " dB/oct";
+    case "list":
+      return def.options[value] ?? "";
   }
   return def.log ? value.toFixed(1) + " : 1" : value.toFixed(def.decimals);
 }
@@ -289,7 +361,7 @@ function valueToKnob(def, value) {
   return def.kind === "ms" || def.kind === "s" ? Math.cbrt(position) : position;
 }
 function roundValue(def, value) {
-  if (def.kind === "pan" || def.kind === "" && !def.decimals) return Math.round(value);
+  if (def.kind === "pan" || (def.kind === "" && !def.decimals)) return Math.round(value);
   if (def.kind === "%") return Math.round(value * 100) / 100;
   if (def.kind === "Hz" && !def.decimals) return value >= 1000 ? Math.round(value / 10) * 10 : Math.round(value);
   const steps = 10 ** Math.max(1, def.decimals);
@@ -298,8 +370,9 @@ function roundValue(def, value) {
 
 // ---------------------------------------------------------------- strips with fader
 
-let strips = [], sendStrips = [];
-const CAP = 24;                                 // half height of the fader cap
+let strips = [],
+  sendStrips = [];
+const CAP = 24; // half height of the fader cap
 
 function drawName(element, source) {
   const color = num(COLOR, source);
@@ -314,12 +387,13 @@ class Strip {
   // source: channel of the name, color and meter. index: channel of the fader
   constructor(parent, { source, index = source, level = VOLUME, buttons = true, tap = null, onName = null }) {
     Object.assign(this, { source, index, level, tap, pointer: null, position: 0, levels: [] });
-    const element = this.element = create("div", "strip");
+    const element = (this.element = create("div", "strip"));
     element.innerHTML = `<button class="name"></button>
       ${buttons ? `<button class="solo">Solo</button><div class="leds"><span class="gate">G</span><span class="comp">C</span></div>` : ""}
       <div class="track">${buttons ? '<div class="meter"><i></i></div>'.repeat(source === MAIN ? 2 : 1) : ""}<div class="slot"><div class="cap"></div></div></div>
       <div class="value"></div>${buttons ? '<button class="mute">Mute</button>' : ""}`;
-    for (const name of ["name", "solo", "gate", "comp", "track", "slot", "cap", "value", "mute"]) this[name] = element.querySelector("." + name);
+    for (const name of ["name", "solo", "gate", "comp", "track", "slot", "cap", "value", "mute"])
+      this[name] = element.querySelector("." + name);
     this.bars = [...element.querySelectorAll(".meter i")];
 
     for (const db of [10, 5, 0, -5, -10, -20, -30, -50]) {
@@ -366,7 +440,9 @@ class Strip {
     this.update(level, index);
   }
 
-  top(position) { return `calc(${CAP}px + (100% - ${2 * CAP}px) * ${1 - position})`; }
+  top(position) {
+    return `calc(${CAP}px + (100% - ${2 * CAP}px) * ${1 - position})`;
+  }
 
   release() {
     if (this.pointer === null) return;
@@ -401,12 +477,18 @@ class Strip {
   }
 }
 
-const meter = { level: 0, gate: 0, dyn: 0 };    // of the current channel
+const meter = { level: 0, gate: 0, dyn: 0 }; // of the current channel
 
 function showMeters(data) {
-  if (view === "routing") { showSignals(data); return; }
-  if (view === "meters") { showBridge(data); return; }
-  const levels = source => source === MAIN ? [data[1], data[2]] : [source === SUB ? data[3] : data[4 + source * 3]];
+  if (view === "routing") {
+    showSignals(data);
+    return;
+  }
+  if (view === "meters") {
+    showBridge(data);
+    return;
+  }
+  const levels = source => (source === MAIN ? [data[1], data[2]] : [source === SUB ? data[3] : data[4 + source * 3]]);
   for (const strip of view === "channel" ? channelStrip : strips) {
     const i = 4 + strip.source * 3;
     strip.setMeter(levels(strip.source), data[i + 1], data[i + 2]);
@@ -420,9 +502,25 @@ function showMeters(data) {
 // ---------------------------------------------------------------- mixer
 
 function pages() {
-  const banks = !target ? [["CH", range(0, 32)], ["AUX", range(32, 8)], ["FX Ret", range(40, 8)], ["BUS", range(BUS, 16)], ["Matrix", [...range(MATRIX, 6), SUB]], ["DCA", range(DCA, 8)]]
-    : target < MATRIX ? [["CH", range(0, 32)], ["AUX", range(32, 8)], ["FX Ret", range(40, 8)]]
-    : [["BUS", range(BUS, 16)], ["Main", [MAIN, SUB]]];
+  const banks = !target
+    ? [
+        ["CH", range(0, 32)],
+        ["AUX", range(32, 8)],
+        ["FX Ret", range(40, 8)],
+        ["BUS", range(BUS, 16)],
+        ["Matrix", [...range(MATRIX, 6), SUB]],
+        ["DCA", range(DCA, 8)],
+      ]
+    : target < MATRIX
+      ? [
+          ["CH", range(0, 32)],
+          ["AUX", range(32, 8)],
+          ["FX Ret", range(40, 8)],
+        ]
+      : [
+          ["BUS", range(BUS, 16)],
+          ["Main", [MAIN, SUB]],
+        ];
   const result = [];
   for (const [name, channels] of banks) {
     for (let i = 0; i < channels.length; i += size) {
@@ -436,11 +534,17 @@ function pages() {
 function showBank() {
   const list = pages();
   const page = list.find(p => p.channels.includes(first)) ?? list[0];
-  $("banks").replaceChildren(...list.map(p => {
-    const button = create("button", p === page ? "on" : "", p.label);
-    button.onclick = () => { first = p.channels[0]; store("first", first); showBank(); };
-    return button;
-  }));
+  $("banks").replaceChildren(
+    ...list.map(p => {
+      const button = create("button", p === page ? "on" : "", p.label);
+      button.onclick = () => {
+        first = p.channels[0];
+        store("first", first);
+        showBank();
+      };
+      return button;
+    }),
+  );
 
   for (const strip of strips) strip.release();
   $("strips").replaceChildren();
@@ -468,32 +572,48 @@ function setTarget(value) {
 // items: { label, source: channel for name and color, on, disabled, action }
 function pick(title, items) {
   $("pickertitle").textContent = title;
-  $("targets").replaceChildren(...items.map(item => {
-    const button = create("button", item.source === undefined ? "" : "name", item.label);
-    if (item.source !== undefined) drawName(button, item.source);
-    button.classList.toggle("on", !!item.on);
-    button.disabled = !!item.disabled;
-    button.onclick = () => { $("picker").hidden = true; item.action(); };
-    return button;
-  }));
+  $("targets").replaceChildren(
+    ...items.map(item => {
+      const button = create("button", item.source === undefined ? "" : "name", item.label);
+      if (item.source !== undefined) drawName(button, item.source);
+      button.classList.toggle("on", !!item.on);
+      button.disabled = !!item.disabled;
+      button.onclick = () => {
+        $("picker").hidden = true;
+        item.action();
+      };
+      return button;
+    }),
+  );
   $("picker").classList.toggle("many", items.length > 40);
   $("picker").hidden = false;
 }
 $("sends").onclick = () => {
-  if (target) { setTarget(0); return; }
-  pick("Faders control the sends to", [...range(BUS, 16), ...range(MATRIX, 6)].map(bus => ({ source: bus, action: () => setTarget(bus) })));
+  if (target) {
+    setTarget(0);
+    return;
+  }
+  pick(
+    "Faders control the sends to",
+    [...range(BUS, 16), ...range(MATRIX, 6)].map(bus => ({ source: bus, action: () => setTarget(bus) })),
+  );
 };
-$("picker").onclick = event => { if (event.target === $("picker")) $("picker").hidden = true; };
+$("picker").onclick = event => {
+  if (event.target === $("picker")) $("picker").hidden = true;
+};
 
 // ---------------------------------------------------------------- controls of the current view
 
-let controls = [];                              // { id, index, update() }
+let controls = []; // { id, index, update() }
 
 // a row with controls or other elements
 function addRow(parent, ...items) {
   const element = create("div", "row");
   for (const item of items) {
-    if (item.update) { controls.push(item); item.update(); }
+    if (item.update) {
+      controls.push(item);
+      item.update();
+    }
     element.append(item.element ?? item);
   }
   parent.append(element);
@@ -510,42 +630,53 @@ class Switch {
       else toggle(this.id, index);
     };
   }
-  update() { this.element.classList.toggle("on", isOn(this.id, this.index)); }
+  update() {
+    this.element.classList.toggle("on", isOn(this.id, this.index));
+  }
 }
 
 // index can be a list: all of them get the value, the first one is shown
 class Select {
   constructor(name, indexes = channel, label = "") {
-    const all = [indexes].flat(), index = all[0];
+    const all = [indexes].flat(),
+      index = all[0];
     const def = defs[name];
     this.id = def.id;
     this.index = index;
     this.element = create("label", "select", label);
     this.select = document.createElement("select");
-    const options = def.kind === "slope" ? [6, 12, 18, 24].map(value => [value, format(def, value)]) : def.options.map((option, i) => [i, option]);
+    const options =
+      def.kind === "slope" ? [6, 12, 18, 24].map(value => [value, format(def, value)]) : def.options.map((option, i) => [i, option]);
     for (const [value, title] of options) this.select.add(new Option(title, value));
-    this.select.onchange = () => { for (const i of all) edit(this.id, i, +this.select.value); this.update(); };
+    this.select.onchange = () => {
+      for (const i of all) edit(this.id, i, +this.select.value);
+      this.update();
+    };
     this.element.append(this.select);
     this.update();
   }
-  update() { this.select.value = num(this.id, this.index); }
+  update() {
+    this.select.value = num(this.id, this.index);
+  }
 }
 
 // drag up or right = more, double tap = default. index can be a list, see Select
 class Knob {
   constructor(name, label = defs[name].title, indexes = channel) {
     const all = [indexes].flat();
-    const def = this.def = defs[name];
+    const def = (this.def = defs[name]);
     this.id = def.id;
     this.index = all[0];
     this.position = 0;
-    const element = this.element = create("div", "knob");
+    const element = (this.element = create("div", "knob"));
     this.dial = create("div", "dial");
     this.dial.append(create("i"));
     this.value = create("b");
     element.append(create("span", "", label), this.dial, this.value);
 
-    let last = 0, moved = false, lastTap = 0;
+    let last = 0,
+      moved = false,
+      lastTap = 0;
     this.pointer = null;
     const at = event => event.clientX - event.clientY;
     ownGestures(element);
@@ -587,11 +718,21 @@ class Knob {
 
 // ---------------------------------------------------------------- channel
 
-let channelStrip = [];                          // the strip on the left side
-let band = 1;                                   // selected EQ-band, 0 = lowcut
+let channelStrip = []; // the strip on the left side
+let band = 1; // selected EQ-band, 0 = lowcut
 const TABS = { Config: "", Gate: "gate", Dynamics: "dyn", EQ: "eq", Sends: "" };
 
-const hasTab = name => functions && (name === "EQ" ? functions.bands > 0 : name === "Gate" ? functions.gate : name === "Dynamics" ? functions.dyn : name === "Sends" ? functions.sends > 0 : true);
+const hasTab = name =>
+  functions &&
+  (name === "EQ"
+    ? functions.bands > 0
+    : name === "Gate"
+      ? functions.gate
+      : name === "Dynamics"
+        ? functions.dyn
+        : name === "Sends"
+          ? functions.sends > 0
+          : true);
 const param = (name, index = channel) => num(defs[name]?.id, index);
 const change = (name, value) => edit(defs[name].id, channel, roundValue(defs[name], clamp(value, defs[name].min, defs[name].max)));
 
@@ -599,7 +740,10 @@ function openChannel(index) {
   channel = index;
   store("channel", channel);
   if (view !== "channel") show("channel");
-  else { showEditor(); subscribe(); }
+  else {
+    showEditor();
+    subscribe();
+  }
 }
 
 function showEditor() {
@@ -614,14 +758,21 @@ function showEditor() {
   // the server sends the functions of the channel first
   const ready = functions?.index === channel && defs.eq;
   const active = ready && hasTab(tab) ? tab : "Config";
-  $("subtabs").replaceChildren(...Object.keys(TABS).map(name => {
-    const button = create("button", ready && name === active ? "on" : "", name);
-    button.disabled = !ready || !hasTab(name);
-    if (TABS[name]) button.append(create("i", "dot"));
-    button.dataset.tab = name;
-    button.onclick = () => { tab = name; store("tab", tab); showEditor(); subscribe(); };
-    return button;
-  }));
+  $("subtabs").replaceChildren(
+    ...Object.keys(TABS).map(name => {
+      const button = create("button", ready && name === active ? "on" : "", name);
+      button.disabled = !ready || !hasTab(name);
+      if (TABS[name]) button.append(create("i", "dot"));
+      button.dataset.tab = name;
+      button.onclick = () => {
+        tab = name;
+        store("tab", tab);
+        showEditor();
+        subscribe();
+      };
+      return button;
+    }),
+  );
   drawDots();
 
   if (ready) followAnalyzer(active === "EQ");
@@ -638,14 +789,27 @@ function showEditor() {
       if (!band && !functions.lowcut) band = 1;
       const bands = range(functions.lowcut ? 0 : 1, functions.bands + (functions.lowcut ? 1 : 0)).map(i => {
         const button = create("button", i === band ? "on" : "", i ? String(i) : "Low Cut");
-        button.onclick = () => { band = i; showEditor(); };
+        button.onclick = () => {
+          band = i;
+          showEditor();
+        };
         return button;
       });
       const analyzer = create("button", "switch" + (rtaEq ? " on" : ""), "RTA");
       analyzer.title = "Spectrum of this channel. The analyzer of the mixer is switched to this channel as long as it is shown";
-      analyzer.onclick = () => { rtaEq = !rtaEq; showEditor(); subscribe(); };
+      analyzer.onclick = () => {
+        rtaEq = !rtaEq;
+        showEditor();
+        subscribe();
+      };
       row(new Switch("eq", "EQ On"), ...bands, analyzer, ...(rtaEq ? [new Select("route.out.tap", RTA_OUTPUT)] : []));
-      if (band) row(new Knob(`eq${band}.freq`, "Frequency"), new Knob(`eq${band}.gain`, "Gain"), new Knob(`eq${band}.q`, "Q"), new Select(`eq${band}.type`, channel, "Type"));
+      if (band)
+        row(
+          new Knob(`eq${band}.freq`, "Frequency"),
+          new Knob(`eq${band}.gain`, "Gain"),
+          new Knob(`eq${band}.q`, "Q"),
+          new Select(`eq${band}.type`, channel, "Type"),
+        );
       else row(new Switch("lowcut", "Low Cut On"), new Knob("lowcut.freq", "Frequency"), new Select("lowcut.slope", channel, "Slope"));
       break;
     }
@@ -659,8 +823,17 @@ function showEditor() {
       break;
     case "Sends": {
       const base = functions.sends > 6 ? BUS : MATRIX;
-      sendStrips = range(0, functions.sends).map(i => new Strip($("sendlist"),
-        { source: base + i, index: channel, level: defs[`send${i + 1}`].id, buttons: false, tap: `send${i + 1}.tap`, onName: () => openChannel(base + i) }));
+      sendStrips = range(0, functions.sends).map(
+        i =>
+          new Strip($("sendlist"), {
+            source: base + i,
+            index: channel,
+            level: defs[`send${i + 1}`].id,
+            buttons: false,
+            tap: `send${i + 1}.tap`,
+            onName: () => openChannel(base + i),
+          }),
+      );
       break;
     }
     case "Config": {
@@ -673,9 +846,16 @@ function showEditor() {
         return button;
       });
       row(rename, ...swatches, new Switch("inverted", "Inverted"));
-      if (functions.lowcut) row(new Knob("gain"), new Switch("phantom", "48 V", "Switch on phantom power (48 V)?"), new Switch("phase", "Phase ø"), new Select("insert", channel, "Insert"));
+      if (functions.lowcut)
+        row(
+          new Knob("gain"),
+          new Switch("phantom", "48 V", "Switch on phantom power (48 V)?"),
+          new Switch("phase", "Phase ø"),
+          new Select("insert", channel, "Insert"),
+        );
       else if (channel < DCA || channel === MAIN) row(new Select("insert", channel, "Insert"));
-      if (channel < MATRIX) row(new Knob("pan"), new Switch("lr", "Main L/R"), new Knob("sub.level", "M/C Level"), new Switch("sub", "M/C"));
+      if (channel < MATRIX)
+        row(new Knob("pan"), new Switch("lr", "Main L/R"), new Knob("sub.level", "M/C Level"), new Switch("sub", "M/C"));
       else if (channel < SUB - 1) row(new Knob("pan"), new Switch("link", "Stereo Link"));
       if (channel < DCA || channel === MAIN) {
         row(create("span", "title", "Mute Groups"), ...range(1, 6).map(i => new Switch(`mutegroup${i}`, String(i))));
@@ -715,17 +895,25 @@ function update(id, index) {
   drawGraph();
 }
 
-$("size").onclick = () => { size = size === 16 ? 8 : 16; store("size", size); showBank(); };
-$("fine").onclick = () => { fine = !fine; $("fine").classList.toggle("on", fine); };
+$("size").onclick = () => {
+  size = size === 16 ? 8 : 16;
+  store("size", size);
+  showBank();
+};
+$("fine").onclick = () => {
+  fine = !fine;
+  $("fine").classList.toggle("on", fine);
+};
 $("clearsolo").onclick = () => command(`t ${CLEAR_SOLO} 0`);
 $("fullscreen").hidden = !document.documentElement.requestFullscreen;
-$("fullscreen").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+$("fullscreen").onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 
 // ---------------------------------------------------------------- graphs
 
-const graph = $("graph"), pen = graph.getContext("2d");
+const graph = $("graph"),
+  pen = graph.getContext("2d");
 let graphRequested = false;
-let area = { x: 0, y: 0, w: 1, h: 1 };          // of the diagram within the canvas
+let area = { x: 0, y: 0, w: 1, h: 1 }; // of the diagram within the canvas
 
 function drawGraph() {
   if (graphRequested || view !== "channel") return;
@@ -733,7 +921,9 @@ function drawGraph() {
   requestAnimationFrame(() => {
     graphRequested = false;
     if (graph.hidden || !functions || functions.index !== channel) return;
-    const scale = devicePixelRatio || 1, w = graph.clientWidth, h = graph.clientHeight;
+    const scale = devicePixelRatio || 1,
+      w = graph.clientWidth,
+      h = graph.clientHeight;
     if (graph.width !== Math.round(w * scale)) graph.width = Math.round(w * scale);
     if (graph.height !== Math.round(h * scale)) graph.height = Math.round(h * scale);
     pen.setTransform(scale, 0, 0, scale, 0, 0);
@@ -747,7 +937,7 @@ new ResizeObserver(drawGraph).observe(graph);
 
 function line(points, color, width, dash = []) {
   pen.beginPath();
-  points.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y));
+  points.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)));
   pen.strokeStyle = color;
   pen.lineWidth = width;
   pen.setLineDash(dash);
@@ -763,47 +953,66 @@ function label(content, x, y, align = "left", color = "#97a1ac") {
 
 // Coefficients [a0, a1, a2, b1, b2] of a filter, same as FxMath::RecalcFilterCoefficients_PEQ()
 function biquad(type, frequency, gain, q) {
-  const V = 10 ** (Math.abs(gain) / 20), K = Math.tan(Math.PI * frequency / samplerate), K2 = K * K;
-  const R = Math.SQRT2 * K, RV = Math.sqrt(2 * V) * K, kq = K / q;
+  const V = 10 ** (Math.abs(gain) / 20),
+    K = Math.tan((Math.PI * frequency) / samplerate),
+    K2 = K * K;
+  const R = Math.SQRT2 * K,
+    RV = Math.sqrt(2 * V) * K,
+    kq = K / q;
   const norm = (n, list) => list.map(value => value / n);
-  const plain = 1 + kq + K2, poles = [2 * (K2 - 1), 1 - kq + K2];
+  const plain = 1 + kq + K2,
+    poles = [2 * (K2 - 1), 1 - kq + K2];
   switch (type) {
-    case 0: return norm(plain, [1 - kq + K2, 2 * (K2 - 1), plain, 2 * (K2 - 1), 1 - kq + K2]);
+    case 0:
+      return norm(plain, [1 - kq + K2, 2 * (K2 - 1), plain, 2 * (K2 - 1), 1 - kq + K2]);
     case 1: {
-      const strong = [1 + V * kq + K2, 2 * (K2 - 1), 1 - V * kq + K2], weak = [plain, ...poles];
+      const strong = [1 + V * kq + K2, 2 * (K2 - 1), 1 - V * kq + K2],
+        weak = [plain, ...poles];
       const [zero, pole] = gain >= 0 ? [strong, weak] : [weak, strong];
       return norm(pole[0], [...zero, pole[1], pole[2]]);
     }
     case 2: {
-      const strong = [1 + RV + V * K2, 2 * (V * K2 - 1), 1 - RV + V * K2], weak = [1 + R + K2, 2 * (K2 - 1), 1 - R + K2];
+      const strong = [1 + RV + V * K2, 2 * (V * K2 - 1), 1 - RV + V * K2],
+        weak = [1 + R + K2, 2 * (K2 - 1), 1 - R + K2];
       const [zero, pole] = gain >= 0 ? [strong, weak] : [weak, strong];
       return norm(pole[0], [...zero, pole[1], pole[2]]);
     }
     case 3: {
-      const strong = [V + RV + K2, 2 * (K2 - V), V - RV + K2], weak = [1 + R + K2, 2 * (K2 - 1), 1 - R + K2];
+      const strong = [V + RV + K2, 2 * (K2 - V), V - RV + K2],
+        weak = [1 + R + K2, 2 * (K2 - 1), 1 - R + K2];
       const [zero, pole] = gain >= 0 ? [strong, weak] : [weak, strong];
       return norm(pole[0], [...zero, pole[1], pole[2]]);
     }
-    case 4: return norm(plain, [kq, 0, -kq, ...poles]);
-    case 5: return norm(plain, [1 + K2, 2 * (K2 - 1), 1 + K2, ...poles]);
-    case 6: return norm(plain, [K2, 2 * K2, K2, ...poles]);
-    default: return norm(plain, [1, -2, 1, ...poles]);
+    case 4:
+      return norm(plain, [kq, 0, -kq, ...poles]);
+    case 5:
+      return norm(plain, [1 + K2, 2 * (K2 - 1), 1 + K2, ...poles]);
+    case 6:
+      return norm(plain, [K2, 2 * K2, K2, ...poles]);
+    default:
+      return norm(plain, [1, -2, 1, ...poles]);
   }
 }
 
 // same as FxMath::CalcChannelLowcut()
 function lowcut(frequency, slope) {
-  const K = Math.tan(Math.PI * frequency / samplerate);
+  const K = Math.tan((Math.PI * frequency) / samplerate);
   switch (Math.floor(slope / 6)) {
-    case 1: { const c = 1 / (1 + 2 * Math.PI * frequency / samplerate); return [[c, -c, 0, -c, 0]]; }
-    case 2: return [biquad(7, frequency, 0, Math.SQRT1_2)];
-    case 3: return [[1 / (1 + K), -1 / (1 + K), 0, (K - 1) / (K + 1), 0], biquad(7, frequency, 0, 1)];
-    default: return [biquad(7, frequency, 0, .5411961), biquad(7, frequency, 0, 1.30656296)];
+    case 1: {
+      const c = 1 / (1 + (2 * Math.PI * frequency) / samplerate);
+      return [[c, -c, 0, -c, 0]];
+    }
+    case 2:
+      return [biquad(7, frequency, 0, Math.SQRT1_2)];
+    case 3:
+      return [[1 / (1 + K), -1 / (1 + K), 0, (K - 1) / (K + 1), 0], biquad(7, frequency, 0, 1)];
+    default:
+      return [biquad(7, frequency, 0, 0.5411961), biquad(7, frequency, 0, 1.30656296)];
   }
 }
 
 function response(filters, frequency) {
-  const phi = Math.sin(Math.PI * frequency / samplerate) ** 2;
+  const phi = Math.sin((Math.PI * frequency) / samplerate) ** 2;
   const part = (a, b, c) => (a + b + c) ** 2 - 4 * phi * (a * b + 4 * a * c + b * c - 4 * a * c * phi);
   let magnitude = 1;
   for (const [a0, a1, a2, b1, b2] of filters) magnitude *= part(a0, a1, a2) / part(1, b1, b2);
@@ -811,32 +1020,49 @@ function response(filters, frequency) {
 }
 
 const EQ_RANGE = 18;
-const eqX = frequency => area.x + area.w * Math.log10(frequency / 20) / 3;
-const eqY = db => area.y + area.h * (.5 - db / EQ_RANGE / 2);
+const eqX = frequency => area.x + (area.w * Math.log10(frequency / 20)) / 3;
+const eqY = db => area.y + area.h * (0.5 - db / EQ_RANGE / 2);
 const hasGain = i => [1, 2, 3].includes(param(`eq${i}.type`));
-const handle = i => i ? [eqX(param(`eq${i}.freq`)), eqY(hasGain(i) ? param(`eq${i}.gain`) : 0)] : [eqX(param("lowcut.freq")), eqY(-12)];
+const handle = i => (i ? [eqX(param(`eq${i}.freq`)), eqY(hasGain(i) ? param(`eq${i}.gain`) : 0)] : [eqX(param("lowcut.freq")), eqY(-12)]);
 
 function eqFilters(all) {
   const filters = [];
   if (functions.lowcut && (all || param("lowcut"))) filters.push(...lowcut(Math.max(20, param("lowcut.freq")), param("lowcut.slope")));
-  if (all || param("eq")) for (let i = 1; i <= functions.bands; i++) filters.push(biquad(param(`eq${i}.type`), param(`eq${i}.freq`), param(`eq${i}.gain`), param(`eq${i}.q`)));
+  if (all || param("eq"))
+    for (let i = 1; i <= functions.bands; i++)
+      filters.push(biquad(param(`eq${i}.type`), param(`eq${i}.freq`), param(`eq${i}.gain`), param(`eq${i}.q`)));
   return filters;
 }
 
 function drawEq(w, h) {
   area = { x: 34, y: 8, w: w - 46, h: h - 28 };
   for (const f of [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000]) {
-    line([[eqX(f), area.y], [eqX(f), area.y + area.h]], "#2d343c", 1);
+    line(
+      [
+        [eqX(f), area.y],
+        [eqX(f), area.y + area.h],
+      ],
+      "#2d343c",
+      1,
+    );
     label(f >= 1000 ? f / 1000 + "k" : f, eqX(f), h - 5, "center");
   }
   for (const db of [-15, -10, -5, 0, 5, 10, 15]) {
-    line([[area.x, eqY(db)], [area.x + area.w, eqY(db)]], db ? "#2d343c" : "#5b646e", 1);
+    line(
+      [
+        [area.x, eqY(db)],
+        [area.x + area.w, eqY(db)],
+      ],
+      db ? "#2d343c" : "#5b646e",
+      1,
+    );
     label(signed(db, 0), area.x - 5, eqY(db) + 4, "right");
   }
 
   const curve = filters => {
     const points = [];
-    for (let x = 0; x <= area.w; x += 2) points.push([area.x + x, clamp(eqY(response(filters, 20 * 1000 ** (x / area.w))), area.y - 5, area.y + area.h + 5)]);
+    for (let x = 0; x <= area.w; x += 2)
+      points.push([area.x + x, clamp(eqY(response(filters, 20 * 1000 ** (x / area.w))), area.y - 5, area.y + area.h + 5)]);
     return points;
   };
   pen.save();
@@ -852,7 +1078,7 @@ function drawEq(w, h) {
     const [x, y] = handle(i);
     pen.beginPath();
     pen.arc(x, y, i === band ? 17 : 13, 0, 7);
-    pen.fillStyle = param(i ? "eq" : "lowcut") ? (i === band ? "#f0a020" : "#8a6420") : (i === band ? "#97a1ac" : "#4a535d");
+    pen.fillStyle = param(i ? "eq" : "lowcut") ? (i === band ? "#f0a020" : "#8a6420") : i === band ? "#97a1ac" : "#4a535d";
     pen.fill();
     pen.strokeStyle = "#fff";
     pen.lineWidth = i === band ? 2 : 1;
@@ -865,11 +1091,28 @@ function drawEq(w, h) {
 function dynamicsCurve() {
   if (tab === "Gate") {
     const mode = param("gate.mode");
-    return { threshold: param("gate.threshold"), direction: mode === 4 ? 1 : -1, slope: [100, 1, 2, 3, 100][mode], knee: 0, limit: param("gate.range"), wet: 1, dry: 0 };
+    return {
+      threshold: param("gate.threshold"),
+      direction: mode === 4 ? 1 : -1,
+      slope: [100, 1, 2, 3, 100][mode],
+      knee: 0,
+      limit: param("gate.range"),
+      wet: 1,
+      dry: 0,
+    };
   }
-  const ratio = Math.max(1, param("dyn.ratio")), mix = param("dyn.mix"), expander = param("dyn.mode") === 1;
-  return { threshold: param("dyn.threshold"), direction: expander ? -1 : 1, slope: expander ? ratio - 1 : 1 - 1 / ratio, knee: param("dyn.knee") * 4,
-    limit: 120, wet: mix * 10 ** (param("dyn.makeup") / 20), dry: 1 - mix };
+  const ratio = Math.max(1, param("dyn.ratio")),
+    mix = param("dyn.mix"),
+    expander = param("dyn.mode") === 1;
+  return {
+    threshold: param("dyn.threshold"),
+    direction: expander ? -1 : 1,
+    slope: expander ? ratio - 1 : 1 - 1 / ratio,
+    knee: param("dyn.knee") * 4,
+    limit: 120,
+    wet: mix * 10 ** (param("dyn.makeup") / 20),
+    dry: 1 - mix,
+  };
 }
 function dynamicsOutput(curve, input) {
   let over = curve.direction * (input - curve.threshold);
@@ -880,19 +1123,51 @@ function dynamicsOutput(curve, input) {
 }
 
 function drawDynamics(w, h) {
-  const min = tab === "Gate" ? -80 : -60, on = param(TABS[tab]);
+  const min = tab === "Gate" ? -80 : -60,
+    on = param(TABS[tab]);
   area = { x: 34, y: 8, w: w - 116, h: h - 28 };
-  const X = db => area.x + area.w * (1 - db / min), Y = db => area.y + area.h * db / min;
+  const X = db => area.x + area.w * (1 - db / min),
+    Y = db => area.y + (area.h * db) / min;
   for (let db = min; db <= 0; db += 10) {
-    line([[X(db), area.y], [X(db), area.y + area.h]], "#2d343c", 1);
-    line([[area.x, Y(db)], [area.x + area.w, Y(db)]], "#2d343c", 1);
+    line(
+      [
+        [X(db), area.y],
+        [X(db), area.y + area.h],
+      ],
+      "#2d343c",
+      1,
+    );
+    line(
+      [
+        [area.x, Y(db)],
+        [area.x + area.w, Y(db)],
+      ],
+      "#2d343c",
+      1,
+    );
     label(signed(db, 0), X(db), h - 5, "center");
     label(signed(db, 0), area.x - 5, Y(db) + 4, "right");
   }
-  line([[X(min), Y(min)], [X(0), Y(0)]], "#4a535d", 1, [4, 4]);
+  line(
+    [
+      [X(min), Y(min)],
+      [X(0), Y(0)],
+    ],
+    "#4a535d",
+    1,
+    [4, 4],
+  );
 
   const curve = dynamicsCurve();
-  line([[X(curve.threshold), area.y], [X(curve.threshold), area.y + area.h]], "#e9edf1", 1, [6, 4]);
+  line(
+    [
+      [X(curve.threshold), area.y],
+      [X(curve.threshold), area.y + area.h],
+    ],
+    "#e9edf1",
+    1,
+    [6, 4],
+  );
   const points = [];
   for (let x = 0; x <= area.w; x += 2) points.push([area.x + x, Y(dynamicsOutput(curve, min * (1 - x / area.w)))]);
   pen.save();
@@ -912,12 +1187,13 @@ function drawDynamics(w, h) {
   pen.restore();
 
   // gain reduction 0..30dB
-  const reduction = tab === "Gate" ? meter.gate : meter.dyn, x = w - 34;
+  const reduction = tab === "Gate" ? meter.gate : meter.dyn,
+    x = w - 34;
   pen.fillStyle = "#0c0e10";
   pen.fillRect(x, area.y, 24, area.h);
   pen.fillStyle = tab === "Gate" ? "#2f9e52" : "#f0a020";
   pen.fillRect(x, area.y, 24, area.h * Math.min(1, reduction / 30));
-  for (const db of [0, 10, 20, 30]) label(db, x - 5, area.y + area.h * db / 30 + (db ? 0 : 10), "right");
+  for (const db of [0, 10, 20, 30]) label(db, x - 5, area.y + (area.h * db) / 30 + (db ? 0 : 10), "right");
   label("GR " + reduction.toFixed(1), w - 6, h - 5, "right", "#e9edf1");
 }
 
@@ -925,27 +1201,46 @@ function drawDynamics(w, h) {
 const fingers = new Map();
 let drag = null;
 
-const distance = () => { const [a, b] = [...fingers.values()]; return Math.max(30, Math.hypot(a.x - b.x, a.y - b.y)); };
-const dragNames = () => tab !== "EQ" ? [TABS[tab] + ".threshold"] : band ? [`eq${band}.freq`, `eq${band}.gain`, `eq${band}.q`] : ["lowcut.freq"];
+const distance = () => {
+  const [a, b] = [...fingers.values()];
+  return Math.max(30, Math.hypot(a.x - b.x, a.y - b.y));
+};
+const dragNames = () =>
+  tab !== "EQ" ? [TABS[tab] + ".threshold"] : band ? [`eq${band}.freq`, `eq${band}.gain`, `eq${band}.q`] : ["lowcut.freq"];
 
 ownGestures(graph);
 graph.onpointerdown = event => {
   if (role !== 2 || fingers.size > 1) return;
-  const box = graph.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+  const box = graph.getBoundingClientRect(),
+    x = event.clientX - box.left,
+    y = event.clientY - box.top;
   if (tab === "EQ" && !fingers.size) {
-    let best = 48, nearest = -1;
+    let best = 48,
+      nearest = -1;
     for (let i = functions.lowcut ? 0 : 1; i <= functions.bands; i++) {
-      const [hx, hy] = handle(i), away = Math.hypot(hx - x, hy - y) - (i === band ? 6 : 0);
-      if (away < best) { best = away; nearest = i; }
+      const [hx, hy] = handle(i),
+        away = Math.hypot(hx - x, hy - y) - (i === band ? 6 : 0);
+      if (away < best) {
+        best = away;
+        nearest = i;
+      }
     }
     if (nearest < 0) return;
-    if (nearest !== band) { band = nearest; showEditor(); }
+    if (nearest !== band) {
+      band = nearest;
+      showEditor();
+    }
   }
   graph.setPointerCapture(event.pointerId);
   fingers.set(event.pointerId, { x, y });
   for (const name of dragNames()) hold(defs[name].id, channel);
   if (fingers.size === 1) {
-    drag = { names: dragNames(), x: tab === "EQ" ? handle(band)[0] : 0, y: tab === "EQ" ? handle(band)[1] : 0, threshold: tab === "EQ" ? 0 : param(dragNames()[0]) };
+    drag = {
+      names: dragNames(),
+      x: tab === "EQ" ? handle(band)[0] : 0,
+      y: tab === "EQ" ? handle(band)[1] : 0,
+      threshold: tab === "EQ" ? 0 : param(dragNames()[0]),
+    };
   } else if (band) {
     drag.distance = distance();
     drag.q = param(`eq${band}.q`);
@@ -954,22 +1249,26 @@ graph.onpointerdown = event => {
 graph.onpointermove = event => {
   const finger = fingers.get(event.pointerId);
   if (!finger || !drag) return;
-  const box = graph.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
-  const slow = fine ? 5 : 1, dx = (x - finger.x) / slow, dy = (y - finger.y) / slow;
+  const box = graph.getBoundingClientRect(),
+    x = event.clientX - box.left,
+    y = event.clientY - box.top;
+  const slow = fine ? 5 : 1,
+    dx = (x - finger.x) / slow,
+    dy = (y - finger.y) / slow;
   Object.assign(finger, { x, y });
 
   if (tab !== "EQ") {
-    drag.threshold = clamp(drag.threshold + dx / area.w * (tab === "Gate" ? 80 : 60), defs[drag.names[0]].min, 0);
+    drag.threshold = clamp(drag.threshold + (dx / area.w) * (tab === "Gate" ? 80 : 60), defs[drag.names[0]].min, 0);
     change(drag.names[0], drag.threshold);
   } else if (fingers.size > 1) {
-    if (band && drag.q) change(`eq${band}.q`, drag.q * drag.distance / distance()); // fingers apart = wider
+    if (band && drag.q) change(`eq${band}.q`, (drag.q * drag.distance) / distance()); // fingers apart = wider
   } else {
     drag.x = clamp(drag.x + dx, area.x, area.x + area.w);
     drag.y += dy;
     change(band ? `eq${band}.freq` : "lowcut.freq", 20 * 1000 ** ((drag.x - area.x) / area.w));
     if (band && hasGain(band)) {
       drag.y = clamp(drag.y, eqY(15), eqY(-15));
-      change(`eq${band}.gain`, (.5 - (drag.y - area.y) / area.h) * 2 * EQ_RANGE);
+      change(`eq${band}.gain`, (0.5 - (drag.y - area.y) / area.h) * 2 * EQ_RANGE);
     }
   }
 };
@@ -981,30 +1280,36 @@ graph.onpointerup = graph.onpointercancel = event => {
 
 // ---------------------------------------------------------------- display
 
-const canvas = $("canvas"), context = canvas.getContext("2d", { alpha: false });
-const TILE_WIDTH = 32, TILE_HEIGHT = 16;
+const canvas = $("canvas"),
+  context = canvas.getContext("2d", { alpha: false });
+const TILE_WIDTH = 32,
+  TILE_HEIGHT = 16;
 
 // counterpart of WebScreen::EncodeBlock()
 function drawScreen(data) {
   for (let pos = 1; pos < data.length;) {
-    const x = data[pos] * TILE_WIDTH, y = data[pos + 1] * TILE_HEIGHT;
-    const w = Math.min(data[pos + 2] * TILE_WIDTH, canvas.width - x), h = Math.min(TILE_HEIGHT, canvas.height - y);
+    const x = data[pos] * TILE_WIDTH,
+      y = data[pos + 1] * TILE_HEIGHT;
+    const w = Math.min(data[pos + 2] * TILE_WIDTH, canvas.width - x),
+      h = Math.min(TILE_HEIGHT, canvas.height - y);
     pos += 3;
 
     const image = context.createImageData(w, h);
     const pixels = new Uint32Array(image.data.buffer);
-    const colors = new Uint32Array(64).fill(0xFF000000);
-    let previous = 0xFF000000;
+    const colors = new Uint32Array(64).fill(0xff000000);
+    let previous = 0xff000000;
     for (let i = 0; i < pixels.length;) {
       const code = data[pos++];
       let n = code & 63;
       switch (code >> 6) {
         case 0:
           for (; n >= 0; n--, pos += 2) {
-            const c = data[pos] | data[pos + 1] << 8;
-            const r = c >> 11, g = c >> 5 & 63, b = c & 31;
-            previous = (0xFF000000 | (b << 3 | b >> 2) << 16 | (g << 2 | g >> 4) << 8 | r << 3 | r >> 2) >>> 0;
-            colors[(c ^ c >> 5 ^ c >> 11) & 63] = previous;
+            const c = data[pos] | (data[pos + 1] << 8);
+            const r = c >> 11,
+              g = (c >> 5) & 63,
+              b = c & 31;
+            previous = (0xff000000 | (((b << 3) | (b >> 2)) << 16) | (((g << 2) | (g >> 4)) << 8) | (r << 3) | (r >> 2)) >>> 0;
+            colors[(c ^ (c >> 5) ^ (c >> 11)) & 63] = previous;
             pixels[i++] = previous;
           }
           break;
@@ -1043,11 +1348,15 @@ for (const button of document.querySelectorAll("[data-key]")) {
 
 // drag up or right = turn clockwise, tap = press
 for (let number = 1; number <= 6; number++) {
-  const knob = document.createElement("div"), mark = document.createElement("i");
+  const knob = document.createElement("div"),
+    mark = document.createElement("i");
   knob.className = "encoder";
   knob.append(mark);
   $("encoders").append(knob);
-  let pointer = null, last = 0, moved = false, angle = 0;
+  let pointer = null,
+    last = 0,
+    moved = false,
+    angle = 0;
   const position = event => event.clientX - event.clientY;
   const turn = steps => {
     angle += steps * 15;
@@ -1076,7 +1385,14 @@ for (let number = 1; number <= 6; number++) {
     knob.classList.remove("held");
     if (!moved && event.type === "pointerup") command(`k enc${number} 1\nk enc${number} 0`);
   };
-  knob.addEventListener("wheel", event => { event.preventDefault(); turn(event.deltaY < 0 ? 1 : -1); }, { passive: false });
+  knob.addEventListener(
+    "wheel",
+    event => {
+      event.preventDefault();
+      turn(event.deltaY < 0 ? 1 : -1);
+    },
+    { passive: false },
+  );
 }
 
 function showSelected() {
@@ -1090,41 +1406,75 @@ $("next").onclick = () => select(1);
 
 // ---------------------------------------------------------------- meterbridge
 
-const EXTRA_METERS = 4 + (MAIN + 1) * 3;        // position of the levels without a channel, see WebServer::BuildMeters()
+const EXTRA_METERS = 4 + (MAIN + 1) * 3; // position of the levels without a channel, see WebServer::BuildMeters()
 
 // level: position within the message, source: channel for name, color and reduction
 const METERS = [
-  ["Channels", range(0, 32)], ["AUX", range(32, 8)], ["FX Return", range(40, 8)], ["Bus", range(BUS, 16)], ["Matrix", range(MATRIX, 6)], ["Sub", [SUB]],
-].flatMap(([group, sources]) => sources.map(source => ({ group, source, level: 4 + source * 3 }))).concat(
-  ["L", "R"].map((label, i) => ({ group: "Main", source: MAIN, level: 1 + i, label })),
-  ["Mon L", "Mon R", "Talk"].map((label, i) => ({ group: "Monitor", level: EXTRA_METERS + 16 + i, label })),
-  range(0, 8).map(i => ({ group: "FX Insert", level: EXTRA_METERS + i, label: `${5 + (i >> 1)} ${i % 2 ? "R" : "L"}` })),
-  ["Linux L", "Linux R", "Surr C", "Surr BL", "Surr BR", "Surr LFE", "Osc 1", "Osc 2"].map((label, i) => ({ group: "DSP2", level: EXTRA_METERS + 8 + i, label })),
-).map(entry => ({ ...entry, peak: 0, peakUntil: 0, clip: false,
-  gate: entry.source < 32, dyn: entry.source < 32 || entry.source >= BUS && entry.source < MATRIX + 6 || entry.source === SUB || entry.source === MAIN }));
+  ["Channels", range(0, 32)],
+  ["AUX", range(32, 8)],
+  ["FX Return", range(40, 8)],
+  ["Bus", range(BUS, 16)],
+  ["Matrix", range(MATRIX, 6)],
+  ["Sub", [SUB]],
+]
+  .flatMap(([group, sources]) => sources.map(source => ({ group, source, level: 4 + source * 3 })))
+  .concat(
+    ["L", "R"].map((label, i) => ({ group: "Main", source: MAIN, level: 1 + i, label })),
+    ["Mon L", "Mon R", "Talk"].map((label, i) => ({ group: "Monitor", level: EXTRA_METERS + 16 + i, label })),
+    range(0, 8).map(i => ({ group: "FX Insert", level: EXTRA_METERS + i, label: `${5 + (i >> 1)} ${i % 2 ? "R" : "L"}` })),
+    ["Linux L", "Linux R", "Surr C", "Surr BL", "Surr BR", "Surr LFE", "Osc 1", "Osc 2"].map((label, i) => ({
+      group: "DSP2",
+      level: EXTRA_METERS + 8 + i,
+      label,
+    })),
+  )
+  .map(entry => ({
+    ...entry,
+    peak: 0,
+    peakUntil: 0,
+    clip: false,
+    gate: entry.source < 32,
+    dyn: entry.source < 32 || (entry.source >= BUS && entry.source < MATRIX + 6) || entry.source === SUB || entry.source === MAIN,
+  }));
 
-const bridge = $("bridge"), ink = bridge.getContext("2d");
-let bridgeLayer = null;                         // everything that does not move
-let bridgeRequested = false, bridgeData = null;
+const bridge = $("bridge"),
+  ink = bridge.getContext("2d");
+let bridgeLayer = null; // everything that does not move
+let bridgeRequested = false,
+  bridgeData = null;
 
 // 32 or 16 meters per row. A group that fits into one row is not divided
 function layoutBridge(w, h) {
   const columns = w < 900 ? 16 : 32;
-  let row = 0, column = 0;
+  let row = 0,
+    column = 0;
   METERS.forEach((entry, i) => {
     const starts = entry.group !== METERS[i - 1]?.group;
     const count = starts ? METERS.filter(other => other.group === entry.group).length : 1;
-    if (column === columns || starts && count <= columns && column + count > columns) { row++; column = 0; }
+    if (column === columns || (starts && count <= columns && column + count > columns)) {
+      row++;
+      column = 0;
+    }
     Object.assign(entry, { row, column: column++, starts: starts || column === 1 });
   });
-  const width = w / columns, height = h / (row + 1);
-  for (const entry of METERS) Object.assign(entry, { x: entry.column * width, y: entry.row * height, w: width, h: height, top: entry.row * height + 18, bottom: (entry.row + 1) * height - 50 });
+  const width = w / columns,
+    height = h / (row + 1);
+  for (const entry of METERS)
+    Object.assign(entry, {
+      x: entry.column * width,
+      y: entry.row * height,
+      w: width,
+      h: height,
+      top: entry.row * height + 18,
+      bottom: (entry.row + 1) * height - 50,
+    });
 }
 
 function drawBridgeLayer(w, h, scale) {
   layoutBridge(w, h);
   bridgeLayer = document.createElement("canvas");
-  bridgeLayer.width = bridge.width; bridgeLayer.height = bridge.height;
+  bridgeLayer.width = bridge.width;
+  bridgeLayer.height = bridge.height;
   const layer = bridgeLayer.getContext("2d");
   layer.setTransform(scale, 0, 0, scale, 0, 0);
   layer.fillStyle = "#15181c";
@@ -1139,18 +1489,24 @@ function drawBridgeLayer(w, h, scale) {
       layer.fillText(group, x + 2, y + 11);
     }
     layer.fillStyle = "#3a424c";
-    for (let db = -50; db < 0; db += 10) layer.fillRect(x + 2, Math.round(top + (bottom - top) * -db / 60), width - 4, 1);
+    for (let db = -50; db < 0; db += 10) layer.fillRect(x + 2, Math.round(top + ((bottom - top) * -db) / 60), width - 4, 1);
 
     // name of the channel in its color, divided into two lines if necessary
-    const color = source === undefined ? 0 : num(COLOR, source), inverted = source !== undefined && isOn(INVERTED, source), muted = source !== undefined && isOn(MUTE, source);
+    const color = source === undefined ? 0 : num(COLOR, source),
+      inverted = source !== undefined && isOn(INVERTED, source),
+      muted = source !== undefined && isOn(MUTE, source);
     const chip = bottom + 15;
-    layer.fillStyle = inverted ? "#000" : COLORS[color] ?? COLORS[0];
+    layer.fillStyle = inverted ? "#000" : (COLORS[color] ?? COLORS[0]);
     layer.fillRect(x + 2, chip, width - 4, 27);
-    if (muted) { layer.fillStyle = "#e0342b"; layer.fillRect(x + 2, chip + 27, width - 4, 3); }
+    if (muted) {
+      layer.fillStyle = "#e0342b";
+      layer.fillRect(x + 2, chip + 27, width - 4, 3);
+    }
     layer.fillStyle = inverted ? COLORS[color] : [0, 1, 4].includes(color) ? "#fff" : "#111";
     layer.font = "600 10px system-ui, sans-serif";
     layer.textAlign = "center";
-    const text = name ?? get(NAME, source), space = width - 6;
+    const text = name ?? get(NAME, source),
+      space = width - 6;
     let split = text.length;
     if (layer.measureText(text).width > space) {
       const gap = text.search(/[ -]|\d+$/);
@@ -1167,8 +1523,10 @@ function showBridge(data) {
   for (const entry of METERS) {
     const level = data[entry.level];
     if (level >= 126) entry.clip = true;
-    if (level >= entry.peak) { entry.peak = level; entry.peakUntil = now + 1500; }
-    else if (now > entry.peakUntil) entry.peak = Math.max(level, entry.peak - 1.5); // 30dB per second
+    if (level >= entry.peak) {
+      entry.peak = level;
+      entry.peakUntil = now + 1500;
+    } else if (now > entry.peakUntil) entry.peak = Math.max(level, entry.peak - 1.5); // 30dB per second
   }
   if (bridgeRequested) return;
   bridgeRequested = true;
@@ -1177,10 +1535,14 @@ function showBridge(data) {
 
 function drawBridge() {
   bridgeRequested = false;
-  const scale = devicePixelRatio || 1, w = bridge.clientWidth, h = bridge.clientHeight, data = bridgeData;
+  const scale = devicePixelRatio || 1,
+    w = bridge.clientWidth,
+    h = bridge.clientHeight,
+    data = bridgeData;
   if (view !== "meters" || !w || !data) return;
   if (!bridgeLayer || bridge.width !== Math.round(w * scale) || bridge.height !== Math.round(h * scale)) {
-    bridge.width = Math.round(w * scale); bridge.height = Math.round(h * scale);
+    bridge.width = Math.round(w * scale);
+    bridge.height = Math.round(h * scale);
     drawBridgeLayer(w, h, scale);
   }
   ink.setTransform(1, 0, 0, 1, 0, 0);
@@ -1191,12 +1553,21 @@ function drawBridge() {
 
   for (const entry of METERS) {
     const { x, w: width, top, bottom, source, gate, dyn, peak, clip } = entry;
-    const size = bottom - top, Y = db => top + size * clamp(-db / 60, 0, 1), db = data[entry.level] - 120;
-    const bars = (gate ? 1 : 0) + (dyn ? 1 : 0), barWidth = Math.max(3, Math.floor(width * .13)), left = x + 4, right = x + width - 4 - bars * (barWidth + 1);
+    const size = bottom - top,
+      Y = db => top + size * clamp(-db / 60, 0, 1),
+      db = data[entry.level] - 120;
+    const bars = (gate ? 1 : 0) + (dyn ? 1 : 0),
+      barWidth = Math.max(3, Math.floor(width * 0.13)),
+      left = x + 4,
+      right = x + width - 4 - bars * (barWidth + 1);
 
     ink.fillStyle = "#0c0e10";
     ink.fillRect(left, top, right - left, size);
-    for (const [from, to, color] of [[-60, -15, "#38b45a"], [-15, -3, "#f3d13b"], [-3, 0, "#e0342b"]]) {
+    for (const [from, to, color] of [
+      [-60, -15, "#38b45a"],
+      [-15, -3, "#f3d13b"],
+      [-3, 0, "#e0342b"],
+    ]) {
       if (db <= from) break;
       ink.fillStyle = color;
       ink.fillRect(left, Y(Math.min(db, to)), right - left, Y(from) - Y(Math.min(db, to)));
@@ -1207,21 +1578,32 @@ function drawBridge() {
     }
 
     // gain reduction from the top, 0..30dB
-    [[gate, 1, "#5fb8ff"], [dyn, 2, "#f0a020"]].filter(bar => bar[0]).forEach(([, offset, color], i) => {
-      const reduction = data[4 + source * 3 + offset] / 2;
-      ink.fillStyle = "#0c0e10";
-      ink.fillRect(right + 1 + i * (barWidth + 1), top, barWidth, size);
-      ink.fillStyle = color;
-      ink.fillRect(right + 1 + i * (barWidth + 1), top, barWidth, size * Math.min(1, reduction / 30));
-    });
+    [
+      [gate, 1, "#5fb8ff"],
+      [dyn, 2, "#f0a020"],
+    ]
+      .filter(bar => bar[0])
+      .forEach(([, offset, color], i) => {
+        const reduction = data[4 + source * 3 + offset] / 2;
+        ink.fillStyle = "#0c0e10";
+        ink.fillRect(right + 1 + i * (barWidth + 1), top, barWidth, size);
+        ink.fillStyle = color;
+        ink.fillRect(right + 1 + i * (barWidth + 1), top, barWidth, size * Math.min(1, reduction / 30));
+      });
 
     // highest level or clip
-    if (clip) { ink.fillStyle = "#e0342b"; ink.fillRect(x + 2, bottom + 2, width - 4, 12); }
+    if (clip) {
+      ink.fillStyle = "#e0342b";
+      ink.fillRect(x + 2, bottom + 2, width - 4, 12);
+    }
     ink.fillStyle = clip ? "#fff" : "#97a1ac";
     ink.fillText(clip ? "CLIP" : peak <= 0 ? "−∞" : signed(Math.round(peak - 120), 0), x + width / 2, bottom + 12);
   }
 }
-new ResizeObserver(() => { bridgeLayer = null; if (bridgeData) drawBridge(); }).observe(bridge);
+new ResizeObserver(() => {
+  bridgeLayer = null;
+  if (bridgeData) drawBridge();
+}).observe(bridge);
 
 $("clearpeaks").onclick = () => {
   for (const entry of METERS) Object.assign(entry, { peak: 0, clip: false });
@@ -1229,7 +1611,9 @@ $("clearpeaks").onclick = () => {
   drawSpectrum();
 };
 bridge.onclick = event => {
-  const box = bridge.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+  const box = bridge.getBoundingClientRect(),
+    x = event.clientX - box.left,
+    y = event.clientY - box.top;
   const entry = METERS.find(meter => x >= meter.x && x < meter.x + meter.w && y >= meter.y && y < meter.y + meter.h);
   if (entry?.source !== undefined) openChannel(entry.source);
 };
@@ -1237,21 +1621,28 @@ bridge.onclick = event => {
 // ---------------------------------------------------------------- analyzer (RTA)
 
 // There is only one analyzer. It is connected to the last output of DSP1, so its source is a part of the routing
-const RTA_OUTPUT = 63, RTA_BANDS = 64, RTA_MIN = -90;
+const RTA_OUTPUT = 63,
+  RTA_BANDS = 64,
+  RTA_MIN = -90;
 // center of a band, see rtaProcess() of DSP2: FFT with 512 points
-const rtaFrequency = i => samplerate / 512 * 255 * (Math.exp(.07 * i) - 1) / 81.2694638;
-const rtaLevels = new Array(RTA_BANDS).fill(0), rtaPeaks = new Array(RTA_BANDS).fill(0), rtaUntil = new Array(RTA_BANDS).fill(0); // 0.5dB per step, 240 = 0dBFS
-let rtaEq = false;                              // spectrum behind the EQ-curve
-let rtaTake = false;                            // connect the analyzer to the current channel as soon as its source is known
-let rtaBefore = null;                           // [source, tappoint] before the EQ has used the analyzer
-let rtaOwn = 0;                                 // source set by the EQ
-let rtaLastSource = 0, rtaTime = 0;
-let rtaHold = false, rtaFreeze = false, rtaCursor = null;
+const rtaFrequency = i => ((samplerate / 512) * 255 * (Math.exp(0.07 * i) - 1)) / 81.2694638;
+const rtaLevels = new Array(RTA_BANDS).fill(0),
+  rtaPeaks = new Array(RTA_BANDS).fill(0),
+  rtaUntil = new Array(RTA_BANDS).fill(0); // 0.5dB per step, 240 = 0dBFS
+let rtaEq = false; // spectrum behind the EQ-curve
+let rtaTake = false; // connect the analyzer to the current channel as soon as its source is known
+let rtaBefore = null; // [source, tappoint] before the EQ has used the analyzer
+let rtaOwn = 0; // source set by the EQ
+let rtaLastSource = 0,
+  rtaTime = 0;
+let rtaHold = false,
+  rtaFreeze = false,
+  rtaCursor = null;
 
-const rtaVisible = () => view === "meters" ? meterTab === "RTA" : view === "channel" && rtaEq && tab === "EQ";
+const rtaVisible = () => (view === "meters" ? meterTab === "RTA" : view === "channel" && rtaEq && tab === "EQ");
 const rtaSource = () => route("route.out", RTA_OUTPUT);
-const sourceOf = index => index < 64 ? index + 1 : index === SUB ? 75 : index === MAIN ? 73 : index - MATRIX + 76; // channel -> DSP-source
-const analyzes = index => rtaSource() === sourceOf(index) || index === MAIN && rtaSource() === 74;
+const sourceOf = index => (index < 64 ? index + 1 : index === SUB ? 75 : index === MAIN ? 73 : index - MATRIX + 76); // channel -> DSP-source
+const analyzes = index => rtaSource() === sourceOf(index) || (index === MAIN && rtaSource() === 74);
 
 function analyzerName(value) {
   if (value === 73 || value === 74) return value === 73 ? "Main L" : "Main R";
@@ -1266,8 +1657,10 @@ function setAnalyzer(source, tap) {
 
 // The EQ borrows the analyzer. It is only connected when a channel is opened, so two devices never fight for it
 function followAnalyzer(isEq) {
-  if (isEq && rtaEq) { rtaTake = true; takeAnalyzer(); }
-  else releaseAnalyzer();
+  if (isEq && rtaEq) {
+    rtaTake = true;
+    takeAnalyzer();
+  } else releaseAnalyzer();
 }
 function takeAnalyzer() {
   // OMC sends source and tappoint as soon as they are needed
@@ -1290,20 +1683,33 @@ function releaseAnalyzer() {
 // source or tappoint has changed
 function updateAnalyzer(id) {
   if (id !== defs["route.out"]?.id && id !== defs["route.out.tap"]?.id) return;
-  if (rtaSource() !== rtaLastSource) { rtaLastSource = rtaSource(); rtaPeaks.fill(0); }
+  if (rtaSource() !== rtaLastSource) {
+    rtaLastSource = rtaSource();
+    rtaPeaks.fill(0);
+  }
   if (view === "meters") drawSpectrum();
-  if (view === "channel") { takeAnalyzer(); drawGraph(); }
+  if (view === "channel") {
+    takeAnalyzer();
+    drawGraph();
+  }
 }
 
 function showMeterTab() {
   controls = [];
   rtaFreeze = false;
   rtaCursor = null;
-  $("subtabs").replaceChildren(...["Levels", "RTA"].map(name => {
-    const button = create("button", name === meterTab ? "on" : "", name);
-    button.onclick = () => { meterTab = name; store("metertab", name); showMeterTab(); subscribe(); };
-    return button;
-  }));
+  $("subtabs").replaceChildren(
+    ...["Levels", "RTA"].map(name => {
+      const button = create("button", name === meterTab ? "on" : "", name);
+      button.onclick = () => {
+        meterTab = name;
+        store("metertab", name);
+        showMeterTab();
+        subscribe();
+      };
+      return button;
+    }),
+  );
   $("bridge").hidden = meterTab !== "Levels";
   $("spectrum").hidden = $("rtabar").hidden = meterTab !== "RTA";
   $("rtatap").replaceChildren();
@@ -1315,12 +1721,14 @@ function showMeterTab() {
 }
 
 function showSpectrum(data) {
-  if (!rtaVisible() || view === "meters" && rtaFreeze) return;
-  const now = rtaTime = performance.now();
+  if (!rtaVisible() || (view === "meters" && rtaFreeze)) return;
+  const now = (rtaTime = performance.now());
   for (let i = 0; i < RTA_BANDS; i++) {
-    const level = rtaLevels[i] = data[i + 1];
-    if (level >= rtaPeaks[i]) { rtaPeaks[i] = level; rtaUntil[i] = now + 1500; }
-    else if (!rtaHold && now > rtaUntil[i]) rtaPeaks[i] = Math.max(level, rtaPeaks[i] - 2); // 20dB per second
+    const level = (rtaLevels[i] = data[i + 1]);
+    if (level >= rtaPeaks[i]) {
+      rtaPeaks[i] = level;
+      rtaUntil[i] = now + 1500;
+    } else if (!rtaHold && now > rtaUntil[i]) rtaPeaks[i] = Math.max(level, rtaPeaks[i] - 2); // 20dB per second
   }
   if (view === "meters") drawSpectrum();
   else drawGraph();
@@ -1343,7 +1751,8 @@ function drawEqSpectrum() {
   label(`RTA ${analyzerName(rtaSource())}, top = 0 dBFS, bottom = −90 dBFS`, area.x + area.w - 8, area.y + 14, "right");
 }
 
-const spectrum = $("spectrum"), brush = spectrum.getContext("2d");
+const spectrum = $("spectrum"),
+  brush = spectrum.getContext("2d");
 let spectrumRequested = false;
 const spectrumArea = { x: 40, y: 10, w: 1, h: 1 };
 
@@ -1352,16 +1761,25 @@ function drawSpectrum() {
   spectrumRequested = true;
   requestAnimationFrame(() => {
     spectrumRequested = false;
-    const scale = devicePixelRatio || 1, w = spectrum.clientWidth, h = spectrum.clientHeight;
+    const scale = devicePixelRatio || 1,
+      w = spectrum.clientWidth,
+      h = spectrum.clientHeight;
     if (!w || !h) return;
     if (spectrum.width !== Math.round(w * scale)) spectrum.width = Math.round(w * scale);
     if (spectrum.height !== Math.round(h * scale)) spectrum.height = Math.round(h * scale);
-    const { x: left, y: top } = spectrumArea, width = spectrumArea.w = w - left - 12, height = spectrumArea.h = h - top - 24, bottom = top + height;
-    const X = f => left + width * clamp(Math.log10(f / 20) / 3, 0, 1), Y = db => top + height * clamp(db / RTA_MIN, 0, 1);
+    const { x: left, y: top } = spectrumArea,
+      width = (spectrumArea.w = w - left - 12),
+      height = (spectrumArea.h = h - top - 24),
+      bottom = top + height;
+    const X = f => left + width * clamp(Math.log10(f / 20) / 3, 0, 1),
+      Y = db => top + height * clamp(db / RTA_MIN, 0, 1);
     brush.setTransform(scale, 0, 0, scale, 0, 0);
     brush.clearRect(0, 0, w, h);
     brush.font = "11px system-ui, sans-serif";
-    const rect = (x, y, width, height, color) => { brush.fillStyle = color; brush.fillRect(x, y, width, height); };
+    const rect = (x, y, width, height, color) => {
+      brush.fillStyle = color;
+      brush.fillRect(x, y, width, height);
+    };
 
     brush.textAlign = "right";
     for (let db = 0; db >= RTA_MIN; db -= 10) {
@@ -1379,11 +1797,19 @@ function drawSpectrum() {
     // the first band is DC. The borders are in the middle between two bands
     let strongest = 1;
     const gradient = brush.createLinearGradient(0, top, 0, bottom);
-    for (const [position, color] of [[0, "#e0342b"], [.07, "#f3d13b"], [.25, "#38b45a"], [1, "#20663a"]]) gradient.addColorStop(position, color);
+    for (const [position, color] of [
+      [0, "#e0342b"],
+      [0.07, "#f3d13b"],
+      [0.25, "#38b45a"],
+      [1, "#20663a"],
+    ])
+      gradient.addColorStop(position, color);
     for (let i = 1; i < RTA_BANDS; i++) {
-      const from = X(i > 1 ? Math.sqrt(rtaFrequency(i - 1) * rtaFrequency(i)) : 20), to = X(Math.sqrt(rtaFrequency(i) * rtaFrequency(i + 1)));
-      if (to - from < 1) continue;                // above 20 kHz
-      const y = Y(rtaLevels[i] / 2 - 120), peak = Y(rtaPeaks[i] / 2 - 120);
+      const from = X(i > 1 ? Math.sqrt(rtaFrequency(i - 1) * rtaFrequency(i)) : 20),
+        to = X(Math.sqrt(rtaFrequency(i) * rtaFrequency(i + 1)));
+      if (to - from < 1) continue; // above 20 kHz
+      const y = Y(rtaLevels[i] / 2 - 120),
+        peak = Y(rtaPeaks[i] / 2 - 120);
       rect(from, y, to - from - 1, bottom - y, gradient);
       if (peak < bottom - 1) rect(from, peak, to - from - 1, 2, "#fff");
       if (rtaLevels[i] > rtaLevels[strongest]) strongest = i;
@@ -1408,15 +1834,30 @@ function drawSpectrum() {
 }
 new ResizeObserver(drawSpectrum).observe(spectrum);
 
-$("rtahold").onclick = () => { rtaHold = !rtaHold; drawSpectrum(); };
-$("rtafreeze").onclick = () => { rtaFreeze = !rtaFreeze; drawSpectrum(); };
+$("rtahold").onclick = () => {
+  rtaHold = !rtaHold;
+  drawSpectrum();
+};
+$("rtafreeze").onclick = () => {
+  rtaFreeze = !rtaFreeze;
+  drawSpectrum();
+};
 $("rtasource").onclick = () => {
-  const tap = route("route.out.tap", RTA_OUTPUT), hasTaps = value => value < 82;
+  const tap = route("route.out.tap", RTA_OUTPUT),
+    hasTaps = value => value < 82;
   // monitor and talkback only exist behind the fader
-  const item = (value, entry) => ({ ...entry, on: rtaSource() === value, action: () => setAnalyzer(value, hasTaps(value) && tap && hasTaps(rtaSource()) ? tap : 4) });
+  const item = (value, entry) => ({
+    ...entry,
+    on: rtaSource() === value,
+    action: () => setAnalyzer(value, hasTaps(value) && tap && hasTaps(rtaSource()) ? tap : 4),
+  });
   pick("Source of the analyzer", [
-    item(73, { label: "Main L" }), item(74, { label: "Main R" }), item(75, { source: SUB }),
-    item(90, { label: "Monitor L" }), item(91, { label: "Monitor R" }), item(92, { label: "Talkback" }),
+    item(73, { label: "Main L" }),
+    item(74, { label: "Main R" }),
+    item(75, { source: SUB }),
+    item(90, { label: "Monitor L" }),
+    item(91, { label: "Monitor R" }),
+    item(92, { label: "Talkback" }),
     ...[...range(0, 64), ...range(MATRIX, 6)].map(index => item(sourceOf(index), { source: index })),
   ]);
 };
@@ -1426,46 +1867,81 @@ spectrum.onpointerdown = spectrum.onpointermove = event => {
   rtaCursor = event.clientX - spectrum.getBoundingClientRect().left;
   drawSpectrum();
 };
-spectrum.onpointerup = spectrum.onpointercancel = spectrum.onpointerleave = () => { rtaCursor = null; drawSpectrum(); };
+spectrum.onpointerup =
+  spectrum.onpointercancel =
+  spectrum.onpointerleave =
+    () => {
+      rtaCursor = null;
+      drawSpectrum();
+    };
 
 // ---------------------------------------------------------------- routing
 
 // Three stages one after the other: FPGA -> DSP input -> channels -> DSP output -> FPGA. Every destination has exactly
 // one source. Destinations are indexes, sources are values (0 = off) of the parameters, see FPGA_xxx and DSP_BUF_IDX_xxx
 const STAGES = {
-  "FPGA": {
+  FPGA: {
     route: "route.fpga",
-    sources: () => [["XLR", range(1, xlrInputs)], ["Card", range(33, 32)], ["AUX / TB", range(65, 8)], ["DSP Out", range(73, 40)], ["AES50 A", range(113, 48)], ["AES50 B", range(161, 48)]],
-    targets: () => [["DSP In", range(72, 40)], ["XLR", range(0, xlrOutputs)], ["AUX", range(64, 8)], ["Ultranet", range(16, 16)], ["Card", range(32, 32)], ["AES50 A", range(112, 48)], ["AES50 B", range(160, 48)]],
+    sources: () => [
+      ["XLR", range(1, xlrInputs)],
+      ["Card", range(33, 32)],
+      ["AUX / TB", range(65, 8)],
+      ["DSP Out", range(73, 40)],
+      ["AES50 A", range(113, 48)],
+      ["AES50 B", range(161, 48)],
+    ],
+    targets: () => [
+      ["DSP In", range(72, 40)],
+      ["XLR", range(0, xlrOutputs)],
+      ["AUX", range(64, 8)],
+      ["Ultranet", range(16, 16)],
+      ["Card", range(32, 32)],
+      ["AES50 A", range(112, 48)],
+      ["AES50 B", range(160, 48)],
+    ],
   },
   "DSP Input": {
     route: "route.in",
     sources: () => DSP_SOURCES,
-    targets: () => [["Channels", range(0, 32)], ["AUX", range(32, 8)]],
+    targets: () => [
+      ["Channels", range(0, 32)],
+      ["AUX", range(32, 8)],
+    ],
   },
   "DSP Output": {
     route: "route.out",
     sources: () => DSP_SOURCES,
-    targets: () => [["DSP Out", range(0, 40)], ["FX Send", range(40, 16)], ["DSP2", range(56, 8)]],
+    targets: () => [
+      ["DSP Out", range(0, 40)],
+      ["FX Send", range(40, 16)],
+      ["DSP2", range(56, 8)],
+    ],
   },
 };
-const DSP_SOURCES = [["DSP In", range(1, 40)], ["Bus", range(49, 16)], ["Main / Matrix", range(73, 9)], ["FX", [...range(41, 8), ...range(65, 8)]], ["Other", range(82, 11)]];
+const DSP_SOURCES = [
+  ["DSP In", range(1, 40)],
+  ["Bus", range(49, 16)],
+  ["Main / Matrix", range(73, 9)],
+  ["FX", [...range(41, 8), ...range(65, 8)]],
+  ["Other", range(82, 11)],
+];
 
 let stage = load("stage", "FPGA");
 if (!STAGES[stage]) stage = "FPGA";
-const selection = {};                           // per stage: { target, source: names of the groups, first: position within the group, count }
-let sameSource = false;                         // several destinations get the same source instead of the following ones
+const selection = {}; // per stage: { target, source: names of the groups, first: position within the group, count }
+let sameSource = false; // several destinations get the same source instead of the following ones
 let autoNext = false;
-const undoList = [];                            // changes of this device, [id, index, old value]
-let sourceTiles = [], targetTiles = [];         // { value or index, element, ... }
+const undoList = []; // changes of this device, [id, index, old value]
+let sourceTiles = [],
+  targetTiles = []; // { value or index, element, ... }
 
 const route = (name, index) => num(defs[name]?.id, index);
 const numbered = (name, first, index) => `${name} ${index - first + 1}`;
 const sides = (number, index) => `FX ${number} ${index % 2 ? "R" : "L"}`;
 
 function sourceName(where, value) {
-  if (where !== "FPGA" && value >= 41 && value <= 48) return sides((value - 41 >> 1) + 1, value - 41);
-  if (where !== "FPGA" && value >= 65 && value <= 72) return sides((value - 65 >> 1) + 5, value - 65);
+  if (where !== "FPGA" && value >= 41 && value <= 48) return sides(((value - 41) >> 1) + 1, value - 41);
+  if (where !== "FPGA" && value >= 65 && value <= 72) return sides(((value - 65) >> 1) + 5, value - 65);
   return (defs[STAGES[where].route]?.options[value] ?? "").replace(/^(FPGA|DSP2) -> /, "").replace(/^OFF$/, "Off");
 }
 
@@ -1474,7 +1950,7 @@ function targetName(where, index) {
   if (where === "DSP Output") {
     if (index < 32) return numbered("DSP Out", 0, index);
     if (index < 40) return numbered("DSP Aux", 32, index);
-    if (index < 56) return sides((index - 40 >> 1) + 1, index);
+    if (index < 56) return sides(((index - 40) >> 1) + 1, index);
     return ["Linux L", "Linux R", "AES/EBU L", "AES/EBU R", "Unused 5", "Unused 6", "Unused 7", "RTA"][index - 56];
   }
   if (index < 16) return numbered("XLR Out", 0, index);
@@ -1487,13 +1963,17 @@ function targetName(where, index) {
 }
 
 const channelsOf = source => range(0, 40).filter(index => route("route.in", index) === source); // DSP-source -> channels
-const sourceChannel = value => value >= 41 && value <= 64 ? value - 1 : value === 75 ? SUB : value >= 76 && value <= 81 ? value - 76 + MATRIX : -1;
+const sourceChannel = value =>
+  value >= 41 && value <= 64 ? value - 1 : value === 75 ? SUB : value >= 76 && value <= 81 ? value - 76 + MATRIX : -1;
 
 // where does the signal come from? Limited, as the user is able to connect a loop
 function pathTo(where, value, depth = 0) {
-  const name = sourceName(where, value), channelName = where !== "FPGA" && sourceChannel(value) >= 0 ? get(NAME, sourceChannel(value)) : "";
-  if (depth < 4 && where === "FPGA" && value >= 73 && value <= 112) return [...pathTo("DSP Output", route("route.out", value - 73), depth + 1), name];
-  if (depth < 4 && where !== "FPGA" && value >= 1 && value <= 40) return [...pathTo("FPGA", route("route.fpga", value + 71), depth + 1), name];
+  const name = sourceName(where, value),
+    channelName = where !== "FPGA" && sourceChannel(value) >= 0 ? get(NAME, sourceChannel(value)) : "";
+  if (depth < 4 && where === "FPGA" && value >= 73 && value <= 112)
+    return [...pathTo("DSP Output", route("route.out", value - 73), depth + 1), name];
+  if (depth < 4 && where !== "FPGA" && value >= 1 && value <= 40)
+    return [...pathTo("FPGA", route("route.fpga", value + 71), depth + 1), name];
   return [channelName && channelName !== name ? `${name} "${channelName}"` : name];
 }
 
@@ -1521,11 +2001,17 @@ function followSource() {
 function showRouting() {
   controls = [];
   const ready = !!defs["route.fpga"];
-  $("subtabs").replaceChildren(...Object.keys(STAGES).map(name => {
-    const button = create("button", name === stage ? "on" : "", name);
-    button.onclick = () => { stage = name; store("stage", stage); showRouting(); };
-    return button;
-  }));
+  $("subtabs").replaceChildren(
+    ...Object.keys(STAGES).map(name => {
+      const button = create("button", name === stage ? "on" : "", name);
+      button.onclick = () => {
+        stage = name;
+        store("stage", stage);
+        showRouting();
+      };
+      return button;
+    }),
+  );
   if (!ready) return;
   if (!selection[stage]) selection[stage] = { target: STAGES[stage].targets()[0][0], first: 0, count: 1 };
   if (!selection[stage].source) followSource();
@@ -1534,12 +2020,16 @@ function showRouting() {
   const fill = (side, kind, onGroup) => {
     const groups = STAGES[stage][side + "s"]();
     const [current, list] = groupOf(groups, chosen[side]);
-    $(side + "groups").replaceChildren(...groups.filter(group => group[1].length).map(([name]) => {
-      const button = create("button", name === current ? "on" : "", name);
-      if (side === "source") button.append(create("i", "dot")); // contains a current source
-      button.onclick = () => onGroup(name);
-      return button;
-    }));
+    $(side + "groups").replaceChildren(
+      ...groups
+        .filter(group => group[1].length)
+        .map(([name]) => {
+          const button = create("button", name === current ? "on" : "", name);
+          if (side === "source") button.append(create("i", "dot")); // contains a current source
+          button.onclick = () => onGroup(name);
+          return button;
+        }),
+    );
     const tiles = list.map(key => {
       const element = create("button", "tile " + kind);
       element.innerHTML = "<span></span><b></b><small></small><i></i>";
@@ -1549,14 +2039,21 @@ function showRouting() {
     $(side + "tiles").replaceChildren(...tiles.map(tile => tile.element));
     return tiles;
   };
-  sourceTiles = fill("source", "source", name => { chosen.source = name; showRouting(); });
-  targetTiles = fill("target", "target", name => { Object.assign(chosen, { target: name, first: 0, count: 1 }); showRouting(); });
+  sourceTiles = fill("source", "source", name => {
+    chosen.source = name;
+    showRouting();
+  });
+  targetTiles = fill("target", "target", name => {
+    Object.assign(chosen, { target: name, first: 0, count: 1 });
+    showRouting();
+  });
   showSelection();
 }
 
 // settings of the selected destinations
 function showSelection() {
-  const indexes = selectedIndexes(), name = STAGES[stage].route;
+  const indexes = selectedIndexes(),
+    name = STAGES[stage].route;
   controls = [];
   $("routecontrols").replaceChildren();
   if (stage !== "FPGA") {
@@ -1570,8 +2067,11 @@ function showSelection() {
 
 function assign(value) {
   if (role !== 2) return;
-  const chosen = selection[stage], id = defs[STAGES[stage].route].id, indexes = selectedIndexes();
-  const sources = groupOf(STAGES[stage].sources(), chosen.source)[1], start = sources.indexOf(value);
+  const chosen = selection[stage],
+    id = defs[STAGES[stage].route].id,
+    indexes = selectedIndexes();
+  const sources = groupOf(STAGES[stage].sources(), chosen.source)[1],
+    start = sources.indexOf(value);
   const changes = [];
   indexes.forEach((index, i) => {
     const source = sameSource || !value ? value : sources[start + i];
@@ -1598,11 +2098,17 @@ function drawRouting() {
   requestAnimationFrame(() => {
     routingRequested = false;
     if (view !== "routing" || !defs["route.fpga"] || !selection[stage]) return;
-    const { route: name } = STAGES[stage], indexes = selectedIndexes();
+    const { route: name } = STAGES[stage],
+      indexes = selectedIndexes();
 
     // where is every source used?
     const used = new Map();
-    for (const [where, count] of stage === "FPGA" ? [["FPGA", 208]] : [["DSP Input", 40], ["DSP Output", 64]]) {
+    for (const [where, count] of stage === "FPGA"
+      ? [["FPGA", 208]]
+      : [
+          ["DSP Input", 40],
+          ["DSP Output", 64],
+        ]) {
       for (let index = 0; index < count; index++) {
         const source = route(STAGES[where].route, index);
         if (!used.has(source)) used.set(source, []);
@@ -1612,29 +2118,58 @@ function drawRouting() {
 
     const currentSources = new Set(indexes.map(index => route(name, index)));
     for (const tile of sourceTiles) {
-      const path = pathTo(stage, tile.key), list = used.get(tile.key) ?? [];
-      setText(tile.top, path.length > 1 ? path[0] : stage !== "FPGA" && sourceChannel(tile.key) >= 0 ? get(NAME, sourceChannel(tile.key)) : "");
+      const path = pathTo(stage, tile.key),
+        list = used.get(tile.key) ?? [];
+      setText(
+        tile.top,
+        path.length > 1 ? path[0] : stage !== "FPGA" && sourceChannel(tile.key) >= 0 ? get(NAME, sourceChannel(tile.key)) : "",
+      );
       setText(tile.middle, sourceName(stage, tile.key));
       setText(tile.bottom, list.length ? "▸ " + list.join(", ") : "");
       tile.element.classList.toggle("on", currentSources.has(tile.key));
       tile.element.classList.toggle("used", list.length > 0);
     }
     const groups = STAGES[stage].sources().filter(group => group[1].length);
-    [...$("sourcegroups").children].forEach((button, i) => button.lastChild.classList.toggle("on", groups[i][1].some(source => currentSources.has(source))));
+    [...$("sourcegroups").children].forEach((button, i) =>
+      button.lastChild.classList.toggle(
+        "on",
+        groups[i][1].some(source => currentSources.has(source)),
+      ),
+    );
     for (const tile of targetTiles) {
-      const source = route(name, tile.key), path = pathTo(stage, source);
+      const source = route(name, tile.key),
+        path = pathTo(stage, source);
       const channels = stage === "FPGA" && tile.key >= 72 && tile.key < 112 ? channelsOf(tile.key - 71) : [];
       setText(tile.top, targetName(stage, tile.key));
       setText(tile.middle, sourceName(stage, source));
-      setText(tile.bottom, stage === "DSP Input" ? get(NAME, tile.key) : channels.length ? "▸ " + channels.map(index => get(NAME, index)).join(", ") : path.length > 1 ? "◂ " + path[0] : "");
+      setText(
+        tile.bottom,
+        stage === "DSP Input"
+          ? get(NAME, tile.key)
+          : channels.length
+            ? "▸ " + channels.map(index => get(NAME, index)).join(", ")
+            : path.length > 1
+              ? "◂ " + path[0]
+              : "",
+      );
       tile.element.classList.toggle("used", source !== 0);
       tile.element.classList.toggle("on", indexes.includes(tile.key));
     }
 
-    const channels = stage === "FPGA" && indexes[0] >= 72 && indexes[0] < 112 ? channelsOf(indexes[0] - 71).map(index => `${targetName("DSP Input", index)} "${get(NAME, index)}"`).join(", ") : "";
+    const channels =
+      stage === "FPGA" && indexes[0] >= 72 && indexes[0] < 112
+        ? channelsOf(indexes[0] - 71)
+            .map(index => `${targetName("DSP Input", index)} "${get(NAME, index)}"`)
+            .join(", ")
+        : "";
     const end = targetName(stage, indexes[0]) + (stage === "DSP Input" ? ` "${get(NAME, indexes[0])}"` : "");
     setText($("path"), [...pathTo(stage, route(name, indexes[0])), end, ...(channels ? [channels] : [])].join("  ▸  "));
-    setText($("chosen"), indexes.length > 1 ? `${indexes.length} destinations: ${targetName(stage, indexes[0])} … ${targetName(stage, indexes.at(-1))}` : targetName(stage, indexes[0]));
+    setText(
+      $("chosen"),
+      indexes.length > 1
+        ? `${indexes.length} destinations: ${targetName(stage, indexes[0])} … ${targetName(stage, indexes.at(-1))}`
+        : targetName(stage, indexes[0]),
+    );
     $("routeoff").classList.toggle("on", currentSources.has(0));
     $("samesource").classList.toggle("on", sameSource);
     $("autonext").classList.toggle("on", autoNext);
@@ -1657,7 +2192,7 @@ function signalOf(data, where, value) {
   if (value === 75) return data[3];
   if (value >= 65 && value <= 72) return data[EXTRA_METERS + value - 65];
   if (value >= 82 && value <= 92) return data[EXTRA_METERS + 8 + value - 82];
-  const index = sourceChannel(value) >= 0 ? sourceChannel(value) : value >= 1 && value <= 40 ? channelsOf(value)[0] ?? -1 : -1;
+  const index = sourceChannel(value) >= 0 ? sourceChannel(value) : value >= 1 && value <= 40 ? (channelsOf(value)[0] ?? -1) : -1;
   return index < 0 ? -1 : data[4 + index * 3];
 }
 
@@ -1679,8 +2214,12 @@ const targetAt = event => tileAt(targetTiles, event);
 
 ownGestures($("sourcetiles"));
 let sourceStart = null;
-$("sourcetiles").onpointerdown = event => { sourceStart = { pointer: event.pointerId, position: tileAt(sourceTiles, event) }; };
-$("sourcetiles").onpointercancel = () => { sourceStart = null; };
+$("sourcetiles").onpointerdown = event => {
+  sourceStart = { pointer: event.pointerId, position: tileAt(sourceTiles, event) };
+};
+$("sourcetiles").onpointercancel = () => {
+  sourceStart = null;
+};
 $("sourcetiles").onpointerup = event => {
   const position = tileAt(sourceTiles, event);
   if (sourceStart?.pointer === event.pointerId && sourceStart.position === position && position >= 0) assign(sourceTiles[position].key);
@@ -1712,8 +2251,14 @@ $("targettiles").onpointerup = $("targettiles").onpointercancel = event => {
 };
 
 $("routeoff").onclick = () => assign(0);
-$("samesource").onclick = () => { sameSource = !sameSource; drawRouting(); };
-$("autonext").onclick = () => { autoNext = !autoNext; drawRouting(); };
+$("samesource").onclick = () => {
+  sameSource = !sameSource;
+  drawRouting();
+};
+$("autonext").onclick = () => {
+  autoNext = !autoNext;
+  drawRouting();
+};
 $("undo").onclick = () => {
   if (role !== 2) return;
   for (const [id, index, value] of undoList.pop() ?? []) edit(id, index, value);
@@ -1722,33 +2267,40 @@ $("undo").onclick = () => {
 
 // ---------------------------------------------------------------- effects
 
-const SINGLE_EFFECTS = [1, 8, 9];               // reverb, defeedback and upmixer: only one instance is possible, see audioFxChangeSlot() of DSP2
+const SINGLE_EFFECTS = [1, 8, 9]; // reverb, defeedback and upmixer: only one instance is possible, see audioFxChangeSlot() of DSP2
 const ROOMCAL = 11;
 let slot = clamp(+load("slot", 0) || 0, 0, 7);
-let fxSide = "L";                               // multiband compressor
+let fxSide = "L"; // multiband compressor
 
 const fxType = index => num(defs.fx?.id, index);
-const fxName = index => fxType(index) ? defs.fx.options[fxType(index)] : "Empty";
-const fxOutput = index => index < 4 ? 41 + index * 2 : 65 + (index - 4) * 2; // DSP-source of the left channel
+const fxName = index => (fxType(index) ? defs.fx.options[fxType(index)] : "Empty");
+const fxOutput = index => (index < 4 ? 41 + index * 2 : 65 + (index - 4) * 2); // DSP-source of the left channel
 
 function showEffects() {
   controls = [];
   $("fxcontrols").replaceChildren();
   if (!defs.fx) return;
 
-  $("slots").replaceChildren(...range(0, 8).map(index => {
-    const button = create("button", "tile used" + (index === slot ? " on" : ""));
-    button.append(create("span", "", `FX ${index + 1}`), create("b"), create("small"));
-    button.onclick = () => { slot = index; store("slot", slot); showEffects(); };
-    return button;
-  }));
+  $("slots").replaceChildren(
+    ...range(0, 8).map(index => {
+      const button = create("button", "tile used" + (index === slot ? " on" : ""));
+      button.append(create("span", "", `FX ${index + 1}`), create("b"), create("small"));
+      button.onclick = () => {
+        slot = index;
+        store("slot", slot);
+        showEffects();
+      };
+      return button;
+    }),
+  );
 
   const type = fxType(slot);
   const parameters = Object.keys(defs).filter(name => name.startsWith(`fx${type}.`));
-  const groups = new Map();                     // "[1L] Threshold" -> group "1L", "Delay A" -> group "A"
+  const groups = new Map(); // "[1L] Threshold" -> group "1L", "Delay A" -> group "A"
   for (const name of parameters) {
     const title = defs[name].title.replace(/^Rev /, "");
-    const band = /^\[(\w+)\] (.*)$/.exec(title), pair = /^(.*) ([AB])$/.exec(title);
+    const band = /^\[(\w+)\] (.*)$/.exec(title),
+      pair = /^(.*) ([AB])$/.exec(title);
     const [group, label] = band ? [band[1], band[2]] : pair ? [pair[2], pair[1]] : ["", title];
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push([name, label]);
@@ -1756,11 +2308,20 @@ function showEffects() {
 
   const twoSides = [...groups.keys()].some(group => /^\d[LR]$/.test(group));
   if (twoSides) {
-    addRow($("fxcontrols"), ...[["L", "Left"], ["R", "Right"]].map(([side, title]) => {
-      const button = create("button", side === fxSide ? "on" : "", title);
-      button.onclick = () => { fxSide = side; showEffects(); };
-      return button;
-    }));
+    addRow(
+      $("fxcontrols"),
+      ...[
+        ["L", "Left"],
+        ["R", "Right"],
+      ].map(([side, title]) => {
+        const button = create("button", side === fxSide ? "on" : "", title);
+        button.onclick = () => {
+          fxSide = side;
+          showEffects();
+        };
+        return button;
+      }),
+    );
   }
   for (const [group, list] of groups) {
     if (twoSides && !group.endsWith(fxSide)) continue;
@@ -1768,7 +2329,12 @@ function showEffects() {
       const { kind } = defs[name];
       if (kind === "list") return new Select(name, slot, label);
       if (kind !== "switch") return new Knob(name, label, slot);
-      return new Switch(name, label, type === ROOMCAL && label === "Calibrate" ? "Start the room calibration? It plays a loud noise!" : "", slot);
+      return new Switch(
+        name,
+        label,
+        type === ROOMCAL && label === "Calibrate" ? "Start the room calibration? It plays a loud noise!" : "",
+        slot,
+      );
     });
     if (group) items.unshift(create("span", "title", /^\d/.test(group) ? `Band ${group[0]}` : group));
     addRow($("fxcontrols"), ...items);
@@ -1785,7 +2351,7 @@ function drawEffects() {
     effectsRequested = false;
     if (view !== "effects" || !defs.fx || !$("slots").children.length) return;
     const input = (index, side) => pathTo("DSP Output", route("route.out", 40 + index * 2 + side)).at(-1);
-    const both = index => input(index, 0) === input(index, 1) ? input(index, 0) : `${input(index, 0)} / ${input(index, 1)}`;
+    const both = index => (input(index, 0) === input(index, 1) ? input(index, 0) : `${input(index, 0)} / ${input(index, 1)}`);
     [...$("slots").children].forEach((button, index) => {
       button.children[1].textContent = fxName(index);
       button.children[2].textContent = both(index);
@@ -1794,10 +2360,17 @@ function drawEffects() {
     $("fxtype").textContent = `FX ${slot + 1}: ${fxName(slot)}`;
     $("fxinput").textContent = "Input: " + both(slot);
 
-    const output = fxOutput(slot), names = range(0, MAIN + 1).filter(index => [output, output + 1].includes(num(defs.insert.id, index))).map(index => `Insert ${get(NAME, index)}`);
+    const output = fxOutput(slot),
+      names = range(0, MAIN + 1)
+        .filter(index => [output, output + 1].includes(num(defs.insert.id, index)))
+        .map(index => `Insert ${get(NAME, index)}`);
     if (slot < 4) names.unshift(`${get(NAME, output - 1)}, ${get(NAME, output)}`);
-    for (const [where, count] of [["DSP Input", 40], ["DSP Output", 64]]) {
-      for (let index = 0; index < count; index++) if ([output, output + 1].includes(route(STAGES[where].route, index))) names.push(targetName(where, index));
+    for (const [where, count] of [
+      ["DSP Input", 40],
+      ["DSP Output", 64],
+    ]) {
+      for (let index = 0; index < count; index++)
+        if ([output, output + 1].includes(route(STAGES[where].route, index))) names.push(targetName(where, index));
     }
     $("fxoutput").textContent = "Output: " + (names.slice(0, 4).join(", ") + (names.length > 4 ? " …" : "") || "not connected");
   });
@@ -1806,18 +2379,28 @@ function drawEffects() {
 $("fxtype").onclick = () => {
   if (role !== 2) return;
   const index = slot;
-  pick(`Effect of FX ${index + 1}`, defs.fx.options.map((name, type) => {
-    const other = SINGLE_EFFECTS.includes(type) ? range(0, 8).find(i => i !== index && fxType(i) === type) : undefined;
-    return { label: other === undefined ? name : `${name} (FX ${other + 1})`, on: fxType(index) === type, disabled: other !== undefined, action: () => edit(defs.fx.id, index, type) };
-  }));
+  pick(
+    `Effect of FX ${index + 1}`,
+    defs.fx.options.map((name, type) => {
+      const other = SINGLE_EFFECTS.includes(type) ? range(0, 8).find(i => i !== index && fxType(i) === type) : undefined;
+      return {
+        label: other === undefined ? name : `${name} (FX ${other + 1})`,
+        on: fxType(index) === type,
+        disabled: other !== undefined,
+        action: () => edit(defs.fx.id, index, type),
+      };
+    }),
+  );
 };
 $("fxinput").onclick = () => openRouting("DSP Output", 40 + slot * 2);
 $("fxoutput").onclick = () => {
   const output = fxOutput(slot);
   const insert = range(0, MAIN + 1).find(index => [output, output + 1].includes(num(defs.insert.id, index)));
   if (slot < 4) openChannel(output - 1);
-  else if (insert !== undefined) { tab = "Config"; openChannel(insert); }
-  else toast("Select this effect as insert in the settings of a channel");
+  else if (insert !== undefined) {
+    tab = "Config";
+    openChannel(insert);
+  } else toast("Select this effect as insert in the settings of a channel");
 };
 
 // ---------------------------------------------------------------- questions
@@ -1836,15 +2419,19 @@ $("ask").onsubmit = event => {
   $("ask").hidden = true;
   answer?.($("answer").value);
 };
-$("no").onclick = () => $("ask").hidden = true;
+$("no").onclick = () => ($("ask").hidden = true);
 
 function askName() {
   if (role !== 2) return;
   const index = channel;
-  ask("Name (8 characters)", name => {
-    const plain = name.replace(/[äöüÄÖÜß]/g, c => ({ ä: "ae", ö: "oe", ü: "ue", Ä: "Ae", Ö: "Oe", Ü: "Ue", ß: "ss" })[c]).trim();
-    if (plain) command(`n ${index} ${plain}`);
-  }, get(NAME, index));
+  ask(
+    "Name (8 characters)",
+    name => {
+      const plain = name.replace(/[äöüÄÖÜß]/g, c => ({ ä: "ae", ö: "oe", ü: "ue", Ä: "Ae", Ö: "Oe", Ü: "Ue", ß: "ss" })[c]).trim();
+      if (plain) command(`n ${index} ${plain}`);
+    },
+    get(NAME, index),
+  );
 }
 
 // ---------------------------------------------------------------- general
@@ -1874,7 +2461,7 @@ function toast(message) {
   $("toast").textContent = message;
   $("toast").hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").hidden = true, 2500);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), 2500);
 }
 
 document.addEventListener("visibilitychange", subscribe);

@@ -5,7 +5,7 @@ using namespace std;
 namespace OMC
 {
 
-class PagePrototypeGui: public Page
+class PagePrototypeGui : public Page
 {
     private:
 
@@ -13,21 +13,21 @@ class PagePrototypeGui: public Page
         uint selectionindex = 0;
 
     public:
-        PagePrototypeGui(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
+        PagePrototypeGui(PageBaseParameter* pagebasepar) : Page(pagebasepar)
+        {
             prevPage = X32_PAGE::DEBUG;
             tabLayer0 = objects.maintab;
             tabIndex0 = 3;
             tabLayer1 = objects.setuptab;
             tabIndex1 = 5;
-        } 
+        }
 
         void OnInit() override
         {
         }
-        
+
         void OnShow() override
         {
-            
         }
 
 

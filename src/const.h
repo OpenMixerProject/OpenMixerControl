@@ -50,5 +50,4 @@ const uint32_t vuThresholds_minus45dbfs_18steps[] = {
     VUTRESH_MINUS_36_DBFS,
     VUTRESH_MINUS_39_DBFS,
     VUTRESH_MINUS_42_DBFS,
-    VUTRESH_MINUS_45_DBFS
-};
+    VUTRESH_MINUS_45_DBFS};

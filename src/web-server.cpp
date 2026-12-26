@@ -35,27 +35,28 @@ static constexpr uint SCREEN_TICKS = 7;                 // 70ms
 
 struct WebParameter
 {
-    MP_ID id;
-    bool writable;
+        MP_ID id;
+        bool writable;
 };
 
 // all parameters the browser knows. Has to match with web/app.js
 static constexpr WebParameter webParameters[] =
-{
-    { SELECTED_CHANNEL, true },
-    { SOLO_ACTIVE, false },
-    { CLEAR_SOLO_COMMAND, true },
-    { CHANNEL_NAME, false },
-    { CHANNEL_COLOR, false },
-    { CHANNEL_COLOR_INVERTED, false },
-    { CHANNEL_VOLUME, true },
-    { CHANNEL_MUTE, true },
-    { CHANNEL_SOLO, true },
+    {
+        {SELECTED_CHANNEL, true},
+        {SOLO_ACTIVE, false},
+        {CLEAR_SOLO_COMMAND, true},
+        {CHANNEL_NAME, false},
+        {CHANNEL_COLOR, false},
+        {CHANNEL_COLOR_INVERTED, false},
+        {CHANNEL_VOLUME, true},
+        {CHANNEL_MUTE, true},
+        {CHANNEL_SOLO, true},
 };
 
 static_assert((uint)SELECTED_CHANNEL == 24 && (uint)SOLO_ACTIVE == 42 && (uint)CLEAR_SOLO_COMMAND == 43 && (uint)CHANNEL_NAME == 72 &&
-    (uint)CHANNEL_COLOR == 74 && (uint)CHANNEL_COLOR_INVERTED == 75 && (uint)CHANNEL_VOLUME == 78 && (uint)CHANNEL_MUTE == 80 &&
-    (uint)CHANNEL_SOLO == 81, "adapt the constants at the beginning of web/app.js");
+        (uint)CHANNEL_COLOR == 74 && (uint)CHANNEL_COLOR_INVERTED == 75 && (uint)CHANNEL_VOLUME == 78 && (uint)CHANNEL_MUTE == 80 &&
+        (uint)CHANNEL_SOLO == 81,
+    "adapt the constants at the beginning of web/app.js");
 
 static constexpr uint GROUP_ROUTING = 1;
 static constexpr uint GROUP_EFFECTS = 2;
@@ -63,8 +64,8 @@ static constexpr uint GROUP_ANALYZER = 4;
 
 struct NamedParameter
 {
-    MP_ID id;
-    std::string name; // for web/app.js
+        MP_ID id;
+        std::string name; // for web/app.js
 };
 
 // all parameters of the channel view. They are only sent for the channel that is currently shown
@@ -73,20 +74,47 @@ static const std::vector<NamedParameter>& GetChannelParameters()
     static const std::vector<NamedParameter> parameters = []
     {
         std::vector<NamedParameter> list =
-        {
-            { CHANNEL_COLOR, "color" }, { CHANNEL_COLOR_INVERTED, "inverted" },
-            { CHANNEL_GAIN, "gain" }, { CHANNEL_PHANTOM, "phantom" }, { CHANNEL_PHASE_INVERT, "phase" }, { CHANNEL_INSERT_SOURCE, "insert" },
-            { CHANNEL_PANORAMA, "pan" }, { CHANNEL_SEND_LR, "lr" }, { CHANNEL_SEND_SUB, "sub" }, { CHANNEL_VOLUME_SUB, "sub.level" }, { CHANNEL_STEREOLINK, "link" },
-            { CHANNEL_LOWCUT_ENABLE, "lowcut" }, { CHANNEL_LOWCUT_FREQ, "lowcut.freq" }, { CHANNEL_LOWCUT_SLOPE, "lowcut.slope" }, { CHANNEL_EQ_ENABLE, "eq" },
-            { CHANNEL_GATE_ENABLE, "gate" }, { CHANNEL_GATE_TRESHOLD, "gate.threshold" }, { CHANNEL_GATE_RANGE, "gate.range" }, { CHANNEL_GATE_ATTACK, "gate.attack" },
-            { CHANNEL_GATE_HOLD, "gate.hold" }, { CHANNEL_GATE_RELEASE, "gate.release" }, { CHANNEL_GATE_MODE, "gate.mode" }, { CHANNEL_GATE_KEYSOURCE, "gate.key" },
-            { CHANNEL_COMPRESSOR_ENABLE, "dyn" }, { CHANNEL_DYNAMICS_TRESHOLD, "dyn.threshold" }, { CHANNEL_DYNAMICS_RATIO, "dyn.ratio" },
-            { CHANNEL_DYNAMICS_MAKEUP, "dyn.makeup" }, { CHANNEL_DYNAMICS_ATTACK, "dyn.attack" }, { CHANNEL_DYNAMICS_HOLD, "dyn.hold" },
-            { CHANNEL_DYNAMICS_RELEASE, "dyn.release" }, { CHANNEL_DYNAMICS_MODE, "dyn.mode" }, { CHANNEL_DYNAMICS_KNEE, "dyn.knee" }, { CHANNEL_DYNAMICS_MIX, "dyn.mix" },
+            {
+                {CHANNEL_COLOR, "color"},
+                {CHANNEL_COLOR_INVERTED, "inverted"},
+                {CHANNEL_GAIN, "gain"},
+                {CHANNEL_PHANTOM, "phantom"},
+                {CHANNEL_PHASE_INVERT, "phase"},
+                {CHANNEL_INSERT_SOURCE, "insert"},
+                {CHANNEL_PANORAMA, "pan"},
+                {CHANNEL_SEND_LR, "lr"},
+                {CHANNEL_SEND_SUB, "sub"},
+                {CHANNEL_VOLUME_SUB, "sub.level"},
+                {CHANNEL_STEREOLINK, "link"},
+                {CHANNEL_LOWCUT_ENABLE, "lowcut"},
+                {CHANNEL_LOWCUT_FREQ, "lowcut.freq"},
+                {CHANNEL_LOWCUT_SLOPE, "lowcut.slope"},
+                {CHANNEL_EQ_ENABLE, "eq"},
+                {CHANNEL_GATE_ENABLE, "gate"},
+                {CHANNEL_GATE_TRESHOLD, "gate.threshold"},
+                {CHANNEL_GATE_RANGE, "gate.range"},
+                {CHANNEL_GATE_ATTACK, "gate.attack"},
+                {CHANNEL_GATE_HOLD, "gate.hold"},
+                {CHANNEL_GATE_RELEASE, "gate.release"},
+                {CHANNEL_GATE_MODE, "gate.mode"},
+                {CHANNEL_GATE_KEYSOURCE, "gate.key"},
+                {CHANNEL_COMPRESSOR_ENABLE, "dyn"},
+                {CHANNEL_DYNAMICS_TRESHOLD, "dyn.threshold"},
+                {CHANNEL_DYNAMICS_RATIO, "dyn.ratio"},
+                {CHANNEL_DYNAMICS_MAKEUP, "dyn.makeup"},
+                {CHANNEL_DYNAMICS_ATTACK, "dyn.attack"},
+                {CHANNEL_DYNAMICS_HOLD, "dyn.hold"},
+                {CHANNEL_DYNAMICS_RELEASE, "dyn.release"},
+                {CHANNEL_DYNAMICS_MODE, "dyn.mode"},
+                {CHANNEL_DYNAMICS_KNEE, "dyn.knee"},
+                {CHANNEL_DYNAMICS_MIX, "dyn.mix"},
         };
         auto add = [&list](MP_ID first, uint count, const std::string& prefix, const std::string& suffix = "")
         {
-            for (uint i = 0; i < count; i++) { list.push_back({ (MP_ID)((uint)first + i), prefix + std::to_string(i + 1) + suffix }); }
+            for (uint i = 0; i < count; i++)
+            {
+                list.push_back({(MP_ID)((uint)first + i), prefix + std::to_string(i + 1) + suffix});
+            }
         };
         add(CHANNEL_BUS_SEND01, BUS_SENDS, "send");
         add(CHANNEL_BUS_SEND01_TAPPOINT, BUS_SENDS, "send", ".tap");
@@ -94,14 +122,14 @@ static const std::vector<NamedParameter>& GetChannelParameters()
         add(DCA_GROUP_1, DCA_GROUPS, "dca");
 
         // the IDs of band 5 and 6 do not follow the ones of band 1 to 4
-        const std::tuple<MP_ID, MP_ID, const char*> bands[] = { { CHANNEL_EQ_TYPE1, CHANNEL_EQ_TYPE5, ".type" }, { CHANNEL_EQ_FREQ1, CHANNEL_EQ_FREQ5, ".freq" },
-            { CHANNEL_EQ_GAIN1, CHANNEL_EQ_GAIN5, ".gain" }, { CHANNEL_EQ_Q1, CHANNEL_EQ_Q5, ".q" } };
+        const std::tuple<MP_ID, MP_ID, const char*> bands[] = {{CHANNEL_EQ_TYPE1, CHANNEL_EQ_TYPE5, ".type"}, {CHANNEL_EQ_FREQ1, CHANNEL_EQ_FREQ5, ".freq"},
+            {CHANNEL_EQ_GAIN1, CHANNEL_EQ_GAIN5, ".gain"}, {CHANNEL_EQ_Q1, CHANNEL_EQ_Q5, ".q"}};
         for (const auto& [first, fifth, suffix] : bands)
         {
             for (uint i = 0; i < MAX_CHAN_EQS; i++)
             {
                 const uint id = i < CHANNEL_EQ_BANDS ? (uint)first + i : (uint)fifth + i - CHANNEL_EQ_BANDS;
-                list.push_back({ (MP_ID)id, "eq" + std::to_string(i + 1) + suffix });
+                list.push_back({(MP_ID)id, "eq" + std::to_string(i + 1) + suffix});
             }
         }
         return list;
@@ -111,40 +139,44 @@ static const std::vector<NamedParameter>& GetChannelParameters()
 
 // index = destination, value = source
 static const NamedParameter routingParameters[] =
-{
-    { ROUTING_FPGA, "route.fpga" },
-    { ROUTING_DSP_INPUT, "route.in" }, { ROUTING_DSP_INPUT_TAPPOINT, "route.in.tap" }, { DELAY_DSP_INPUT, "route.in.delay" },
-    { ROUTING_DSP_OUTPUT, "route.out" }, { ROUTING_DSP_OUTPUT_TAPPOINT, "route.out.tap" }, { DELAY_DSP_OUTPUT, "route.out.delay" },
+    {
+        {ROUTING_FPGA, "route.fpga"},
+        {ROUTING_DSP_INPUT, "route.in"},
+        {ROUTING_DSP_INPUT_TAPPOINT, "route.in.tap"},
+        {DELAY_DSP_INPUT, "route.in.delay"},
+        {ROUTING_DSP_OUTPUT, "route.out"},
+        {ROUTING_DSP_OUTPUT_TAPPOINT, "route.out.tap"},
+        {DELAY_DSP_OUTPUT, "route.out.delay"},
 };
 
 struct WebServer::Client
 {
-    uint id = 0;
-    std::string address;
-    mg_connection* connection = nullptr;
-    std::thread sender;
+        uint id = 0;
+        std::string address;
+        mg_connection* connection = nullptr;
+        std::thread sender;
 
-    std::mutex mutex; // for everything below
-    std::condition_variable wakeup;
-    bool stop = false;
-    bool needsAll = true;       // send the complete state with the next tick
-    Role role = Role::NONE;
-    bool askedForPin = false;
-    int channel = -1;           // receives all parameters of this channel
-    int send = -1;              // receives this send of all channels
-    bool needsChannel = false;
-    bool needsSend = false;
-    uint groups = 0;            // GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER
-    uint neededGroups = 0;      // these are sent completely with the next tick
-    bool wantsMeters = false;
-    bool wantsScreen = false;
-    bool restartScreen = false;
-    bool screenDue = false;
-    int screenPartsInFlight = 0;
-    std::vector<std::string> messages;
-    std::string parameters;     // collected changes
-    std::string meters;         // only the latest values
-    std::string spectrum;       // only the latest values
+        std::mutex mutex; // for everything below
+        std::condition_variable wakeup;
+        bool stop = false;
+        bool needsAll = true;       // send the complete state with the next tick
+        Role role = Role::NONE;
+        bool askedForPin = false;
+        int channel = -1;           // receives all parameters of this channel
+        int send = -1;              // receives this send of all channels
+        bool needsChannel = false;
+        bool needsSend = false;
+        uint groups = 0;            // GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER
+        uint neededGroups = 0;      // these are sent completely with the next tick
+        bool wantsMeters = false;
+        bool wantsScreen = false;
+        bool restartScreen = false;
+        bool screenDue = false;
+        int screenPartsInFlight = 0;
+        std::vector<std::string> messages;
+        std::string parameters;     // collected changes
+        std::string meters;         // only the latest values
+        std::string spectrum;       // only the latest values
 };
 
 WebServer::WebServer(X32BaseParameter* basepar, const WebOptions& webOptions) : X32Base(basepar), options(webOptions), effectParameters((size_t)MP_ID::__ELEMENT_COUNTER_DO_NOT_MOVE, false)
@@ -170,20 +202,22 @@ WebServer::~WebServer()
 bool WebServer::Init()
 {
     const uint port = options.port;
-    if (port == 0 || port > 65535) { return false; }
+    if (port == 0 || port > 65535)
+    {
+        return false;
+    }
 
     const std::string portText = std::to_string(port);
     const std::string threads = std::to_string(MAX_WEB_CLIENTS + 4); // every WebSocket occupies one thread
     const char* settings[] =
-    {
-        "listening_ports", portText.c_str(),
-        "num_threads", threads.c_str(),
-        "request_timeout_ms", "10000",
-        "websocket_timeout_ms", "3000",         // a ping is sent after this time without any data ...
-        "enable_websocket_ping_pong", "yes",    // ... and the connection is closed after five missing answers
-        "tcp_nodelay", "1",
-        nullptr
-    };
+        {
+            "listening_ports", portText.c_str(),
+            "num_threads", threads.c_str(),
+            "request_timeout_ms", "10000",
+            "websocket_timeout_ms", "3000",         // a ping is sent after this time without any data ...
+            "enable_websocket_ping_pong", "yes",    // ... and the connection is closed after five missing answers
+            "tcp_nodelay", "1",
+            nullptr};
 
     mg_init_library(0);
     mg_callbacks callbacks = {};
@@ -208,7 +242,10 @@ bool WebServer::Init()
 
 void WebServer::Tick10ms()
 {
-    if (!server) { return; }
+    if (!server)
+    {
+        return;
+    }
 
     std::vector<Command> received;
     {
@@ -230,7 +267,10 @@ void WebServer::Tick10ms()
     std::vector<std::shared_ptr<Client>> targets;
     {
         std::lock_guard<std::mutex> lock(clientsMutex);
-        for (const auto& [id, client] : clients) { targets.push_back(client); }
+        for (const auto& [id, client] : clients)
+        {
+            targets.push_back(client);
+        }
     }
     if (targets.empty())
     {
@@ -264,10 +304,16 @@ void WebServer::Tick10ms()
         }
         else if (client->needsAll || client->parameters.size() > MAX_PENDING_TEXT)
         {
-            if (all.empty()) { all = BuildParameters(true); }
+            if (all.empty())
+            {
+                all = BuildParameters(true);
+            }
             if (client->needsAll)
             {
-                if (definitions.empty()) { definitions = "D" + BuildDefinitions(); }
+                if (definitions.empty())
+                {
+                    definitions = "D" + BuildDefinitions();
+                }
                 client->messages.push_back(std::string(client->role == Role::FULL ? "R2 " : "R1 ") + (options.pin.empty() ? "0" : "1"));
                 client->messages.push_back(BuildInfo());
                 client->messages.push_back(definitions);
@@ -287,7 +333,10 @@ void WebServer::Tick10ms()
 
         if (client->channel >= 0)
         {
-            if (client->needsChannel) { client->messages.push_back(BuildFunctions(client->channel)); }
+            if (client->needsChannel)
+            {
+                client->messages.push_back(BuildFunctions(client->channel));
+            }
             const std::string text = (client->needsChannel || anyChange) ? BuildChannel(client->channel, client->needsChannel) : "";
             client->needsChannel = false;
             client->parameters += text;
@@ -301,11 +350,15 @@ void WebServer::Tick10ms()
             wakeup |= !text.empty();
         }
 
-        for (uint group : { GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER })
+        for (uint group : {GROUP_ROUTING, GROUP_EFFECTS, GROUP_ANALYZER})
         {
             const bool complete = client->neededGroups & group;
-            if (!(client->groups & group) || (!complete && !anyChange)) { continue; }
-            const std::string text = group == GROUP_ROUTING ? BuildRouting(complete) : group == GROUP_EFFECTS ? BuildEffects(complete) : BuildAnalyzer(complete);
+            if (!(client->groups & group) || (!complete && !anyChange))
+            {
+                continue;
+            }
+            const std::string text = group == GROUP_ROUTING ? BuildRouting(complete) : group == GROUP_EFFECTS ? BuildEffects(complete)
+                                                                                                              : BuildAnalyzer(complete);
             client->parameters += text;
             wakeup |= !text.empty();
         }
@@ -313,14 +366,20 @@ void WebServer::Tick10ms()
 
         if (client->wantsMeters && tickCounter % METER_TICKS == 0)
         {
-            if (meters.empty()) { meters = BuildMeters(); }
+            if (meters.empty())
+            {
+                meters = BuildMeters();
+            }
             client->meters = meters;
             wakeup = true;
         }
 
         if ((client->groups & GROUP_ANALYZER) && tickCounter % METER_TICKS == 0)
         {
-            if (spectrum.empty()) { spectrum = BuildSpectrum(); }
+            if (spectrum.empty())
+            {
+                spectrum = BuildSpectrum();
+            }
             client->spectrum = spectrum;
             wakeup = true;
         }
@@ -341,7 +400,10 @@ void WebServer::Tick10ms()
             wakeup = true;
         }
 
-        if (wakeup) { client->wakeup.notify_one(); }
+        if (wakeup)
+        {
+            client->wakeup.notify_one();
+        }
     }
 
     screen.SetActive(anyScreen && config->HasDisplay());
@@ -350,27 +412,27 @@ void WebServer::Tick10ms()
 SurfaceElementId WebServer::GetKey(const std::string& name)
 {
     static const std::map<std::string, SurfaceElementId> keys =
-    {
-        { "home", SurfaceElementId::HOME },
-        { "meters", SurfaceElementId::METERS },
-        { "routing", SurfaceElementId::ROUTING },
-        { "library", SurfaceElementId::LIBRARY },
-        { "effects", SurfaceElementId::EFFECTS },
-        { "setup", SurfaceElementId::SETUP },
-        { "monitor", SurfaceElementId::VIEW_MONITOR },
-        { "scenes", SurfaceElementId::VIEW_SCENES },
-        { "mutegroup", SurfaceElementId::MUTE_GRP },
-        { "utility", SurfaceElementId::UTILITY },
-        { "up", SurfaceElementId::UP },
-        { "down", SurfaceElementId::DOWN },
-        { "left", SurfaceElementId::LEFT },
-        { "right", SurfaceElementId::RIGHT },
-        { "enc1", SurfaceElementId::DISPLAY_ENCODER_BUTTON_1 },
-        { "enc2", SurfaceElementId::DISPLAY_ENCODER_BUTTON_2 },
-        { "enc3", SurfaceElementId::DISPLAY_ENCODER_BUTTON_3 },
-        { "enc4", SurfaceElementId::DISPLAY_ENCODER_BUTTON_4 },
-        { "enc5", SurfaceElementId::DISPLAY_ENCODER_BUTTON_5 },
-        { "enc6", SurfaceElementId::DISPLAY_ENCODER_BUTTON_6 },
+        {
+            {"home", SurfaceElementId::HOME},
+            {"meters", SurfaceElementId::METERS},
+            {"routing", SurfaceElementId::ROUTING},
+            {"library", SurfaceElementId::LIBRARY},
+            {"effects", SurfaceElementId::EFFECTS},
+            {"setup", SurfaceElementId::SETUP},
+            {"monitor", SurfaceElementId::VIEW_MONITOR},
+            {"scenes", SurfaceElementId::VIEW_SCENES},
+            {"mutegroup", SurfaceElementId::MUTE_GRP},
+            {"utility", SurfaceElementId::UTILITY},
+            {"up", SurfaceElementId::UP},
+            {"down", SurfaceElementId::DOWN},
+            {"left", SurfaceElementId::LEFT},
+            {"right", SurfaceElementId::RIGHT},
+            {"enc1", SurfaceElementId::DISPLAY_ENCODER_BUTTON_1},
+            {"enc2", SurfaceElementId::DISPLAY_ENCODER_BUTTON_2},
+            {"enc3", SurfaceElementId::DISPLAY_ENCODER_BUTTON_3},
+            {"enc4", SurfaceElementId::DISPLAY_ENCODER_BUTTON_4},
+            {"enc5", SurfaceElementId::DISPLAY_ENCODER_BUTTON_5},
+            {"enc6", SurfaceElementId::DISPLAY_ENCODER_BUTTON_6},
     };
     auto key = keys.find(name);
     return key == keys.end() ? SurfaceElementId::NONE : key->second;
@@ -384,12 +446,17 @@ WebServer::Role WebServer::Login(const std::string& address, const std::string& 
     static constexpr size_t MAX_ADDRESSES = 64;
 
     wait = 0;
-    if (options.pin.empty()) { return Role::FULL; }
+    if (options.pin.empty())
+    {
+        return Role::FULL;
+    }
 
-    std::erase_if(logins, [&](const auto& login) { return now - login.second.lastAttempt > hours(1); });
+    std::erase_if(logins, [&](const auto& login)
+        { return now - login.second.lastAttempt > hours(1); });
     if (!logins.contains(address) && logins.size() >= MAX_ADDRESSES)
     {
-        logins.erase(std::ranges::min_element(logins, {}, [](const auto& login) { return login.second.lastAttempt; }));
+        logins.erase(std::ranges::min_element(logins, {}, [](const auto& login)
+            { return login.second.lastAttempt; }));
     }
 
     LoginState& state = logins[address];
@@ -400,7 +467,8 @@ WebServer::Role WebServer::Login(const std::string& address, const std::string& 
     }
     state.lastAttempt = now;
 
-    const Role role = pin == options.pin ? Role::FULL : (!options.viewPin.empty() && pin == options.viewPin) ? Role::VIEW : Role::NONE;
+    const Role role = pin == options.pin ? Role::FULL : (!options.viewPin.empty() && pin == options.viewPin) ? Role::VIEW
+                                                                                                             : Role::NONE;
     if (role != Role::NONE)
     {
         logins.erase(address);
@@ -426,141 +494,229 @@ void WebServer::ProcessCommand(uint clientId, Role role, const std::string& line
     int number = 0;
 
     const char command = line.empty() ? ' ' : line[0];
-    if (role == Role::NONE && command != 'p' && command != 'x') { return; }
-    if (role == Role::VIEW && !strchr("pxmvcbg", command)) { return; }
+    if (role == Role::NONE && command != 'p' && command != 'x')
+    {
+        return;
+    }
+    if (role == Role::VIEW && !strchr("pxmvcbg", command))
+    {
+        return;
+    }
 
     switch (command)
     {
         case 'p':
-        {
-            auto client = GetClient(clientId);
-            if (!client || role != Role::NONE) { return; }
-
-            char pin[16] = "";
-            sscanf(line.c_str() + 1, "%15s", pin);
-            uint wait = 0;
-            const Role newRole = Login(client->address, pin, std::chrono::steady_clock::now(), wait);
-
-            std::lock_guard<std::mutex> lock(client->mutex);
-            client->role = newRole;
-            client->needsAll = true;
-            if (newRole == Role::NONE)
             {
-                client->messages.push_back("W" + std::to_string(wait));
-                client->wakeup.notify_one();
+                auto client = GetClient(clientId);
+                if (!client || role != Role::NONE)
+                {
+                    return;
+                }
+
+                char pin[16] = "";
+                sscanf(line.c_str() + 1, "%15s", pin);
+                uint wait = 0;
+                const Role newRole = Login(client->address, pin, std::chrono::steady_clock::now(), wait);
+
+                std::lock_guard<std::mutex> lock(client->mutex);
+                client->role = newRole;
+                client->needsAll = true;
+                if (newRole == Role::NONE)
+                {
+                    client->messages.push_back("W" + std::to_string(wait));
+                    client->wakeup.notify_one();
+                }
+                return;
             }
-            return;
-        }
 
         case 's':
         case 'r':
         case 't':
-        {
-            const bool set = command == 's';
-            if (sscanf(line.c_str() + 1, "%u %u %f", &id, &index, &value) != (set ? 3 : 2)) { return; }
+            {
+                const bool set = command == 's';
+                if (sscanf(line.c_str() + 1, "%u %u %f", &id, &index, &value) != (set ? 3 : 2))
+                {
+                    return;
+                }
 
-            if (!IsWritable(id) || !std::isfinite(value) || !config->GetParameter((MP_ID)id)->IsChangeable(index)) { return; }
+                if (!IsWritable(id) || !std::isfinite(value) || !config->GetParameter((MP_ID)id)->IsChangeable(index))
+                {
+                    return;
+                }
 
-            // Config takes care of the client-mode and of the change notification
-            if (set) { config->Set((MP_ID)id, value, index); }
-            else if (command == 'r') { config->Reset((MP_ID)id, index); }
-            else { config->Toggle((MP_ID)id, index); }
-            return;
-        }
+                // Config takes care of the client-mode and of the change notification
+                if (set)
+                {
+                    config->Set((MP_ID)id, value, index);
+                }
+                else if (command == 'r')
+                {
+                    config->Reset((MP_ID)id, index);
+                }
+                else
+                {
+                    config->Toggle((MP_ID)id, index);
+                }
+                return;
+            }
 
         case 'n':
-        {
-            if (sscanf(line.c_str() + 1, "%u%n", &index, &number) != 1 || line.size() <= (size_t)number + 2) { return; }
+            {
+                if (sscanf(line.c_str() + 1, "%u%n", &index, &number) != 1 || line.size() <= (size_t)number + 2)
+                {
+                    return;
+                }
 
-            // same characters and length as with the keyboard of the display
-            std::string text = line.substr(number + 2, CHANNEL_NAME_MAX_LENGTH);
-            std::ranges::replace_if(text, [](char c) { return c < ' ' || c > '~'; }, '_');
-            if (text.find_first_not_of(' ') == std::string::npos || !config->GetParameter(CHANNEL_NAME)->IsChangeable(index)) { return; }
-            config->Set(CHANNEL_NAME, String(text.c_str()), index);
-            return;
-        }
+                // same characters and length as with the keyboard of the display
+                std::string text = line.substr(number + 2, CHANNEL_NAME_MAX_LENGTH);
+                std::ranges::replace_if(text, [](char c)
+                    { return c < ' ' || c > '~'; }, '_');
+                if (text.find_first_not_of(' ') == std::string::npos || !config->GetParameter(CHANNEL_NAME)->IsChangeable(index))
+                {
+                    return;
+                }
+                config->Set(CHANNEL_NAME, String(text.c_str()), index);
+                return;
+            }
 
         case 'c':
         case 'b':
-        {
-            if (sscanf(line.c_str() + 1, "%d", &number) != 1) { return; }
-            auto client = GetClient(clientId);
-            if (!client) { return; }
+            {
+                if (sscanf(line.c_str() + 1, "%d", &number) != 1)
+                {
+                    return;
+                }
+                auto client = GetClient(clientId);
+                if (!client)
+                {
+                    return;
+                }
 
-            std::lock_guard<std::mutex> lock(client->mutex);
-            const int count = command == 'c' ? MAX_VCHANNELS : BUS_SENDS;
-            if (number < 0 || number >= count) { number = -1; }
-            if (command == 'c') { client->channel = number; client->needsChannel = number >= 0; }
-            else { client->send = number; client->needsSend = number >= 0; }
-            return;
-        }
+                std::lock_guard<std::mutex> lock(client->mutex);
+                const int count = command == 'c' ? MAX_VCHANNELS : BUS_SENDS;
+                if (number < 0 || number >= count)
+                {
+                    number = -1;
+                }
+                if (command == 'c')
+                {
+                    client->channel = number;
+                    client->needsChannel = number >= 0;
+                }
+                else
+                {
+                    client->send = number;
+                    client->needsSend = number >= 0;
+                }
+                return;
+            }
 
         case 'g':
-        {
-            if (sscanf(line.c_str() + 1, "%u", &index) != 1) { return; }
-            auto client = GetClient(clientId);
-            if (!client) { return; }
+            {
+                if (sscanf(line.c_str() + 1, "%u", &index) != 1)
+                {
+                    return;
+                }
+                auto client = GetClient(clientId);
+                if (!client)
+                {
+                    return;
+                }
 
-            std::lock_guard<std::mutex> lock(client->mutex);
-            client->groups = index & (GROUP_ROUTING | GROUP_EFFECTS | GROUP_ANALYZER);
-            client->neededGroups = client->groups;
-            return;
-        }
+                std::lock_guard<std::mutex> lock(client->mutex);
+                client->groups = index & (GROUP_ROUTING | GROUP_EFFECTS | GROUP_ANALYZER);
+                client->neededGroups = client->groups;
+                return;
+            }
 
         case 'k':
-        {
-            if (sscanf(line.c_str() + 1, "%15s %d", name, &number) != 2) { return; }
-            const SurfaceElementId key = GetKey(name);
-            if (key == SurfaceElementId::NONE) { return; }
-
-            auto& pressed = pressedKeys[clientId];
-            const auto position = std::find(pressed.begin(), pressed.end(), key);
-            if ((number != 0) == (position != pressed.end())) { return; } // no change
-
-            if (number) { pressed.push_back(key); }
-            else { pressed.erase(position); }
-            if (OnButton) { OnButton(key, number != 0); }
-
-            // tell the user if this button has no function (e.g. "Monitor")
-            const SurfaceBindingParameter* binding = config->GetSurfaceBinding(key);
-            const bool encoder = strncmp(name, "enc", 3) == 0;
-            if (number && !encoder && (!binding || binding->mp_action == MixerparameterAction::NONE))
             {
-                if (auto client = GetClient(clientId))
+                if (sscanf(line.c_str() + 1, "%15s %d", name, &number) != 2)
                 {
-                    std::lock_guard<std::mutex> lock(client->mutex);
-                    client->messages.push_back(std::string("N") + name);
-                    client->wakeup.notify_one();
+                    return;
                 }
+                const SurfaceElementId key = GetKey(name);
+                if (key == SurfaceElementId::NONE)
+                {
+                    return;
+                }
+
+                auto& pressed = pressedKeys[clientId];
+                const auto position = std::find(pressed.begin(), pressed.end(), key);
+                if ((number != 0) == (position != pressed.end()))
+                {
+                    return;
+                } // no change
+
+                if (number)
+                {
+                    pressed.push_back(key);
+                }
+                else
+                {
+                    pressed.erase(position);
+                }
+                if (OnButton)
+                {
+                    OnButton(key, number != 0);
+                }
+
+                // tell the user if this button has no function (e.g. "Monitor")
+                const SurfaceBindingParameter* binding = config->GetSurfaceBinding(key);
+                const bool encoder = strncmp(name, "enc", 3) == 0;
+                if (number && !encoder && (!binding || binding->mp_action == MixerparameterAction::NONE))
+                {
+                    if (auto client = GetClient(clientId))
+                    {
+                        std::lock_guard<std::mutex> lock(client->mutex);
+                        client->messages.push_back(std::string("N") + name);
+                        client->wakeup.notify_one();
+                    }
+                }
+                return;
             }
-            return;
-        }
 
         case 'e':
-        {
-            if (sscanf(line.c_str() + 1, "%u %d", &index, &number) != 2) { return; }
-            if (index < 1 || index > 6 || number == 0) { return; }
-            if (OnEncoder)
             {
-                OnEncoder((SurfaceElementId)((uint)SurfaceElementId::DISPLAY_ENCODER_1 + index - 1), std::clamp(number, -20, 20));
+                if (sscanf(line.c_str() + 1, "%u %d", &index, &number) != 2)
+                {
+                    return;
+                }
+                if (index < 1 || index > 6 || number == 0)
+                {
+                    return;
+                }
+                if (OnEncoder)
+                {
+                    OnEncoder((SurfaceElementId)((uint)SurfaceElementId::DISPLAY_ENCODER_1 + index - 1), std::clamp(number, -20, 20));
+                }
+                return;
             }
-            return;
-        }
 
         case 'm':
         case 'v':
-        {
-            if (sscanf(line.c_str() + 1, "%d", &number) != 1) { return; }
-            auto client = GetClient(clientId);
-            if (!client) { return; }
+            {
+                if (sscanf(line.c_str() + 1, "%d", &number) != 1)
+                {
+                    return;
+                }
+                auto client = GetClient(clientId);
+                if (!client)
+                {
+                    return;
+                }
 
-            std::lock_guard<std::mutex> lock(client->mutex);
-            if (command == 'm') { client->wantsMeters = number != 0; return; }
-            client->wantsScreen = number != 0;
-            client->restartScreen = true;
-            client->screenPartsInFlight = 0;
-            return;
-        }
+                std::lock_guard<std::mutex> lock(client->mutex);
+                if (command == 'm')
+                {
+                    client->wantsMeters = number != 0;
+                    return;
+                }
+                client->wantsScreen = number != 0;
+                client->restartScreen = true;
+                client->screenPartsInFlight = 0;
+                return;
+            }
 
         case 'x': // connection closed, only sent by OnClose()
             ReleaseKeys(clientId);
@@ -575,19 +731,27 @@ void WebServer::ProcessCommand(uint clientId, Role role, const std::string& line
 void WebServer::ReleaseKeys(uint clientId)
 {
     auto pressed = pressedKeys.find(clientId);
-    if (pressed == pressedKeys.end()) { return; }
+    if (pressed == pressedKeys.end())
+    {
+        return;
+    }
 
     for (SurfaceElementId key : pressed->second)
     {
-        if (OnButton) { OnButton(key, false); }
+        if (OnButton)
+        {
+            OnButton(key, false);
+        }
     }
     pressedKeys.erase(pressed);
 }
 
 bool WebServer::IsWritable(uint id)
 {
-    auto sameId = [id](const NamedParameter& p) { return (uint)p.id == id; };
-    return std::ranges::any_of(webParameters, [id](const WebParameter& p) { return p.writable && (uint)p.id == id; }) ||
+    auto sameId = [id](const NamedParameter& p)
+    { return (uint)p.id == id; };
+    return std::ranges::any_of(webParameters, [id](const WebParameter& p)
+               { return p.writable && (uint)p.id == id; }) ||
         std::ranges::any_of(GetChannelParameters(), sameId) || std::ranges::any_of(routingParameters, sameId) ||
         id == (uint)MP_ID::FX_TYPE || (id < effectParameters.size() && effectParameters[id]);
 }
@@ -597,11 +761,18 @@ std::string WebServer::BuildInfo()
     // the other XLR-connectors do not exist, see Fpga::fixInputRoutingForDifferentProductTypes()
     uint inputs = 32;
     uint outputs = 16;
-    if (config->IsModelX32Core()) { inputs = 0; outputs = 0; }
+    if (config->IsModelX32Core())
+    {
+        inputs = 0;
+        outputs = 0;
+    }
     else if (config->IsModelX32ProducerOrRackOrM32R() || config->IsModelX32Compact())
     {
         inputs = 16;
-        if (!config->IsModelX32Producer()) { outputs = 8; }
+        if (!config->IsModelX32Producer())
+        {
+            outputs = 8;
+        }
     }
 
     return std::string("I") + (config->HasDisplay() ? "1 " : "0 ") + std::to_string(DISPLAY_RESOLUTION_X) + " " +
@@ -613,7 +784,8 @@ std::string WebServer::BuildFunctions(uint index)
 {
     const bool toMatrix = helper->IsInChannelBlock(index, X32_VCHANNEL_BLOCK::BUS) || helper->IsInChannelBlock(index, X32_VCHANNEL_BLOCK::MAIN) ||
         helper->IsInChannelBlock(index, X32_VCHANNEL_BLOCK::MAINSUB);
-    const uint sends = index < (uint)X32_VCHANNEL_BLOCK::BUS ? BUS_SENDS : toMatrix ? MAX_MATRIX : 0;
+    const uint sends = index < (uint)X32_VCHANNEL_BLOCK::BUS ? BUS_SENDS : toMatrix ? MAX_MATRIX
+                                                                                    : 0;
 
     char buffer[64];
     snprintf(buffer, sizeof(buffer), "C%u %u %d %d %d %u", index, helper->GetEqBandCount(index), helper->HasLowcut(index),
@@ -638,10 +810,17 @@ void WebServer::AddDefinition(std::string& text, const std::string& name, MP_ID 
         case MP_UOM::DB_PER_OCTAVE: kind = "slope"; break;
         default: break;
     }
-    const bool hasOptions = std::ranges::contains(std::initializer_list<MP_UOM>{ MP_UOM::EQ_TYPE, MP_UOM::GATE_MODE, MP_UOM::DYNAMICS_MODE,
-        MP_UOM::KEY_SOURCE, MP_UOM::DSP_CHANNEL, MP_UOM::TAPPOINT, MP_UOM::FPGA_ROUTING, MP_UOM::DSP_ROUTING, MP_UOM::FX_TYPE }, unit);
-    if (hasOptions) { kind = "list"; }
-    if (parameter->GetType() == MP_VALUE_TYPE::BOOL) { kind = "switch"; }
+    const bool hasOptions = std::ranges::contains(std::initializer_list<MP_UOM>{MP_UOM::EQ_TYPE, MP_UOM::GATE_MODE, MP_UOM::DYNAMICS_MODE,
+                                                      MP_UOM::KEY_SOURCE, MP_UOM::DSP_CHANNEL, MP_UOM::TAPPOINT, MP_UOM::FPGA_ROUTING, MP_UOM::DSP_ROUTING, MP_UOM::FX_TYPE},
+        unit);
+    if (hasOptions)
+    {
+        kind = "list";
+    }
+    if (parameter->GetType() == MP_VALUE_TYPE::BOOL)
+    {
+        kind = "switch";
+    }
 
     char buffer[96];
     snprintf(buffer, sizeof(buffer), "\t%u\t%s\t%g\t%g\t%g\t%u\t%d\t", (uint)id, kind, (double)parameter->GetMin(), (double)parameter->GetMax(),
@@ -657,8 +836,14 @@ void WebServer::AddDefinition(std::string& text, const std::string& name, MP_ID 
 std::string WebServer::BuildDefinitions()
 {
     std::string text;
-    for (const NamedParameter& p : GetChannelParameters()) { AddDefinition(text, p.name, p.id); }
-    for (const NamedParameter& p : routingParameters) { AddDefinition(text, p.name, p.id); }
+    for (const NamedParameter& p : GetChannelParameters())
+    {
+        AddDefinition(text, p.name, p.id);
+    }
+    for (const NamedParameter& p : routingParameters)
+    {
+        AddDefinition(text, p.name, p.id);
+    }
 
     // parameters of the effects: "fx<type>.<number>"
     AddDefinition(text, "fx", MP_ID::FX_TYPE);
@@ -679,14 +864,21 @@ void WebServer::AddParameter(std::string& text, MP_ID id, uint index)
     {
         snprintf(buffer, sizeof(buffer), "%u %u ", (uint)id, index);
         std::string value = config->GetString(id, index).c_str();
-        std::ranges::replace_if(value, [](char c) { return (unsigned char)c < ' '; }, ' ');
+        std::ranges::replace_if(value, [](char c)
+            { return (unsigned char)c < ' '; }, ' ');
         text += buffer + value + "\n";
         return;
     }
 
     const float value = config->GetFloat(id, index);
-    if (value == (int)value) { snprintf(buffer, sizeof(buffer), "%u %u %d\n", (uint)id, index, (int)value); }
-    else { snprintf(buffer, sizeof(buffer), "%u %u %.2f\n", (uint)id, index, (double)value); }
+    if (value == (int)value)
+    {
+        snprintf(buffer, sizeof(buffer), "%u %u %d\n", (uint)id, index, (int)value);
+    }
+    else
+    {
+        snprintf(buffer, sizeof(buffer), "%u %u %.2f\n", (uint)id, index, (double)value);
+    }
     text += buffer;
 }
 
@@ -695,14 +887,23 @@ void WebServer::AddParameters(std::string& text, MP_ID id, bool all)
 {
     if (all)
     {
-        for (uint index = 0; index < config->GetParameter(id)->GetInstances(); index++) { AddParameter(text, id, index); }
+        for (uint index = 0; index < config->GetParameter(id)->GetInstances(); index++)
+        {
+            AddParameter(text, id, index);
+        }
         return;
     }
 
     const auto* changed = config->GetChangedParameterList();
     const auto entry = changed->find(id);
-    if (entry == changed->end()) { return; }
-    for (uint index : entry->second) { AddParameter(text, id, index); }
+    if (entry == changed->end())
+    {
+        return;
+    }
+    for (uint index : entry->second)
+    {
+        AddParameter(text, id, index);
+    }
 }
 
 std::string WebServer::BuildChannel(uint index, bool all)
@@ -710,7 +911,10 @@ std::string WebServer::BuildChannel(uint index, bool all)
     std::string text;
     for (const NamedParameter& p : GetChannelParameters())
     {
-        if (all || config->HasParameterChanged(p.id, index)) { AddParameter(text, p.id, index); }
+        if (all || config->HasParameterChanged(p.id, index))
+        {
+            AddParameter(text, p.id, index);
+        }
     }
     return text;
 }
@@ -721,7 +925,10 @@ std::string WebServer::BuildSends(uint send, bool all)
     const MP_ID id = config->MpCalcId(CHANNEL_BUS_SEND01, send);
     for (uint index = 0; index < MAX_VCHANNELS; index++)
     {
-        if (all || config->HasParameterChanged(id, index)) { AddParameter(text, id, index); }
+        if (all || config->HasParameterChanged(id, index))
+        {
+            AddParameter(text, id, index);
+        }
     }
     return text;
 }
@@ -729,16 +936,22 @@ std::string WebServer::BuildSends(uint send, bool all)
 std::string WebServer::BuildRouting(bool all)
 {
     std::string text;
-    for (const NamedParameter& p : routingParameters) { AddParameters(text, p.id, all); }
+    for (const NamedParameter& p : routingParameters)
+    {
+        AddParameters(text, p.id, all);
+    }
     return text;
 }
 
 std::string WebServer::BuildAnalyzer(bool all)
 {
     std::string text;
-    for (MP_ID id : { ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT })
+    for (MP_ID id : {ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT})
     {
-        if (all || config->HasParameterChanged(id, DSP_OUTPUT_IDX_RTA)) { AddParameter(text, id, DSP_OUTPUT_IDX_RTA); }
+        if (all || config->HasParameterChanged(id, DSP_OUTPUT_IDX_RTA))
+        {
+            AddParameter(text, id, DSP_OUTPUT_IDX_RTA);
+        }
     }
     return text;
 }
@@ -761,20 +974,35 @@ std::string WebServer::BuildEffects(bool all)
     std::string text;
     for (uint slot = 0; slot < MAX_FX_SLOTS; slot++)
     {
-        if (!all && !config->HasParameterChanged(MP_ID::FX_TYPE, slot)) { continue; }
+        if (!all && !config->HasParameterChanged(MP_ID::FX_TYPE, slot))
+        {
+            continue;
+        }
 
         // the browser only knows the parameters of the effects that have been installed up to now
         const enum FX_TYPE type = (enum FX_TYPE)config->GetUint(MP_ID::FX_TYPE, slot);
-        for (int i = 0; i < config->GetFxParameterCountFromType(type); i++) { AddParameter(text, config->GetFxParameterFromType(type, i), slot); }
+        for (int i = 0; i < config->GetFxParameterCountFromType(type); i++)
+        {
+            AddParameter(text, config->GetFxParameterFromType(type, i), slot);
+        }
         AddParameter(text, MP_ID::FX_TYPE, slot);
     }
     AddParameters(text, CHANNEL_INSERT_SOURCE, all);
-    if (all) { return text; }
+    if (all)
+    {
+        return text;
+    }
 
     for (const auto& [id, slots] : *config->GetChangedParameterList())
     {
-        if ((size_t)id >= effectParameters.size() || !effectParameters[(size_t)id]) { continue; }
-        for (uint slot : slots) { AddParameter(text, id, slot); }
+        if ((size_t)id >= effectParameters.size() || !effectParameters[(size_t)id])
+        {
+            continue;
+        }
+        for (uint slot : slots)
+        {
+            AddParameter(text, id, slot);
+        }
     }
     return text;
 }
@@ -782,7 +1010,10 @@ std::string WebServer::BuildEffects(bool all)
 std::string WebServer::BuildParameters(bool all)
 {
     std::string text;
-    for (const WebParameter& p : webParameters) { AddParameters(text, p.id, all); }
+    for (const WebParameter& p : webParameters)
+    {
+        AddParameters(text, p.id, all);
+    }
     return text;
 }
 
@@ -791,8 +1022,10 @@ std::string WebServer::BuildParameters(bool all)
 // Level: 0 = -120dBFS ... 120 = 0dBFS, 126 = clip. Reduction: 0.5dB per step
 std::string WebServer::BuildMeters()
 {
-    auto level = [this](MP_ID id, uint index = 0) { return (char)std::clamp(config->GetInt(id, index) + 120, 0, 126); };
-    auto reduction = [this](MP_ID id, uint index) { return (char)std::clamp((int)(config->GetFloat(id, index) * 2.0f), 0, 127); };
+    auto level = [this](MP_ID id, uint index = 0)
+    { return (char)std::clamp(config->GetInt(id, index) + 120, 0, 126); };
+    auto reduction = [this](MP_ID id, uint index)
+    { return (char)std::clamp((int)(config->GetFloat(id, index) * 2.0f), 0, 127); };
 
     std::string data = "M";
     data += level(MAIN_L_METER_DECAYED_POST_GAIN);
@@ -842,12 +1075,14 @@ void WebServer::SendLoop(Client& client)
         bool sendScreen = false;
         {
             std::unique_lock<std::mutex> lock(client.mutex);
-            auto screenReady = [&client] { return client.wantsScreen && client.screenDue && client.screenPartsInFlight < SCREEN_PARTS_IN_FLIGHT; };
+            auto screenReady = [&client]
+            { return client.wantsScreen && client.screenDue && client.screenPartsInFlight < SCREEN_PARTS_IN_FLIGHT; };
             client.wakeup.wait(lock, [&]
+                { return client.stop || !client.messages.empty() || !client.parameters.empty() || !client.meters.empty() || !client.spectrum.empty() || screenReady(); });
+            if (client.stop)
             {
-                return client.stop || !client.messages.empty() || !client.parameters.empty() || !client.meters.empty() || !client.spectrum.empty() || screenReady();
-            });
-            if (client.stop) { return; }
+                return;
+            }
 
             messages.swap(client.messages);
             parameters.swap(client.parameters);
@@ -866,14 +1101,23 @@ void WebServer::SendLoop(Client& client)
         }
 
         bool ok = true;
-        for (const std::string& message : messages) { ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, message.data(), message.size()); }
+        for (const std::string& message : messages)
+        {
+            ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, message.data(), message.size());
+        }
         if (!parameters.empty())
         {
             parameters.insert(0, "P");
             ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, parameters.data(), parameters.size());
         }
-        if (!meters.empty()) { ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, meters.data(), meters.size()); }
-        if (!spectrum.empty()) { ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, spectrum.data(), spectrum.size()); }
+        if (!meters.empty())
+        {
+            ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, meters.data(), meters.size());
+        }
+        if (!spectrum.empty())
+        {
+            ok = ok && send(MG_WEBSOCKET_OPCODE_BINARY, spectrum.data(), spectrum.size());
+        }
 
         if (sendScreen && ok)
         {
@@ -884,13 +1128,19 @@ void WebServer::SendLoop(Client& client)
                 {
                     std::lock_guard<std::mutex> lock(client.mutex);
                     client.screenPartsInFlight++;
-                    if (more) { client.screenDue = true; }
+                    if (more)
+                    {
+                        client.screenDue = true;
+                    }
                 }
                 ok = send(MG_WEBSOCKET_OPCODE_BINARY, (const char*)part.data(), part.size());
             }
         }
 
-        if (!ok) { return; } // the reading thread notices the lost connection as well and calls OnClose()
+        if (!ok)
+        {
+            return;
+        } // the reading thread notices the lost connection as well and calls OnClose()
     }
 }
 
@@ -899,7 +1149,7 @@ void WebServer::AddCommand(uint clientId, std::string line)
     std::lock_guard<std::mutex> lock(commandsMutex);
     if (commands.size() < MAX_COMMANDS || line == "x")
     {
-        commands.push_back({ clientId, std::move(line) });
+        commands.push_back({clientId, std::move(line)});
     }
 }
 
@@ -913,9 +1163,24 @@ int WebServer::OnHttpRequest(mg_connection* connection, void* arg)
     unsigned int size = 0;
     const char* type = "";
 
-    if (uri == "/" || uri == "/index.html") { data = web_index_html; size = web_index_html_size; type = "text/html"; }
-    else if (uri == "/style.css") { data = web_style_css; size = web_style_css_size; type = "text/css"; }
-    else if (uri == "/app.js") { data = web_app_js; size = web_app_js_size; type = "text/javascript"; }
+    if (uri == "/" || uri == "/index.html")
+    {
+        data = web_index_html;
+        size = web_index_html_size;
+        type = "text/html";
+    }
+    else if (uri == "/style.css")
+    {
+        data = web_style_css;
+        size = web_style_css_size;
+        type = "text/css";
+    }
+    else if (uri == "/app.js")
+    {
+        data = web_app_js;
+        size = web_app_js_size;
+        type = "text/javascript";
+    }
 
     if (method != "GET" && method != "HEAD")
     {
@@ -936,8 +1201,12 @@ int WebServer::OnHttpRequest(mg_connection* connection, void* arg)
         "Cache-Control: no-cache\r\n"
         "X-Content-Type-Options: nosniff\r\n"
         "X-Frame-Options: DENY\r\n"
-        "Connection: close\r\n\r\n", type, size);
-    if (method == "GET") { mg_write(connection, data, size); }
+        "Connection: close\r\n\r\n",
+        type, size);
+    if (method == "GET")
+    {
+        mg_write(connection, data, size);
+    }
     return 200;
 }
 
@@ -947,7 +1216,10 @@ int WebServer::OnConnect(const mg_connection* connection, void* arg)
     // a website from somewhere else must not control the mixer via the browser of a user
     const char* origin = mg_get_header(connection, "Origin");
     const char* host = mg_get_header(connection, "Host");
-    if (!origin) { return 0; } // not a browser
+    if (!origin)
+    {
+        return 0;
+    } // not a browser
 
     const char* originHost = strstr(origin, "://");
     return (originHost && host && strcasecmp(originHost + 3, host) == 0) ? 0 : 1;
@@ -971,7 +1243,8 @@ void WebServer::OnReady(mg_connection* connection, void* arg)
     client->connection = connection;
     client->address = mg_get_request_info(connection)->remote_addr;
     client->role = self->options.pin.empty() ? Role::FULL : Role::NONE;
-    client->sender = std::thread([self, target = client.get()] { self->SendLoop(*target); });
+    client->sender = std::thread([self, target = client.get()]
+        { self->SendLoop(*target); });
     mg_set_user_connection_data(connection, client.get());
     self->clients[client->id] = client;
 }
@@ -983,11 +1256,17 @@ int WebServer::OnData(mg_connection* connection, int flags, char* data, size_t l
     Client* client = static_cast<Client*>(mg_get_user_connection_data(connection));
     const int opcode = flags & 0x0F;
 
-    if (!client || opcode == MG_WEBSOCKET_OPCODE_CONNECTION_CLOSE || length > MAX_COMMAND_SIZE) { return 0; }
-    if (opcode != MG_WEBSOCKET_OPCODE_TEXT) { return 1; }
+    if (!client || opcode == MG_WEBSOCKET_OPCODE_CONNECTION_CLOSE || length > MAX_COMMAND_SIZE)
+    {
+        return 0;
+    }
+    if (opcode != MG_WEBSOCKET_OPCODE_TEXT)
+    {
+        return 1;
+    }
 
     const std::string text(data, length);
-    for (size_t start = 0; start < text.size(); )
+    for (size_t start = 0; start < text.size();)
     {
         const size_t end = std::min(text.find('\n', start), text.size());
         std::string line = text.substr(start, end - start);
@@ -1011,10 +1290,16 @@ void WebServer::OnClose(const mg_connection* connection, void* arg)
 {
     WebServer* self = static_cast<WebServer*>(arg);
     Client* data = static_cast<Client*>(mg_get_user_connection_data(connection));
-    if (!data) { return; }
+    if (!data)
+    {
+        return;
+    }
 
     std::shared_ptr<Client> client = self->GetClient(data->id);
-    if (!client) { return; }
+    if (!client)
+    {
+        return;
+    }
 
     {
         std::lock_guard<std::mutex> lock(client->mutex);
@@ -1041,10 +1326,11 @@ TEST_CASE("WebServer: commands of the browser are checked")
     auto testConfig = std::make_unique<Config>("X32C", helper.get(), false);
     Config& config = *testConfig;
     X32BaseParameter basepar(nullptr, testConfig.get(), state.get(), helper.get());
-    WebServer web(&basepar, { .pin = "123456", .viewPin = "1111" });
+    WebServer web(&basepar, {.pin = "123456", .viewPin = "1111"});
     using Role = WebServer::Role;
 
-    auto send = [&](const std::string& text, Role role = Role::FULL) { REQUIRE_NOTHROW(web.ProcessCommand(1, role, text)); };
+    auto send = [&](const std::string& text, Role role = Role::FULL)
+    { REQUIRE_NOTHROW(web.ProcessCommand(1, role, text)); };
     const std::string volume = std::to_string((uint)CHANNEL_VOLUME);
     const std::string mute = std::to_string((uint)CHANNEL_MUTE);
 
@@ -1067,8 +1353,8 @@ TEST_CASE("WebServer: commands of the browser are checked")
     {
         const std::string before = web.BuildParameters(true);
         config.SaveResetAndUnfreezeChangedParameterList();
-        for (const char* text : { "", " ", "s", "s 1", "t", "k", "k home", "k xyz 1", "e", "e 0 1", "e 7 1", "e 1 0", "m", "v 1", "?",
-            "s 99999999 0 1", "s -1 0 1", "t 0 0", "s 0 0 0", "k aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 1" })
+        for (const char* text : {"", " ", "s", "s 1", "t", "k", "k home", "k xyz 1", "e", "e 0 1", "e 7 1", "e 1 0", "m", "v 1", "?",
+                 "s 99999999 0 1", "s -1 0 1", "t 0 0", "s 0 0 0", "k aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 1"})
         {
             send(text);
         }
@@ -1078,7 +1364,10 @@ TEST_CASE("WebServer: commands of the browser are checked")
         send("s " + volume + " 0 inf");
         send("s " + std::to_string((uint)CHANNEL_NAME) + " 0 1");
         send("s " + std::to_string((uint)LED_BRIGHTNESS) + " 0 1"); // not available in the browser
-        for (const char* text : { "n", "n 1", "n 1 ", "n 1    ", "n 81 abc", "n -1 abc", "c", "b x", "p", "r 0 0" }) { send(text); }
+        for (const char* text : {"n", "n 1", "n 1 ", "n 1    ", "n 81 abc", "n -1 abc", "c", "b x", "p", "r 0 0"})
+        {
+            send(text);
+        }
         CHECK_FALSE(config.HasAnyParameterChanged());
         CHECK(web.BuildParameters(true) == before);
     }
@@ -1190,13 +1479,15 @@ TEST_CASE("WebServer: commands of the browser are checked")
 
     SUBCASE("roles")
     {
-        for (Role role : { Role::NONE, Role::VIEW })
+        for (Role role : {Role::NONE, Role::VIEW})
         {
             int events = 0;
-            web.OnButton = [&](SurfaceElementId, bool) { events++; };
-            web.OnEncoder = [&](SurfaceElementId, int) { events++; };
+            web.OnButton = [&](SurfaceElementId, bool)
+            { events++; };
+            web.OnEncoder = [&](SurfaceElementId, int)
+            { events++; };
             config.SaveResetAndUnfreezeChangedParameterList();
-            for (const std::string& text : { "s " + volume + " 0 0", "t " + mute + " 0", "r " + volume + " 0", std::string("n 0 abc"), std::string("k home 1"), std::string("e 1 1") })
+            for (const std::string& text : {"s " + volume + " 0 0", "t " + mute + " 0", "r " + volume + " 0", std::string("n 0 abc"), std::string("k home 1"), std::string("e 1 1")})
             {
                 send(text, role);
             }
@@ -1221,10 +1512,16 @@ TEST_CASE("WebServer: commands of the browser are checked")
         CHECK(web.Login("a", "123456", now, wait) == Role::NONE); // locked, even with the correct PIN
         CHECK(web.Login("b", "123456", now, wait) == Role::FULL); // other devices are not affected
         now += std::chrono::seconds(31);
-        for (int i = 0; i < 5; i++) { web.Login("a", "0", now, wait); }
+        for (int i = 0; i < 5; i++)
+        {
+            web.Login("a", "0", now, wait);
+        }
         CHECK(wait == 60);
         CHECK(web.Login("a", "123456", now + std::chrono::seconds(61), wait) == Role::FULL);
-        for (int i = 0; i < 500; i++) { web.Login(std::to_string(i), "0", now, wait); } // limited memory
+        for (int i = 0; i < 500; i++)
+        {
+            web.Login(std::to_string(i), "0", now, wait);
+        } // limited memory
 
         X32BaseParameter open(nullptr, testConfig.get(), state.get(), helper.get());
         WebServer withoutPin(&open, {});
@@ -1234,8 +1531,10 @@ TEST_CASE("WebServer: commands of the browser are checked")
     SUBCASE("buttons and encoders")
     {
         std::vector<std::pair<SurfaceElementId, int>> events;
-        web.OnButton = [&](SurfaceElementId id, bool pressed) { events.push_back({ id, pressed }); };
-        web.OnEncoder = [&](SurfaceElementId id, int amount) { events.push_back({ id, amount }); };
+        web.OnButton = [&](SurfaceElementId id, bool pressed)
+        { events.push_back({id, pressed}); };
+        web.OnEncoder = [&](SurfaceElementId id, int amount)
+        { events.push_back({id, amount}); };
 
         send("k home 1");
         send("k home 1"); // repeated
@@ -1246,9 +1545,7 @@ TEST_CASE("WebServer: commands of the browser are checked")
         send("x"); // connection lost
         send("x");
 
-        CHECK(events == std::vector<std::pair<SurfaceElementId, int>>{
-            { SurfaceElementId::HOME, 1 }, { SurfaceElementId::HOME, 0 }, { SurfaceElementId::DISPLAY_ENCODER_6, -3 },
-            { SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, 1 }, { SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, 0 } });
+        CHECK(events == std::vector<std::pair<SurfaceElementId, int>>{{SurfaceElementId::HOME, 1}, {SurfaceElementId::HOME, 0}, {SurfaceElementId::DISPLAY_ENCODER_6, -3}, {SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, 1}, {SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, 0}});
     }
 }
 

@@ -8,19 +8,21 @@
 namespace OMC
 {
 
-    class X32BaseParameter{
-        public:
-            CLI::App* app;
-            Config* config;    
-            State* state;
-            Helper* helper;
+class X32BaseParameter
+{
+    public:
+        CLI::App* app;
+        Config* config;
+        State* state;
+        Helper* helper;
 
-            X32BaseParameter(CLI::App* a, Config* c, State* s, Helper* h){
-                this->app = a;
-                this->config = c;
-                this->state = s;
-                this->helper = h;
-            }
-    };
+        X32BaseParameter(CLI::App* a, Config* c, State* s, Helper* h)
+        {
+            this->app = a;
+            this->config = c;
+            this->state = s;
+            this->helper = h;
+        }
+};
 
 }

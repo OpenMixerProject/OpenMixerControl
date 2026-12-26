@@ -21,7 +21,8 @@
 namespace OMC
 {
 
-class Adda : public X32Base {
+class Adda : public X32Base
+{
     private:
         Uart* uart;
 

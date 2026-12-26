@@ -7,7 +7,8 @@
 namespace OMC
 {
 
-class Volume : public X32Base {
+class Volume : public X32Base
+{
     private:
         float _volumeDbfs;
     public:

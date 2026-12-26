@@ -7,13 +7,14 @@ using enum MP_ID;
 namespace OMC
 {
 
-class PageScenes: public Page
+class PageScenes : public Page
 {
     private:
         int configindex = 0;
 
     public:
-        PageScenes(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
+        PageScenes(PageBaseParameter* pagebasepar) : Page(pagebasepar)
+        {
             tabLayer0 = objects.maintab;
             tabIndex0 = 7;
         }

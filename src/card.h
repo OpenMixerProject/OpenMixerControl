@@ -6,7 +6,6 @@
 #include "adda.h"
 
 
-
 using namespace WString;
 
 namespace OMC
@@ -14,7 +13,7 @@ namespace OMC
 
 class Card : X32Base
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
         Adda* adda;
@@ -57,11 +56,11 @@ class Card : X32Base
         bool XLIVE_SelectSession(String session);
         String XLIVE_SecondsToSampleIndex(uint seconds);
         uint XLIVE_SampleIndexToSeconds(String sampleIndexHex);
-        
+
         String XLIVE_SessionNameToString(String timecodeHex);
         String XLIVE_DateTimeToSessionName(uint8_t day, uint8_t month, uint16_t year, uint8_t hour, uint8_t minute, uint8_t second);
         String XLIVE_CardUsedSpaceToString(uint card);
         String XLIVE_GetCardNominalSizeString(uint card);
-   };
+};
 
 }

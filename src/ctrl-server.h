@@ -14,15 +14,15 @@ namespace OMC
 
 class CtrlServer : public X32Base
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
 
         Mixer* mixer;
-        
+
         OscServer* osc_server;
         WSM* wsm;
-        
+
         void my_handler(int s);
 
         void ProcessUartDataAdda();
@@ -34,15 +34,15 @@ class CtrlServer : public X32Base
     public:
 
         CtrlServer(X32BaseParameter* basepar);
-        
+
         void Init();
-        void writeConfigEntry(Mixerparameter *const &parameter, uint index);
+        void writeConfigEntry(Mixerparameter* const& parameter, uint index);
         void Tick10ms();
         //void Tick50ms();
         void Tick100ms();
         void Tick1000ms();
 
         void UdpHandleCommunication_WSM();
-}; 
+};
 
 }

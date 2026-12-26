@@ -31,7 +31,7 @@ class Page : public X32Base
 
         bool noLedOnRack = false;
 
-        lv_obj_t* tabLayer0 = nullptr; 
+        lv_obj_t* tabLayer0 = nullptr;
         uint32_t tabIndex0 = 0;
         lv_obj_t* tabLayer1 = nullptr;
         uint32_t tabIndex1 = 0;
@@ -53,7 +53,7 @@ class Page : public X32Base
         void BindEncoder(SurfaceElementId encoder, MP_ID mp_id, uint mp_index = 0);
         void BindEncoder(uint encoder, MP_ID mp_id, MP_ID mp_id_button, uint mp_index = 0);
         void BindEncoder(SurfaceElementId encoder, MP_ID mp_id, MP_ID mp_id_button, uint mp_index = 0);
-        
+
         void SetEncoder(uint encoder, MP_ID mp, String buttonPressLabel);
         void SetEncoder(uint encoder, String label, String buttonPressLabel);
         void SetEncoderValue(uint encoder, float enc1);
@@ -66,8 +66,8 @@ class Page : public X32Base
         void SyncEncoderWidgets(bool force);
         void SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId elementIdButton, bool force);
 
-        void ClearEncoder(LVGLEncoderWidget *binding);
-        void ClearEncoderButton(LVGLEncoderWidget *binding);
+        void ClearEncoder(LVGLEncoderWidget* binding);
+        void ClearEncoderButton(LVGLEncoderWidget* binding);
 
         //###################################################
         //# Default implementation of virtual functions,

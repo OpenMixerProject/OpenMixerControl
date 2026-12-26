@@ -15,7 +15,7 @@ class SurfaceElement
 
         SurfaceElementId element_id;
         String _name;
-        
+
         // Button-ID, LED-ID or Fader-Index
         uint element_index = 0;
 
@@ -88,7 +88,7 @@ class SurfaceElement
             // {
             //     throw new Exception();
             // }
-            
+
             no_led = true;
 
             return this;
@@ -130,7 +130,6 @@ class SurfaceElement
 
             return 0;
         }
-
 };
 
 }

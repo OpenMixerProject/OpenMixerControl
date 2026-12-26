@@ -1,21 +1,21 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
@@ -29,14 +29,16 @@
 namespace OMC
 {
 
-Mixer::Mixer(X32BaseParameter* basepar): X32Base(basepar) {
+Mixer::Mixer(X32BaseParameter* basepar) : X32Base(basepar)
+{
     fpga = new Fpga(basepar);
     dsp = new DSP1(basepar);
     adda = new Adda(basepar);
     card = new Card(basepar, adda);
 }
 
-void Mixer::Init() {
+void Mixer::Init()
+{
     helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "fpga->Init()");
     fpga->Init();
 
@@ -57,33 +59,31 @@ void Mixer::Tick100ms()
 
 // #################################################################################################################################
 //
-// ########  ######## ########    ###    ##     ## ##       ######## 
-// ##     ## ##       ##         ## ##   ##     ## ##          ##    
-// ##     ## ##       ##        ##   ##  ##     ## ##          ##    
-// ##     ## ######   ######   ##     ## ##     ## ##          ##    
-// ##     ## ##       ##       ######### ##     ## ##          ##    
-// ##     ## ##       ##       ##     ## ##     ## ##          ##    
-// ########  ######## ##       ##     ##  #######  ########    ##    
+// ########  ######## ########    ###    ##     ## ##       ########
+// ##     ## ##       ##         ## ##   ##     ## ##          ##
+// ##     ## ##       ##        ##   ##  ##     ## ##          ##
+// ##     ## ######   ######   ##     ## ##     ## ##          ##
+// ##     ## ##       ##       ######### ##     ## ##          ##
+// ##     ## ##       ##       ##     ## ##     ## ##          ##
+// ########  ######## ##       ##     ##  #######  ########    ##
 //
 //
-//  ######  ##     ##    ###    ##    ## ##    ## ######## ##       ##          ###    ##    ##  #######  ##     ## ######## 
-// ##    ## ##     ##   ## ##   ###   ## ###   ## ##       ##       ##         ## ##    ##  ##  ##     ## ##     ##    ##    
-// ##       ##     ##  ##   ##  ####  ## ####  ## ##       ##       ##        ##   ##    ####   ##     ## ##     ##    ##    
-// ##       ######### ##     ## ## ## ## ## ## ## ######   ##       ##       ##     ##    ##    ##     ## ##     ##    ##    
-// ##       ##     ## ######### ##  #### ##  #### ##       ##       ##       #########    ##    ##     ## ##     ##    ##    
-// ##    ## ##     ## ##     ## ##   ### ##   ### ##       ##       ##       ##     ##    ##    ##     ## ##     ##    ##    
-//  ######  ##     ## ##     ## ##    ## ##    ## ######## ######## ######## ##     ##    ##     #######   #######     ##    
+//  ######  ##     ##    ###    ##    ## ##    ## ######## ##       ##          ###    ##    ##  #######  ##     ## ########
+// ##    ## ##     ##   ## ##   ###   ## ###   ## ##       ##       ##         ## ##    ##  ##  ##     ## ##     ##    ##
+// ##       ##     ##  ##   ##  ####  ## ####  ## ##       ##       ##        ##   ##    ####   ##     ## ##     ##    ##
+// ##       ######### ##     ## ## ## ## ## ## ## ######   ##       ##       ##     ##    ##    ##     ## ##     ##    ##
+// ##       ##     ## ######### ##  #### ##  #### ##       ##       ##       #########    ##    ##     ## ##     ##    ##
+// ##    ## ##     ## ##     ## ##   ### ##   ### ##       ##       ##       ##     ##    ##    ##     ## ##     ##    ##
+//  ######  ##     ## ##     ## ##    ## ##    ## ######## ######## ######## ##     ##    ##     #######   #######     ##
 //
 // #################################################################################################################################
-
-
 
 
 void Mixer::ClearSolo()
 {
     if (IsSoloActivated())
     {
-        for (int i=0; i<MAX_VCHANNELS; i++)
+        for (int i = 0; i < MAX_VCHANNELS; i++)
         {
             config->Set(MP_ID::CHANNEL_SOLO, 0.0f, i);
         }
@@ -92,7 +92,7 @@ void Mixer::ClearSolo()
 
 bool Mixer::IsSoloActivated()
 {
-    for (uint8_t i=0; i < MAX_VCHANNELS; i++)
+    for (uint8_t i = 0; i < MAX_VCHANNELS; i++)
     {
         if (config->GetBool(MP_ID::CHANNEL_SOLO, i))
         {
@@ -102,19 +102,20 @@ bool Mixer::IsSoloActivated()
     return false;
 }
 
-String Mixer::GetCardModelString(){
+String Mixer::GetCardModelString()
+{
     return adda->GetExpansion();
 }
 
 //#########################################
 //#
-//#  ######  ##    ## ##    ##  ######  
-//# ##    ##  ##  ##  ###   ## ##    ## 
-//# ##         ####   ####  ## ##       
-//#  ######     ##    ## ## ## ##       
-//#       ##    ##    ##  #### ##       
-//# ##    ##    ##    ##   ### ##    ## 
-//#  ######     ##    ##    ##  ######  
+//#  ######  ##    ## ##    ##  ######
+//# ##    ##  ##  ##  ###   ## ##    ##
+//# ##         ####   ####  ## ##
+//#  ######     ##    ## ## ## ##
+//#       ##    ##    ##  #### ##
+//# ##    ##    ##    ##   ### ##    ##
+//#  ######     ##    ##    ##  ######
 //#
 //#########################################
 
@@ -167,7 +168,7 @@ void Mixer::Sync()
             {
                 MP_ID muteGroupSwitchId = config->MpCalcId(MUTE_GROUP_1_MUTE, i);
                 MP_ID muteGroupId = config->MpCalcId(MUTE_GROUP_1, i);
-        
+
                 // if we are part of the mute group
                 if (config->GetBool(muteGroupId, chanIndex))
                 {
@@ -252,7 +253,7 @@ void Mixer::Sync()
             if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::NORMAL) ||
                 helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::AUX) ||
                 helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::FXRET) ||
-                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::BUS) )
+                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::BUS))
             {
                 dsp->SendChannelSolo(changedIndex);
             }
@@ -261,7 +262,7 @@ void Mixer::Sync()
                 dsp->SendMatrixSolo(changedIndex);
             }
             else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAINSUB) ||
-                     helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAIN))
+                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAIN))
             {
                 dsp->SendMainSolo();
             }
@@ -288,7 +289,7 @@ void Mixer::Sync()
             if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::NORMAL) ||
                 helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::AUX) ||
                 helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::FXRET) ||
-                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::BUS) )
+                helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::BUS))
             {
                 // from channel 1 to mixbus 16 the DSP-buffer has some index-counting as OMC
                 dsp->SendChannelInsert(changedIndex);
@@ -308,7 +309,7 @@ void Mixer::Sync()
             else if (helper->IsInChannelBlock(changedIndex, X32_VCHANNEL_BLOCK::MAIN))
             {
                 dsp->SendChannelInsertMain(changedIndex);
-            }  
+            }
         }
     }
 
@@ -367,7 +368,7 @@ void Mixer::Sync()
 
     // Routing FPGA
     if (config->HasParameterChanged(ROUTING_FPGA))
-    { 
+    {
         vector<uint> changedIndexes = config->GetChangedParameterIndexes({ROUTING_FPGA});
         for (auto const& changedIndex : changedIndexes)
         {
@@ -377,7 +378,7 @@ void Mixer::Sync()
 
     // Output Delay
     if (config->HasParametersChanged({DELAY_DSP_OUTPUT}))
-    { 
+    {
         vector<uint> changedIndexes = config->GetChangedParameterIndexes({DELAY_DSP_OUTPUT});
         for (auto const& changedIndex : changedIndexes)
         {
@@ -387,7 +388,7 @@ void Mixer::Sync()
 
     // Input Delay
     if (config->HasParametersChanged({DELAY_DSP_INPUT}))
-    { 
+    {
         vector<uint> changedIndexes = config->GetChangedParameterIndexes({DELAY_DSP_INPUT});
         for (auto const& changedIndex : changedIndexes)
         {
@@ -397,7 +398,7 @@ void Mixer::Sync()
 
     // DSP Routing
     if (config->HasParametersChanged({ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT}))
-    { 
+    {
         vector<uint> changedIndexes = config->GetChangedParameterIndexes({ROUTING_DSP_OUTPUT, ROUTING_DSP_OUTPUT_TAPPOINT});
         for (auto const& changedIndex : changedIndexes)
         {
@@ -406,7 +407,7 @@ void Mixer::Sync()
     }
 
     if (config->HasParametersChanged({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT}))
-    { 
+    {
         vector<uint> changedIndexes = config->GetChangedParameterIndexes({ROUTING_DSP_INPUT, ROUTING_DSP_INPUT_TAPPOINT});
         for (auto const& changedIndex : changedIndexes)
         {
@@ -416,7 +417,7 @@ void Mixer::Sync()
 
     // Gate
     for (uint changedIndex : config->GetChangedParameterIndexes({CHANNEL_GATE_ENABLE, CHANNEL_GATE_TRESHOLD, CHANNEL_GATE_RANGE,
-        CHANNEL_GATE_ATTACK, CHANNEL_GATE_HOLD, CHANNEL_GATE_RELEASE, CHANNEL_GATE_MODE}))
+             CHANNEL_GATE_ATTACK, CHANNEL_GATE_HOLD, CHANNEL_GATE_RELEASE, CHANNEL_GATE_MODE}))
     {
         dsp->SendGate(changedIndex);
     }
@@ -426,7 +427,7 @@ void Mixer::Sync()
     }
 
     // Phantom / Gain
-    if (config->HasParameterChanged (CHANNEL_PHANTOM) || config->HasParameterChanged(CHANNEL_GAIN))
+    if (config->HasParameterChanged(CHANNEL_PHANTOM) || config->HasParameterChanged(CHANNEL_GAIN))
     {
         vector<uint> changedIndexes = config->GetChangedParameterIndexes({CHANNEL_PHANTOM, CHANNEL_GAIN});
         for (auto const& changedIndex : changedIndexes)
@@ -473,7 +474,7 @@ void Mixer::Sync()
         {
             dsp->SendCompressor(changedIndex);
         }
-    }   
+    }
 
     // FX Settings
     if (config->HasParameterChanged(FX_TYPE))
@@ -498,8 +499,7 @@ void Mixer::Sync()
         MP_CAT::FX_PARAMETER_DEFEEDBACK,
         MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
         MP_CAT::FX_PARAMETER_GUITARAMP,
-        MP_CAT::FX_PARAMETER_ROOMCAL
-    };
+        MP_CAT::FX_PARAMETER_ROOMCAL};
     vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter_cat);
     for (auto const& fxSlot : changedIndexes)
     {
@@ -510,14 +510,14 @@ void Mixer::Sync()
     for (uint index : config->GetChangedParameterIndexes({OSC_FREQUENCY, OSC_LEVEL}))
     {
         dsp->DSP2_SetOscillator(index, config->GetFloat(OSC_FREQUENCY, index),
-                               config->GetFloat(OSC_LEVEL, index));
+            config->GetFloat(OSC_LEVEL, index));
     }
 
     // CLEAR SOLO
-    if(config->HasParameterChanged(CLEAR_SOLO_COMMAND))
-	{
-		ClearSolo();
-	}
+    if (config->HasParameterChanged(CLEAR_SOLO_COMMAND))
+    {
+        ClearSolo();
+    }
 
     helper->DEBUG_MIXER(DEBUGLEVEL_NORMAL, "sync done");
 }
@@ -526,7 +526,12 @@ void Mixer::Sync()
 // The changelist is frozen during Sync(), so the copied values will be sent to the DSP with the next call.
 void Mixer::SyncLinkedMatrices()
 {
-    struct sCopy { MP_ID id; float value; uint index; };
+    struct sCopy
+    {
+            MP_ID id;
+            float value;
+            uint index;
+    };
     vector<sCopy> copies;
 
     // idA/indexA and idB/indexB have to be equal: copy the value that was changed last
@@ -558,8 +563,14 @@ void Mixer::SyncLinkedMatrices()
         vector<MP_ID> ids = {CHANNEL_VOLUME, CHANNEL_MUTE, CHANNEL_SOLO, CHANNEL_EQ_ENABLE, CHANNEL_COMPRESSOR_ENABLE,
             CHANNEL_DYNAMICS_TRESHOLD, CHANNEL_DYNAMICS_RATIO, CHANNEL_DYNAMICS_MAKEUP, CHANNEL_DYNAMICS_ATTACK, CHANNEL_DYNAMICS_HOLD,
             CHANNEL_DYNAMICS_RELEASE, CHANNEL_DYNAMICS_MODE, CHANNEL_DYNAMICS_KNEE, CHANNEL_DYNAMICS_MIX};
-        for (uint i = 0; i < MUTE_GROUPS; i++) { ids.push_back((MP_ID)((uint)MUTE_GROUP_1 + i)); }
-        for (uint i = 0; i < DCA_GROUPS; i++) { ids.push_back((MP_ID)((uint)DCA_GROUP_1 + i)); }
+        for (uint i = 0; i < MUTE_GROUPS; i++)
+        {
+            ids.push_back((MP_ID)((uint)MUTE_GROUP_1 + i));
+        }
+        for (uint i = 0; i < DCA_GROUPS; i++)
+        {
+            ids.push_back((MP_ID)((uint)DCA_GROUP_1 + i));
+        }
         return ids;
     }();
 
@@ -583,10 +594,8 @@ void Mixer::SyncLinkedMatrices()
 
             // a new link starts with the settings of the first matrix
             std::erase_if(linkedValues, [&](auto const& item)
-            {
-                return (item.first.second == first || item.first.first == config->MpCalcId(CHANNEL_BUS_SEND01, matrix) ||
-                     item.first.first == config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, matrix));
-            });
+                { return (item.first.second == first || item.first.first == config->MpCalcId(CHANNEL_BUS_SEND01, matrix) ||
+                      item.first.first == config->MpCalcId(CHANNEL_BUS_SEND01_TAPPOINT, matrix)); });
         }
 
         if (!dsp->IsMatrixLinked(matrix))
@@ -628,12 +637,14 @@ void Mixer::SyncLinkedMatrices()
 }
 
 // set the gain of the local XLR head-amp-control
-void Mixer::halSendGain(uint8_t dspChannel) {
+void Mixer::halSendGain(uint8_t dspChannel)
+{
     // get the channel-number of the internal DSP-routing
     uint8_t internalDspSourceIndex = config->GetUint(ROUTING_DSP_INPUT, dspChannel);
 
     // check if we are using an external signal (possibly with gain) or DSP-internal (no gain)
-    if ((internalDspSourceIndex >= 1) && (internalDspSourceIndex <= 40)) {
+    if ((internalDspSourceIndex >= 1) && (internalDspSourceIndex <= 40))
+    {
         // we are connected to one of the DSP-inputs from FPGA
 
         // check if we are connected to a channel with gain
@@ -644,12 +655,14 @@ void Mixer::halSendGain(uint8_t dspChannel) {
         {
             // send value to adda-board
             uint8_t boardId = adda->GetXlrInBoardId(externalDspSourceIndex);
-            if (boardId < 4) {
+            if (boardId < 4)
+            {
                 uint8_t addaChannel = externalDspSourceIndex;
-                while (addaChannel > 8) {
+                while (addaChannel > 8)
+                {
                     addaChannel -= 8;
                 }
-                adda->SetGain(boardId, addaChannel, config->GetFloat(CHANNEL_GAIN,  dspChannel), config->GetFloat(CHANNEL_PHANTOM,  dspChannel));
+                adda->SetGain(boardId, addaChannel, config->GetFloat(CHANNEL_GAIN, dspChannel), config->GetFloat(CHANNEL_PHANTOM, dspChannel));
             }
         }
         // AES50A input
@@ -658,9 +671,11 @@ void Mixer::halSendGain(uint8_t dspChannel) {
             uint8_t aes50Channel = externalDspSourceIndex - FPGA_OUTPUT_IDX_AES50A + 1;
             fpga->AES50SetHeadampGain(0, aes50Channel, config->GetFloat(CHANNEL_GAIN, dspChannel));
             fpga->AES50SetPhantomPowerState(0, aes50Channel, config->GetBool(CHANNEL_PHANTOM, dspChannel));
-        }else if ((externalDspSourceIndex >= FPGA_OUTPUT_IDX_AES50B) && (externalDspSourceIndex < (FPGA_OUTPUT_IDX_AES50B + 48))) {
+        }
+        else if ((externalDspSourceIndex >= FPGA_OUTPUT_IDX_AES50B) && (externalDspSourceIndex < (FPGA_OUTPUT_IDX_AES50B + 48)))
+        {
             // AES50B input (never thought that we get this far in the reverse-engineering process, but here we are... :) )
-            fpga->AES50SetHeadampGain(1, externalDspSourceIndex - FPGA_OUTPUT_IDX_AES50B + 1, config->GetFloat(CHANNEL_GAIN,  dspChannel));
+            fpga->AES50SetHeadampGain(1, externalDspSourceIndex - FPGA_OUTPUT_IDX_AES50B + 1, config->GetFloat(CHANNEL_GAIN, dspChannel));
         }
     }
 }
@@ -693,7 +708,8 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         mixer->Sync();
         config->SaveResetAndUnfreezeChangedParameterList();
     };
-    auto count = [&]() { return mixer->dsp->spi->GetDspTxQueueLength(0); };
+    auto count = [&]()
+    { return mixer->dsp->spi->GetDspTxQueueLength(0); };
     auto find = [&](uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount)
     {
         const sSpiTxBufferElement* message = mixer->dsp->spi->FindQueuedDspData(0, classId, channel, index);
@@ -989,9 +1005,15 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
             uint8_t step = mixer->fpga->AES50GetHeadampValue(0, 48);
             CHECK(step <= 19);
             const sSpiTxBufferElement* trim = mixer->dsp->spi->FindQueuedDspData(0, 'v', 2, 0);
-            if (trim) { CHECK(20.0f * log10f(trim->values[0]) - 2.0f + step * 2.5f == doctest::Approx(gain).epsilon(0.001)); }
+            if (trim)
+            {
+                CHECK(20.0f * log10f(trim->values[0]) - 2.0f + step * 2.5f == doctest::Approx(gain).epsilon(0.001));
+            }
         }
-        for (uint i = 1; i < 48; i++) { CHECK(mixer->fpga->AES50GetHeadampValue(0, i) == 0); }
+        for (uint i = 1; i < 48; i++)
+        {
+            CHECK(mixer->fpga->AES50GetHeadampValue(0, i) == 0);
+        }
     }
 
     SUBCASE("Meters and gain-reduction")

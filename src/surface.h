@@ -34,7 +34,6 @@ class Surface : public X32Base
         std::map<OMCBankTarget, OMCBankId> bankloaded;
 
 
-
         uint8_t int2segment(int8_t p_value);
 
         uint16_t CalcEncoderRingLedDirect(uint8_t num_leds_to_light);
@@ -46,16 +45,15 @@ class Surface : public X32Base
         uint16_t CalcEncoderRingLedWidth(uint8_t pct);
 
 
-
         void InitBanks();
         void InitBank_Channelstrip_WING(X32FaderBank* bank, uint offset);
-        void InitBank_Channelstrip(X32FaderBank *bank, uint offset);
+        void InitBank_Channelstrip(X32FaderBank* bank, uint offset);
         void InitBank_Channelstrip_DCA(X32FaderBank* bank, uint offset);
         void InitBank_Flex(X32FaderBank* bank);
         void InitBank_DMX(X32FaderBank* bank, uint offset);
 
     public:
-        
+
         Surface(X32BaseParameter* basepar);
 
         void Init(SurfaceCallback callback, void* arg);
@@ -65,13 +63,13 @@ class Surface : public X32Base
         void Tick100ms();
 
         void ProcessUartDataSurface();
-        
+
         void LoadBank(OMCBankTarget target, OMCBankId id);
         void LoadAssignBank(X32AssignBankId id);
         OMCBankId GetLoadedBankId(OMCBankTarget target);
         X32FaderBank* GetLoadedBank(OMCBankTarget target);
         X32FaderBank* GetBank(OMCBankId id);
-        void SetChannelstripBinding(X32FaderBank *bank, uint i, uint chanIndex);
+        void SetChannelstripBinding(X32FaderBank* bank, uint i, uint chanIndex);
         void LoadDefaultSurfaceBinding();
         void LoadMainFaderSurfaceBinding();
         void ResetBank(OMCBankId id);
@@ -97,7 +95,7 @@ class Surface : public X32Base
 
         void FaderReset();
         void FaderMoved(uint8_t boardId, uint8_t index, uint16_t value);
-        
+
         void BlockFader(uint8_t boardId, uint8_t faderIndex);
         bool IsFaderBlocked(uint8_t boardId, uint8_t faderIndex);
         void Touchcontrol();

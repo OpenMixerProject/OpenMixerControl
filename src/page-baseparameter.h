@@ -10,7 +10,8 @@
 namespace OMC
 {
 
-class PageBaseParameter : public X32BaseParameter {
+class PageBaseParameter : public X32BaseParameter
+{
     public:
         Surface* surface;
 

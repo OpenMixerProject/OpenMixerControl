@@ -5,8 +5,8 @@
 namespace OMC
 {
 
-class AddaMessage : public MessageBase {
-
+class AddaMessage : public MessageBase
+{
 };
 
 }

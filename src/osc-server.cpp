@@ -1,26 +1,26 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
   GNU General Public License for more details.
-   
+
 */
 
 #include "osc-server.h"
@@ -36,427 +36,527 @@
 
 namespace OMC
 {
-    using namespace WString;
+using namespace WString;
 
 // checks if the packet contains a 0-terminated address followed by a 0-terminated format-string and all
 // announced numeric values. SmallOSC relies on this and would read behind the end of the buffer otherwise
 static bool IsValidOscMessage(const char* data, size_t len)
 {
-    if (len < 8 || data[0] != '/') { return false; }
+    if (len < 8 || data[0] != '/')
+    {
+        return false;
+    }
 
     const char* end = data + len;
     const char* addressEnd = (const char*)memchr(data, '\0', len);
-    if (!addressEnd) { return false; }
+    if (!addressEnd)
+    {
+        return false;
+    }
 
     const char* format = (const char*)memchr(addressEnd, ',', end - addressEnd);
-    if (!format) { return false; }
+    if (!format)
+    {
+        return false;
+    }
 
     const char* formatEnd = (const char*)memchr(format, '\0', end - format);
-    if (!formatEnd) { return false; }
+    if (!formatEnd)
+    {
+        return false;
+    }
 
     size_t values = ((formatEnd - data) + 4) & ~0x3;
     for (const char* f = format + 1; f < formatEnd; f++)
     {
-        if (*f == 'f' || *f == 'i') { values += 4; }
+        if (*f == 'f' || *f == 'i')
+        {
+            values += 4;
+        }
     }
     return values <= len;
 }
 
-    OscServer::OscServer(X32BaseParameter* basepar) : X32Base(basepar) 
+OscServer::OscServer(X32BaseParameter* basepar) : X32Base(basepar)
+{
+}
+
+int8_t OscServer::Init()
+{
+    // Bind on UDP Port 10032
+
+    if ((UdpHandle = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
     {
+        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on creating UDP-socket!");
+        return -1;
     }
 
-    int8_t OscServer::Init()
+    ServerAddr.sin_family = AF_INET;
+    ServerAddr.sin_addr.s_addr = INADDR_ANY;
+    ServerAddr.sin_port = htons(10032);
+
+    if (bind(UdpHandle, (const struct sockaddr*)&ServerAddr, sizeof(ServerAddr)) < 0)
     {
-        // Bind on UDP Port 10032
-
-        if ((UdpHandle = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
-        {
-            helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on creating UDP-socket!");
-            return -1;
-        }
-        
-        ServerAddr.sin_family = AF_INET;
-        ServerAddr.sin_addr.s_addr = INADDR_ANY;
-        ServerAddr.sin_port = htons(10032);
-        
-        if (bind(UdpHandle, (const struct sockaddr *)&ServerAddr, sizeof(ServerAddr)) < 0)
-        {
-            helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on binding UDP-socket!");
-            close(UdpHandle);
-            UdpHandle = -1;
-            return -1;
-        }
-
-        // Build map of osc-paths from Mixerparameters
-        oscPaths = config->GetOscPaths();
-        config->oscCapabilities.insert("scene_save");
-        config->oscCapabilities.insert("scene_load");
-        if (recorder && !state->bodyless && !state->raspi && !config->IsModelAnyWing() && config->GetUint(MP_ID::CARD_TYPE) == (uint)CARD::XLIVE)
-        {
-            config->oscCapabilities.insert("recorder_xlive_transport");
-        }
-        config->oscCapabilities.insert("surface_subscription");
-
-        config->surfaceObserver = [this](SurfaceElement* element, const char* action, float value)
-        {
-            ObserveSurface(element, action, value);
-        };
-        
-        return 0;
+        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on binding UDP-socket!");
+        close(UdpHandle);
+        UdpHandle = -1;
+        return -1;
     }
 
-    void OscServer::UdpHandleCommunication() 
+    // Build map of osc-paths from Mixerparameters
+    oscPaths = config->GetOscPaths();
+    config->oscCapabilities.insert("scene_save");
+    config->oscCapabilities.insert("scene_load");
+    if (recorder && !state->bodyless && !state->raspi && !config->IsModelAnyWing() && config->GetUint(MP_ID::CARD_TYPE) == (uint)CARD::XLIVE)
     {
-        if (UdpHandle < 0)
-        {
-            return;
-        }
+        config->oscCapabilities.insert("recorder_xlive_transport");
+    }
+    config->oscCapabilities.insert("surface_subscription");
 
-        ExpireObservers();
+    config->surfaceObserver = [this](SurfaceElement* element, const char* action, float value)
+    {
+        ObserveSurface(element, action, value);
+    };
 
-        // process all waiting packets, but limit the number to keep the system responsive. With only
-        // one packet per call (10ms) a moving fader is enough to build up a noticeable delay
-        for (uint i = 0; i < OSC_MAX_PACKETS_PER_TICK && UdpHandlePacket(); i++);
+    return 0;
+}
+
+void OscServer::UdpHandleCommunication()
+{
+    if (UdpHandle < 0)
+    {
+        return;
     }
 
-    // returns false if there was nothing to read
-    bool OscServer::UdpHandlePacket()
+    ExpireObservers();
+
+    // process all waiting packets, but limit the number to keep the system responsive. With only
+    // one packet per call (10ms) a moving fader is enough to build up a noticeable delay
+    for (uint i = 0; i < OSC_MAX_PACKETS_PER_TICK && UdpHandlePacket(); i++)
+        ;
+}
+
+// returns false if there was nothing to read
+bool OscServer::UdpHandlePacket()
+{
+    char rxData[500];
+
+    // check for bytes in UDP-buffer
+    // (FIONREAD reports 0 for an empty packet as well, so use poll() here)
+    struct pollfd pfd = {UdpHandle, POLLIN, 0};
+    if (poll(&pfd, 1, 0) <= 0)
     {
-        char rxData[500];
-        
-        // check for bytes in UDP-buffer
-        // (FIONREAD reports 0 for an empty packet as well, so use poll() here)
-        struct pollfd pfd = { UdpHandle, POLLIN, 0 };
-        if (poll(&pfd, 1, 0) <= 0)
-        {
-            return false;
-        }
-
-        {
-            struct sockaddr_in senderAddr;
-            socklen_t senderAddrLen = sizeof(senderAddr);
-        
-            ssize_t len = recvfrom(
-                UdpHandle,
-                rxData,
-                sizeof(rxData) -1,
-                0,
-                reinterpret_cast<struct sockaddr*>(&senderAddr),
-                &senderAddrLen
-            );
-            
-            if (len <= 0 || len >= sizeof(rxData))
-            {
-                return len >= 0;
-            }
-
-            rxData[len] = '\0';
-
-            tosc_message osc;
-            if (IsValidOscMessage(rxData, len) && !tosc_parseMessage(&osc, rxData, static_cast<int>(len)))
-            {
-                // Client has send data: remember it as the target for Sync().
-                // Only valid OSC messages update the client address, so a stray
-                // UDP packet can not redirect the parameter updates.
-                ClientAddr = senderAddr;
-                hasClients = true;
-
-                char str[INET_ADDRSTRLEN];
-                inet_ntop(AF_INET, &(ClientAddr.sin_addr), str, INET_ADDRSTRLEN);
-
-                helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Received OSC-Message %s from Client: %s Port: %d", rxData, str, ntohs(ClientAddr.sin_port));
-
-                // if (clients.count(str))
-                // {
-                //     // known client
-                //     // reset timeout counter
-                //     clients.at(str) = 0;
-                //     helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Known OSC-Client: %s", str);
-                // }
-                // else
-                // {
-                //     // new client
-                //     clients.insert({str, 0});
-                //     helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "New OSC-Client: %s", str);
-                // }
-
-                string adrPath = string(tosc_getAddress(&osc));
-                vector<string> address = helper->split(adrPath, "/");
-                address.erase(address.begin()); // delete empty element
-
-                String osc_format = String(tosc_getFormat(&osc));
-
-                helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Path: %s Format: %s", adrPath.c_str(), osc_format.c_str());
-
-                if (HandleCommand(address, osc_format.c_str(), &osc)) { return true; }
-                if (address.size() == 3 && address[0] == "subscribe" && address[1] == "surface" && address[2] == "1")
-                {
-                    if (osc_format != "f") { return true; }
-                    in_addr_t ip = ClientAddr.sin_addr.s_addr;
-                    bool enable = tosc_getNextFloat(&osc) >= 0.5f;
-                    if (enable && (surfaceObservers.contains(ip) || surfaceObservers.size() < 16))
-                    { surfaceObservers[ip] = std::chrono::steady_clock::now(); }
-                    else { surfaceObservers.erase(ip); enable = false; }
-                    int size = tosc_writeMessage(TxMessage, sizeof(TxMessage), "/subscribe/surface/1", "f", enable ? 1.0f : 0.0f);
-                    if (size > 0) { SendUdpPacket(TxMessage, size); }
-                    return true;
-                }
-                if (address.size() != 3) { return true; }
-
-                // Find matching Mixerparameter
-                uint found = oscPaths->count(String(address[1].c_str()));
-                if (found == 1) 
-                {
-                    Mixerparameter* parameter = config->GetParameter(oscPaths->at(String(address[1].c_str())));
-
-                    // the index starts with 1. Set(), Change(), ... are throwing exceptions on a wrong index or
-                    // data type. This must not happen here, as any UDP-packet could terminate the whole mixer
-                    int index = atoi(address[2].c_str()) - 1;
-                    if (index < 0 || !parameter->IsChangeable(index))
-                    {
-                        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: invalid index or Mixerparameter: >>%s<<", adrPath.c_str());
-                        return true;
-                    }
-
-                    if (address[0] == "set")
-                    {
-                        // Set
-                        if (osc_format == "s")
-                        {
-                            const char* str = tosc_getNextString(&osc);
-                            if (str == nullptr || parameter->GetType() != MP_VALUE_TYPE::STRING) { return true; }
-
-                            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Value: %s", index, str);
-
-                            parameter->Set(str, index);
-                            config->SetParameterChanged(parameter->GetId(), index);
-                        }
-                        else if (osc_format == "f")
-                        {
-                            float value = tosc_getNextFloat(&osc);
-                            if (!std::isfinite(value) || parameter->GetType() == MP_VALUE_TYPE::STRING) { return true; }
-
-                            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Value: %f", index, value);
-
-                            parameter->Set(value, index);
-                            config->SetParameterChanged(parameter->GetId(), index);
-                        }
-                        else 
-                        {
-                            helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: unsupported format %s", osc_format.c_str());
-                        }
-                    }
-                    else if (address[0] == "change")
-                    {
-                        // Change
-                        if (osc_format == "f")
-                        {
-                            float amountFloat = tosc_getNextFloat(&osc);
-                            if (!std::isfinite(amountFloat)) { return true; }
-                            int amount = helper->Saturate(amountFloat, -10000.0f, 10000.0f);
-
-                            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Amount: %d", index, amount);
-
-                            parameter->Change(amount, index);
-                            config->SetParameterChanged(parameter->GetId(), index);
-                        }
-                        else
-                        {
-                            helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: unsupported format %s", osc_format.c_str());
-                        }
-                    }
-                    else if (address[0] == "toggle")
-                    {
-                        // Toggle (format is ignored)
-                        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d", index);
-
-                        parameter->Toggle(index);
-                        config->SetParameterChanged(parameter->GetId(), index);
-                    }
-                    else if (address[0] == "reset")
-                    {
-                        // Change (format is ignored)
-                        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d", index);
-
-                        parameter->Reset(index);
-                        config->SetParameterChanged(parameter->GetId(), index);
-                    }
-                }
-                else if (found > 1) 
-                {
-                    helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: more than 1 Mixerparameter matches");
-                }
-                else 
-                {
-                    helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Received unsupported command: >>%s<<", rxData);
-                }
-            }
-            else
-            {
-                helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Could not parse OSC-Message");
-            }
-        }
-
-        return true;
+        return false;
     }
 
-    bool OscServer::HandleCommand(const std::vector<std::string>& address, const char* format, tosc_message* message)
     {
-        if (address.empty() || (address[0] != "scene" && address[0] != "recorder")) { return false; }
-        if (address.size() != 3) { return true; }
-        bool success = false;
-        const char* reason = "invalid_command_or_arguments";
-        bool digits = !address[2].empty() && address[2].size() <= 4 &&
-            address[2].find_first_not_of("0123456789") == std::string::npos;
-        if (address[0] == "scene" && digits && !*format)
-        {
-            uint slot = strtoul(address[2].c_str(), nullptr, 10);
-            if (address[1] == "save") { success = config->Save(slot); reason = success ? "saved" : "save_failed"; }
-            if (address[1] == "load") { success = config->Load(slot); reason = success ? "loaded" : "load_failed"; }
-        }
-        if (address[0] == "recorder" && address[2] == "1")
-        {
-            if (!recorder || state->bodyless || state->raspi || config->IsModelAnyWing() ||
-                config->GetUint(MP_ID::CARD_TYPE) != (uint)CARD::XLIVE)
-            { reason = "unsupported_no_xlive_card"; }
-            else
-            {
-                bool called = false;
-                if (!*format)
-                {
-                    if (address[1] == "stop") { success = recorder->XLIVE_Stop(); called = true; }
-                    if (address[1] == "play_pause") { success = recorder->XLIVE_PlayPause(); called = true; }
-                    if (address[1] == "record") { success = recorder->XLIVE_RecordNewSession(); called = true; }
-                }
-                else if (address[1] == "seek" && strcmp(format, "i") == 0)
-                {
-                    int32_t samples = tosc_getNextInt32(message);
-                    if (samples >= 0) { success = recorder->XLIVE_Seek(samples); called = true; }
-                }
-                if (called) { reason = success ? "backend_returned_true_not_audio_confirmation" : "backend_returned_false"; }
-            }
-        }
-        std::string path = "/result/" + address[0] + "/" + address[1] + "/" + address[2];
-        std::string json = std::string("{\"success\":") + (success ? "true" : "false") + ",\"message\":\"" + reason + "\"}";
-        int size = tosc_writeMessage(TxMessage, sizeof(TxMessage), path.c_str(), "s", json.c_str());
-        if (size > 0) { SendUdpPacket(TxMessage, size); }
-        return true;
-    }
+        struct sockaddr_in senderAddr;
+        socklen_t senderAddrLen = sizeof(senderAddr);
 
-    void OscServer::ExpireObservers()
-    {
-        auto now = std::chrono::steady_clock::now();
-        for (auto it = surfaceObservers.begin(); it != surfaceObservers.end(); )
-        {
-            if (now - it->second >= std::chrono::seconds(10)) { it = surfaceObservers.erase(it); }
-            else { ++it; }
-        }
-    }
-
-    void OscServer::ObserveSurface(SurfaceElement* element, const char* action, float value)
-    {
-        ExpireObservers();
-        String name = "";
-        bool separator = false;
-        String label = element->GetName();
-        for (uint i = 0; i < label.length(); ++i)
-        {
-            char c = label[i];
-            if (c >= 'A' && c <= 'Z') { c += 'a' - 'A'; }
-            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
-            {
-                if (separator && name.length()) { name += '_'; }
-                name += c;
-                separator = false;
-            }
-            else { separator = true; }
-        }
-        String path = String("/") + action + "/" + name + "/1";
-        int size = tosc_writeMessage(TxMessage, sizeof(TxMessage), path.c_str(), "f", value);
-        if (size <= 0) { return; }
-        for (const auto& [ip, renewed] : surfaceObservers)
-        {
-            sockaddr_in target{};
-            target.sin_family = AF_INET;
-            target.sin_addr.s_addr = ip;
-            target.sin_port = htons(10033);
-            sendto(UdpHandle, TxMessage, size, 0, reinterpret_cast<sockaddr*>(&target), sizeof(target));
-        }
-    }
-
-    void OscServer::Sync()
-    {
-        if (!hasClients)
-        {
-            return;
-        }
-
-        for (auto const& [parameter_id, indexSet] : *(config->GetChangedParameterList()))
-        {
-            // loop parameter_id
-            Mixerparameter* parameter = config->GetParameter(parameter_id);
-
-            // only parameters with an OSC path are part of the protocol
-            if (!parameter->IsOSC())
-            {
-                continue;
-            }
-
-            // for (indexes)
-            for (uint index : indexSet)
-            {
-                // for (clients)
-                // for (auto const& [client, timeoutvalue] : clients)
-                // {
-                    int len = 0;
-                    if (parameter->GetType() == MP_VALUE_TYPE::STRING)
-                    {
-                        len = tosc_writeMessage(TxMessage, 450, (String("/set/") + parameter->GetOSC() + "/" + String(index + 1)).c_str(), "s", parameter->GetString(index).c_str());
-                    }
-                    else
-                    {
-                        len = tosc_writeMessage(TxMessage, 450, (String("/set/") + parameter->GetOSC() + "/" + String(index + 1)).c_str(), "f", parameter->GetFloat(index));
-                    }
-
-                    // len is negative if the message does not fit into the buffer
-                    if (len > 0) { SendUdpPacket(TxMessage, len); }
-                //}
-            }
-        }
-    }
-
-
-    ////////////////////////////////////
-    // low-level communication functions
-    ////////////////////////////////////
-
-    void OscServer::SendUdpPacket(char* buffer, uint16_t size)
-    {
-        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "OSC-Message (raw, size=%d): %s", size, buffer);
-
-        ClientAddr.sin_port = htons(10033);
-
-        ssize_t len_send = sendto(
+        ssize_t len = recvfrom(
             UdpHandle,
-            buffer,
-            size,
+            rxData,
+            sizeof(rxData) - 1,
             0,
-            (struct sockaddr *) &ClientAddr,
-            sizeof(ClientAddr)
-        );
+            reinterpret_cast<struct sockaddr*>(&senderAddr),
+            &senderAddrLen);
 
-        if (len_send < 0)
+        if (len <= 0 || len >= sizeof(rxData))
         {
-            helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on sending UDP-packet!");
+            return len >= 0;
         }
 
-        if (helper->DEBUG_OSC(DEBUGLEVEL_TRACE) && size > 0)
+        rxData[len] = '\0';
+
+        tosc_message osc;
+        if (IsValidOscMessage(rxData, len) && !tosc_parseMessage(&osc, rxData, static_cast<int>(len)))
         {
+            // Client has send data: remember it as the target for Sync().
+            // Only valid OSC messages update the client address, so a stray
+            // UDP packet can not redirect the parameter updates.
+            ClientAddr = senderAddr;
+            hasClients = true;
+
             char str[INET_ADDRSTRLEN];
             inet_ntop(AF_INET, &(ClientAddr.sin_addr), str, INET_ADDRSTRLEN);
 
-            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Sent OSC-Message to Client: %s Port: %d", str, ntohs(ClientAddr.sin_port));
+            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Received OSC-Message %s from Client: %s Port: %d", rxData, str, ntohs(ClientAddr.sin_port));
+
+            // if (clients.count(str))
+            // {
+            //     // known client
+            //     // reset timeout counter
+            //     clients.at(str) = 0;
+            //     helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Known OSC-Client: %s", str);
+            // }
+            // else
+            // {
+            //     // new client
+            //     clients.insert({str, 0});
+            //     helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "New OSC-Client: %s", str);
+            // }
+
+            string adrPath = string(tosc_getAddress(&osc));
+            vector<string> address = helper->split(adrPath, "/");
+            address.erase(address.begin()); // delete empty element
+
+            String osc_format = String(tosc_getFormat(&osc));
+
+            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Path: %s Format: %s", adrPath.c_str(), osc_format.c_str());
+
+            if (HandleCommand(address, osc_format.c_str(), &osc))
+            {
+                return true;
+            }
+            if (address.size() == 3 && address[0] == "subscribe" && address[1] == "surface" && address[2] == "1")
+            {
+                if (osc_format != "f")
+                {
+                    return true;
+                }
+                in_addr_t ip = ClientAddr.sin_addr.s_addr;
+                bool enable = tosc_getNextFloat(&osc) >= 0.5f;
+                if (enable && (surfaceObservers.contains(ip) || surfaceObservers.size() < 16))
+                {
+                    surfaceObservers[ip] = std::chrono::steady_clock::now();
+                }
+                else
+                {
+                    surfaceObservers.erase(ip);
+                    enable = false;
+                }
+                int size = tosc_writeMessage(TxMessage, sizeof(TxMessage), "/subscribe/surface/1", "f", enable ? 1.0f : 0.0f);
+                if (size > 0)
+                {
+                    SendUdpPacket(TxMessage, size);
+                }
+                return true;
+            }
+            if (address.size() != 3)
+            {
+                return true;
+            }
+
+            // Find matching Mixerparameter
+            uint found = oscPaths->count(String(address[1].c_str()));
+            if (found == 1)
+            {
+                Mixerparameter* parameter = config->GetParameter(oscPaths->at(String(address[1].c_str())));
+
+                // the index starts with 1. Set(), Change(), ... are throwing exceptions on a wrong index or
+                // data type. This must not happen here, as any UDP-packet could terminate the whole mixer
+                int index = atoi(address[2].c_str()) - 1;
+                if (index < 0 || !parameter->IsChangeable(index))
+                {
+                    helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: invalid index or Mixerparameter: >>%s<<", adrPath.c_str());
+                    return true;
+                }
+
+                if (address[0] == "set")
+                {
+                    // Set
+                    if (osc_format == "s")
+                    {
+                        const char* str = tosc_getNextString(&osc);
+                        if (str == nullptr || parameter->GetType() != MP_VALUE_TYPE::STRING)
+                        {
+                            return true;
+                        }
+
+                        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Value: %s", index, str);
+
+                        parameter->Set(str, index);
+                        config->SetParameterChanged(parameter->GetId(), index);
+                    }
+                    else if (osc_format == "f")
+                    {
+                        float value = tosc_getNextFloat(&osc);
+                        if (!std::isfinite(value) || parameter->GetType() == MP_VALUE_TYPE::STRING)
+                        {
+                            return true;
+                        }
+
+                        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Value: %f", index, value);
+
+                        parameter->Set(value, index);
+                        config->SetParameterChanged(parameter->GetId(), index);
+                    }
+                    else
+                    {
+                        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: unsupported format %s", osc_format.c_str());
+                    }
+                }
+                else if (address[0] == "change")
+                {
+                    // Change
+                    if (osc_format == "f")
+                    {
+                        float amountFloat = tosc_getNextFloat(&osc);
+                        if (!std::isfinite(amountFloat))
+                        {
+                            return true;
+                        }
+                        int amount = helper->Saturate(amountFloat, -10000.0f, 10000.0f);
+
+                        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d Amount: %d", index, amount);
+
+                        parameter->Change(amount, index);
+                        config->SetParameterChanged(parameter->GetId(), index);
+                    }
+                    else
+                    {
+                        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: unsupported format %s", osc_format.c_str());
+                    }
+                }
+                else if (address[0] == "toggle")
+                {
+                    // Toggle (format is ignored)
+                    helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d", index);
+
+                    parameter->Toggle(index);
+                    config->SetParameterChanged(parameter->GetId(), index);
+                }
+                else if (address[0] == "reset")
+                {
+                    // Change (format is ignored)
+                    helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "  Index: %d", index);
+
+                    parameter->Reset(index);
+                    config->SetParameterChanged(parameter->GetId(), index);
+                }
+            }
+            else if (found > 1)
+            {
+                helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "ERROR: more than 1 Mixerparameter matches");
+            }
+            else
+            {
+                helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Received unsupported command: >>%s<<", rxData);
+            }
+        }
+        else
+        {
+            helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Could not parse OSC-Message");
         }
     }
+
+    return true;
+}
+
+bool OscServer::HandleCommand(const std::vector<std::string>& address, const char* format, tosc_message* message)
+{
+    if (address.empty() || (address[0] != "scene" && address[0] != "recorder"))
+    {
+        return false;
+    }
+    if (address.size() != 3)
+    {
+        return true;
+    }
+    bool success = false;
+    const char* reason = "invalid_command_or_arguments";
+    bool digits = !address[2].empty() && address[2].size() <= 4 &&
+        address[2].find_first_not_of("0123456789") == std::string::npos;
+    if (address[0] == "scene" && digits && !*format)
+    {
+        uint slot = strtoul(address[2].c_str(), nullptr, 10);
+        if (address[1] == "save")
+        {
+            success = config->Save(slot);
+            reason = success ? "saved" : "save_failed";
+        }
+        if (address[1] == "load")
+        {
+            success = config->Load(slot);
+            reason = success ? "loaded" : "load_failed";
+        }
+    }
+    if (address[0] == "recorder" && address[2] == "1")
+    {
+        if (!recorder || state->bodyless || state->raspi || config->IsModelAnyWing() ||
+            config->GetUint(MP_ID::CARD_TYPE) != (uint)CARD::XLIVE)
+        {
+            reason = "unsupported_no_xlive_card";
+        }
+        else
+        {
+            bool called = false;
+            if (!*format)
+            {
+                if (address[1] == "stop")
+                {
+                    success = recorder->XLIVE_Stop();
+                    called = true;
+                }
+                if (address[1] == "play_pause")
+                {
+                    success = recorder->XLIVE_PlayPause();
+                    called = true;
+                }
+                if (address[1] == "record")
+                {
+                    success = recorder->XLIVE_RecordNewSession();
+                    called = true;
+                }
+            }
+            else if (address[1] == "seek" && strcmp(format, "i") == 0)
+            {
+                int32_t samples = tosc_getNextInt32(message);
+                if (samples >= 0)
+                {
+                    success = recorder->XLIVE_Seek(samples);
+                    called = true;
+                }
+            }
+            if (called)
+            {
+                reason = success ? "backend_returned_true_not_audio_confirmation" : "backend_returned_false";
+            }
+        }
+    }
+    std::string path = "/result/" + address[0] + "/" + address[1] + "/" + address[2];
+    std::string json = std::string("{\"success\":") + (success ? "true" : "false") + ",\"message\":\"" + reason + "\"}";
+    int size = tosc_writeMessage(TxMessage, sizeof(TxMessage), path.c_str(), "s", json.c_str());
+    if (size > 0)
+    {
+        SendUdpPacket(TxMessage, size);
+    }
+    return true;
+}
+
+void OscServer::ExpireObservers()
+{
+    auto now = std::chrono::steady_clock::now();
+    for (auto it = surfaceObservers.begin(); it != surfaceObservers.end();)
+    {
+        if (now - it->second >= std::chrono::seconds(10))
+        {
+            it = surfaceObservers.erase(it);
+        }
+        else
+        {
+            ++it;
+        }
+    }
+}
+
+void OscServer::ObserveSurface(SurfaceElement* element, const char* action, float value)
+{
+    ExpireObservers();
+    String name = "";
+    bool separator = false;
+    String label = element->GetName();
+    for (uint i = 0; i < label.length(); ++i)
+    {
+        char c = label[i];
+        if (c >= 'A' && c <= 'Z')
+        {
+            c += 'a' - 'A';
+        }
+        if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))
+        {
+            if (separator && name.length())
+            {
+                name += '_';
+            }
+            name += c;
+            separator = false;
+        }
+        else
+        {
+            separator = true;
+        }
+    }
+    String path = String("/") + action + "/" + name + "/1";
+    int size = tosc_writeMessage(TxMessage, sizeof(TxMessage), path.c_str(), "f", value);
+    if (size <= 0)
+    {
+        return;
+    }
+    for (const auto& [ip, renewed] : surfaceObservers)
+    {
+        sockaddr_in target{};
+        target.sin_family = AF_INET;
+        target.sin_addr.s_addr = ip;
+        target.sin_port = htons(10033);
+        sendto(UdpHandle, TxMessage, size, 0, reinterpret_cast<sockaddr*>(&target), sizeof(target));
+    }
+}
+
+void OscServer::Sync()
+{
+    if (!hasClients)
+    {
+        return;
+    }
+
+    for (auto const& [parameter_id, indexSet] : *(config->GetChangedParameterList()))
+    {
+        // loop parameter_id
+        Mixerparameter* parameter = config->GetParameter(parameter_id);
+
+        // only parameters with an OSC path are part of the protocol
+        if (!parameter->IsOSC())
+        {
+            continue;
+        }
+
+        // for (indexes)
+        for (uint index : indexSet)
+        {
+            // for (clients)
+            // for (auto const& [client, timeoutvalue] : clients)
+            // {
+            int len = 0;
+            if (parameter->GetType() == MP_VALUE_TYPE::STRING)
+            {
+                len = tosc_writeMessage(TxMessage, 450, (String("/set/") + parameter->GetOSC() + "/" + String(index + 1)).c_str(), "s", parameter->GetString(index).c_str());
+            }
+            else
+            {
+                len = tosc_writeMessage(TxMessage, 450, (String("/set/") + parameter->GetOSC() + "/" + String(index + 1)).c_str(), "f", parameter->GetFloat(index));
+            }
+
+            // len is negative if the message does not fit into the buffer
+            if (len > 0)
+            {
+                SendUdpPacket(TxMessage, len);
+            }
+            //}
+        }
+    }
+}
+
+
+////////////////////////////////////
+// low-level communication functions
+////////////////////////////////////
+
+void OscServer::SendUdpPacket(char* buffer, uint16_t size)
+{
+    helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "OSC-Message (raw, size=%d): %s", size, buffer);
+
+    ClientAddr.sin_port = htons(10033);
+
+    ssize_t len_send = sendto(
+        UdpHandle,
+        buffer,
+        size,
+        0,
+        (struct sockaddr*)&ClientAddr,
+        sizeof(ClientAddr));
+
+    if (len_send < 0)
+    {
+        helper->DEBUG_OSC(DEBUGLEVEL_NORMAL, "Error on sending UDP-packet!");
+    }
+
+    if (helper->DEBUG_OSC(DEBUGLEVEL_TRACE) && size > 0)
+    {
+        char str[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET, &(ClientAddr.sin_addr), str, INET_ADDRSTRLEN);
+
+        helper->DEBUG_OSC(DEBUGLEVEL_TRACE, "Sent OSC-Message to Client: %s Port: %d", str, ntohs(ClientAddr.sin_port));
+    }
+}
 }

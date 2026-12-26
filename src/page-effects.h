@@ -5,7 +5,8 @@ using namespace std;
 namespace OMC
 {
 
-class PageEffects: public Page {
+class PageEffects : public Page
+{
 
     private:
 
@@ -29,8 +30,7 @@ class PageEffects: public Page {
             MP_CAT::FX_PARAMETER_DEFEEDBACK,
             MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
             MP_CAT::FX_PARAMETER_GUITARAMP,
-            MP_CAT::FX_PARAMETER_ROOMCAL
-        };
+            MP_CAT::FX_PARAMETER_ROOMCAL};
 
         bool HasFx(uint slot)
         {
@@ -50,7 +50,8 @@ class PageEffects: public Page {
         }
 
     public:
-        PageEffects(PageBaseParameter* pagebasepar) : Page(pagebasepar) {
+        PageEffects(PageBaseParameter* pagebasepar) : Page(pagebasepar)
+        {
             tabLayer0 = objects.maintab;
             tabIndex0 = 5;
         }
@@ -58,10 +59,11 @@ class PageEffects: public Page {
         void OnShow() override
         {
             config->SurfaceBindCustom(SurfaceElementId::DISPLAY_ENCODER_1, String(LV_SYMBOL_REFRESH) + "\nSelect FX");
-            
+
             lv_table_set_column_count(objects.fxtable, 8);
             lv_table_set_row_count(objects.fxtable, FX_TABLE_ROWS);
-            for (uint8_t i = 0; i < MAX_FX_SLOTS; i++) {
+            for (uint8_t i = 0; i < MAX_FX_SLOTS; i++)
+            {
                 lv_table_set_column_width(objects.fxtable, i, DISPLAY_RESOLUTION_X / 8);
             }
         }
@@ -94,7 +96,7 @@ class PageEffects: public Page {
                 SyncEncoderWidgets(true);
             }
         }
-        
+
         void OnChange(bool force_update) override
         {
             if (config->HasParameterChanged(DISPLAY_LEFT))
@@ -106,7 +108,7 @@ class PageEffects: public Page {
             if (config->HasParameterChanged(DISPLAY_RIGHT))
             {
                 config->SetParameterUnchanged(DISPLAY_RIGHT);
-                nextFX();                
+                nextFX();
             }
 
             if (config->HasParameterChanged(DISPLAY_UP))
@@ -125,19 +127,21 @@ class PageEffects: public Page {
             bool selectionChanged = selectedFx != selectedFxBefore;
             bool bankingChanged = banking != bankingBefore;
 
-            if(parameterChanged || selectionChanged || bankingChanged || force_update)
+            if (parameterChanged || selectionChanged || bankingChanged || force_update)
             {
                 for (uint slotIndex = 0; slotIndex < MAX_FX_SLOTS; slotIndex++)
-                {   
+                {
                     if (selectionChanged || bankingChanged || force_update)
                     {
-                        if (slotIndex == selectedFx) {
-                            
-                            // FX number (selected)
-                            lv_table_set_cell_value_fmt(objects.fxtable, 0, selectedFx*2, "FX%d <<<", selectedFx+1);
-                            lv_table_set_selected_cell(objects.fxtable, 0, selectedFx*2);
+                        if (slotIndex == selectedFx)
+                        {
 
-                            if (HasFx(slotIndex)) {
+                            // FX number (selected)
+                            lv_table_set_cell_value_fmt(objects.fxtable, 0, selectedFx * 2, "FX%d <<<", selectedFx + 1);
+                            lv_table_set_selected_cell(objects.fxtable, 0, selectedFx * 2);
+
+                            if (HasFx(slotIndex))
+                            {
 
                                 // reset banking, if FX has less parameters
                                 if (ParameterCount(slotIndex) <= (banking * 5))
@@ -159,8 +163,9 @@ class PageEffects: public Page {
                                         config->SurfaceBind(surface_element_id, MixerparameterAction::CHANGE, parameter_id, selectedFx);
                                     }
                                 }
-
-                            } else {
+                            }
+                            else
+                            {
                                 // slot has no FX -> show nothing
 
                                 banking = 0;
@@ -170,15 +175,16 @@ class PageEffects: public Page {
                                     config->SurfaceUnbind((SurfaceElementId)(((uint)(SurfaceElementId::DISPLAY_ENCODER_2)) + e));
                                 }
                             }
-
-                        } else {
+                        }
+                        else
+                        {
                             // FX number (not selected)
-                            lv_table_set_cell_value_fmt(objects.fxtable, 0, slotIndex * 2, "FX%d", slotIndex+1);
+                            lv_table_set_cell_value_fmt(objects.fxtable, 0, slotIndex * 2, "FX%d", slotIndex + 1);
                         }
                     }
-                    
+
                     bool slotChanged = find(changedSlots.begin(), changedSlots.end(), slotIndex) != changedSlots.end();
-                    if(slotChanged || force_update)
+                    if (slotChanged || force_update)
                     {
                         // FX Name
                         String name = HasFx(slotIndex) ? config->GetParameter(FX_TYPE)->GetFormatedValue(slotIndex) : "No FX";
@@ -189,12 +195,13 @@ class PageEffects: public Page {
                         for (; p < ParameterCount(slotIndex); p++)
                         {
                             MP_ID parameter_id = config->GetFxParameterFromType((enum FX_TYPE)config->GetUint(FX_TYPE, slotIndex), p);
-                            Mixerparameter *parameter = config->GetParameter(parameter_id);
+                            Mixerparameter* parameter = config->GetParameter(parameter_id);
                             SetTableCellIfChanged(objects.fxtable, p + 3, (slotIndex * 2), parameter->GetName().c_str());
                             SetTableCellIfChanged(objects.fxtable, p + 3, (slotIndex * 2) + 1, parameter->GetFormatedValue(slotIndex).c_str());
                         }
                         // clear all remaining rows behind the last valid element of current effect
-                        for (uint row = p + 3; row < FX_TABLE_ROWS; row++){
+                        for (uint row = p + 3; row < FX_TABLE_ROWS; row++)
+                        {
                             SetTableCellIfChanged(objects.fxtable, row, (slotIndex * 2), "");
                             SetTableCellIfChanged(objects.fxtable, row, (slotIndex * 2) + 1, "");
                         }

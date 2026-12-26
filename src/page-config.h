@@ -9,11 +9,11 @@ namespace OMC
 class PageConfig : public Page
 {
     private:
-        
+
         uint lastImageOffset = 0;
 
         lv_obj_t* config_mute_group[MUTE_GROUPS];
-        lv_obj_t* config_dca_group[8];        
+        lv_obj_t* config_dca_group[8];
 
     public:
 
@@ -47,7 +47,7 @@ class PageConfig : public Page
             config_dca_group[7] = objects.config_dca_group_8;
         }
 
-        void OnShow() override 
+        void OnShow() override
         {
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_1, MixerparameterAction::CHANGE, SELECTED_CHANNEL);
             config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_2, MixerparameterAction::CHANGE_SELECTED_CHANNEL, CHANNEL_GAIN);
@@ -126,13 +126,12 @@ class PageConfig : public Page
                     lv_obj_set_state(config_dca_group[i], LV_STATE_CHECKED, config->GetBool(config->MpCalcId(DCA_GROUP_1, i), chanIndex));
                 }
             }
-
         }
 
         void OnUpdateMeters() override
         {
             int dbValue = config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, config->GetUint(MP_ID::SELECTED_CHANNEL));
-            
+
             uint imageOffset = helper->GetVuPixelsNonLinear(dbValue);
             uint newImageOffset = imageOffset * -lv_obj_get_width(objects.config_vumeter);
 

@@ -1,21 +1,21 @@
 /*
-    ____                  __   ______ ___  
-   / __ \                 \ \ / /___ \__ \ 
+    ____                  __   ______ ___
+   / __ \                 \ \ / /___ \__ \
   | |  | |_ __   ___ _ __  \ V /  __) | ) |
-  | |  | | '_ \ / _ \ '_ \  > <  |__ < / / 
-  | |__| | |_) |  __/ | | |/ . \ ___) / /_ 
+  | |  | | '_ \ / _ \ '_ \  > <  |__ < / /
+  | |__| | |_) |  __/ | | |/ . \ ___) / /_
    \____/| .__/ \___|_| |_/_/ \_\____/____|
-         | |                               
-         |_|                               
-  
+         | |
+         |_|
+
   OpenX32 - The OpenSource Operating System for the Behringer X32 Audio Mixing Console
   Copyright 2025 OpenMixerProject
   https://github.com/OpenMixerProject/OpenX32
-  
+
   This program is free software; you can redistribute it and/or
   modify it under the terms of the GNU General Public License
   version 3 as published by the Free Software Foundation.
-  
+
   This program is distributed in the hope that it will be useful,
   but WITHOUT ANY WARRANTY; without even the implied warranty of
   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
@@ -65,16 +65,16 @@ void Page::Show()
     }
 
     // open tab on Layer0
-	if (tabLayer0 != nullptr)
+    if (tabLayer0 != nullptr)
     {
-		lv_tabview_set_active(tabLayer0, tabIndex0, LV_ANIM_OFF);
-	}
+        lv_tabview_set_active(tabLayer0, tabIndex0, LV_ANIM_OFF);
+    }
 
-	// open tab on Layer1
-	if (tabLayer1 != nullptr)
+    // open tab on Layer1
+    if (tabLayer1 != nullptr)
     {
-		lv_tabview_set_active(tabLayer1, tabIndex1, LV_ANIM_OFF);
-	}
+        lv_tabview_set_active(tabLayer1, tabIndex1, LV_ANIM_OFF);
+    }
 
     ResetEncoderBinding();
 
@@ -141,10 +141,8 @@ void Page::Change(bool syncAll)
                     {
                         config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String(LV_SYMBOL_LIST));
                         config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, i),
-                                            MixerparameterAction::TOGGLE_SELECTED_CHANNEL, config->MpCalcId(MUTE_GROUP_1, i));
+                            MixerparameterAction::TOGGLE_SELECTED_CHANNEL, config->MpCalcId(MUTE_GROUP_1, i));
                     }
-
-                    
                 }
                 // on all other pages -> toggle mute group
                 else
@@ -153,7 +151,7 @@ void Page::Change(bool syncAll)
                     {
                         config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String(LV_SYMBOL_MUTE) + String("\nToggle\n"));
                         config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, i),
-                                            MixerparameterAction::TOGGLE, config->MpCalcId(MUTE_GROUP_1_MUTE, i));
+                            MixerparameterAction::TOGGLE, config->MpCalcId(MUTE_GROUP_1_MUTE, i));
                     }
                 }
 
@@ -192,10 +190,8 @@ void Page::Change(bool syncAll)
                     {
                         config->SurfaceBindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_1, i), String(LV_SYMBOL_LIST));
                         config->SurfaceBind(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, i),
-                                            MixerparameterAction::TOGGLE_SELECTED_CHANNEL, config->MpCalcId(DCA_GROUP_1, i));
+                            MixerparameterAction::TOGGLE_SELECTED_CHANNEL, config->MpCalcId(DCA_GROUP_1, i));
                     }
-
-                    
                 }
 
                 // force reload of Encoder Widgets
@@ -226,23 +222,28 @@ void Page::ChangeCustomEncoder(SurfaceElementId surface_element_id, int amount)
     SyncEncoderWidgets(false);
 }
 
-void Page::UpdateMeters() {
-    if (initDone) {
+void Page::UpdateMeters()
+{
+    if (initDone)
+    {
         OnUpdateMeters();
     }
 }
 
-X32_PAGE Page::GetNextPage() {
+X32_PAGE Page::GetNextPage()
+{
     return nextPage;
 }
 
-X32_PAGE Page::GetPrevPage() {
+X32_PAGE Page::GetPrevPage()
+{
     return prevPage;
 }
 
 void Page::SyncEncoderWidgets(bool force)
 {
-    if (hideEncoders && !config->GetBool(DISPLAY_MUTE_GROUP)) {
+    if (hideEncoders && !config->GetBool(DISPLAY_MUTE_GROUP))
+    {
         return;
     }
 
@@ -265,7 +266,7 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
     {
         force = true;
     }
-    
+
     // encoder is not bound
     if (surface_binding_encoder == 0 || surface_binding_encoder->mp_action == MixerparameterAction::NONE)
     {
@@ -287,33 +288,33 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
             uint index = config->ParameterCalcIndex(surface_binding_encoder);
             MP_ID id = config->ParameterCalcId(surface_binding_encoder);
 
-            if(config->HasParameterChanged(id, index) || force)
+            if (config->HasParameterChanged(id, index) || force)
             {
                 if (id == MP_ID::NONE)
                 {
                     ClearEncoder(lvgl_encoder_widget);
-                } 
+                }
                 else
-                { 
+                {
                     Mixerparameter* parameter = config->GetParameter(id);
 
                     SetLabelTextIfChanged(lvgl_encoder_widget->Label, parameter->GetLabelAndValue(index).c_str());
 
-                    // Hide or Show Slider 
+                    // Hide or Show Slider
                     if (parameter->GetHideEncoderSlider())
                     {
                         lv_obj_set_flag(lvgl_encoder_widget->Slider, LV_OBJ_FLAG_HIDDEN, true);
                     }
-                    else 
+                    else
                     {
                         lv_obj_set_flag(lvgl_encoder_widget->Slider, LV_OBJ_FLAG_HIDDEN, false);
-                        lv_slider_set_value(lvgl_encoder_widget->Slider, parameter->GetPercent(index), LV_ANIM_OFF);          
+                        lv_slider_set_value(lvgl_encoder_widget->Slider, parameter->GetPercent(index), LV_ANIM_OFF);
                     }
                 }
             }
         }
     }
-    
+
     // button is not bound
     if (surface_binding_button == 0 || surface_binding_button->mp_action == MixerparameterAction::NONE)
     {
@@ -323,7 +324,7 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
     {
         MP_ID id = config->ParameterCalcId(surface_binding_button);
         uint index = config->ParameterCalcIndex(surface_binding_button);
-            
+
         if (config->HasParameterChanged(id, index) || force)
         {
             if (id == MP_ID::NONE)
@@ -362,13 +363,13 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
     }
 }
 
-void Page::ClearEncoder(LVGLEncoderWidget *binding)
+void Page::ClearEncoder(LVGLEncoderWidget* binding)
 {
     SetLabelTextIfChanged(binding->Label, "");
     lv_obj_set_flag(binding->Slider, LV_OBJ_FLAG_HIDDEN, true);
 }
 
-void Page::ClearEncoderButton(LVGLEncoderWidget *binding)
+void Page::ClearEncoderButton(LVGLEncoderWidget* binding)
 {
     SetLabelTextIfChanged(binding->ButtonLabel, "");
     remove_style_label_bg_yellow(binding->ButtonLabel);

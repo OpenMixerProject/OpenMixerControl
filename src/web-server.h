@@ -19,9 +19,9 @@ namespace OMC
 
 struct WebOptions
 {
-    uint port = WEB_PORT;   // 0 = off
-    std::string pin;        // empty = no login necessary
-    std::string viewPin;    // only for watching, empty = not available
+        uint port = WEB_PORT;   // 0 = off
+        std::string pin;        // empty = no login necessary
+        std::string viewPin;    // only for watching, empty = not available
 };
 
 /// @brief Web interface: serves the website (src/web) and exchanges the values with the browsers via WebSocket.
@@ -65,7 +65,12 @@ class WebServer : public X32Base
 
         static constexpr uint MAX_WEB_CLIENTS = 8;
 
-        enum class Role { NONE, VIEW, FULL };
+        enum class Role
+        {
+            NONE,
+            VIEW,
+            FULL
+        };
 
         // called within Tick10ms()
         std::function<void(SurfaceElementId, bool)> OnButton;
@@ -113,16 +118,16 @@ class WebServer : public X32Base
         struct Client;
         struct Command
         {
-            uint client;
-            std::string line;
+                uint client;
+                std::string line;
         };
 
         struct LoginState
         {
-            uint failures = 0;
-            uint lockSeconds = 0;
-            std::chrono::steady_clock::time_point lockedUntil;
-            std::chrono::steady_clock::time_point lastAttempt;
+                uint failures = 0;
+                uint lockSeconds = 0;
+                std::chrono::steady_clock::time_point lockedUntil;
+                std::chrono::steady_clock::time_point lastAttempt;
         };
 
         WebOptions options;

@@ -14,22 +14,23 @@ namespace OMC
 // maximum number of characters per text on a LCD (limited by the payload-buffer, not by the display)
 #define WING_LCD_MAX_TEXT_LENGTH 40
 
-struct WingFrameParser {
-    uint8_t payload[512];
-    size_t len;
-    int in_frame;
-    int after_star;
-    int have_cmd;
-    uint8_t cmd;
+struct WingFrameParser
+{
+        uint8_t payload[512];
+        size_t len;
+        int in_frame;
+        int after_star;
+        int have_cmd;
+        uint8_t cmd;
 };
 
 // Die 4 möglichen Zustände einer LED
-enum class LedState : uint8_t 
+enum class LedState : uint8_t
 {
-    AUS             = 0b00,
-    HINTERGRUND_AN  = 0b01,
-    LED_AN          = 0b10,
-    BLINKEN         = 0b11
+    AUS = 0b00,
+    HINTERGRUND_AN = 0b01,
+    LED_AN = 0b10,
+    BLINKEN = 0b11
 };
 
 class SurfaceControllerWing : public SurfaceController
@@ -67,7 +68,7 @@ class SurfaceControllerWing : public SurfaceController
         void setCSCLedRaw(int ledIndex, LedState state);
         const uint8_t* getCSCLedBuffer() const;
         void debugCSCLedPrint() const;
-        
+
         // LED CSC Channel Strip
         void setCSCLedStripRaw(int ledIndex, LedState state);
         const uint8_t* getCSCLedStripBuffer() const;

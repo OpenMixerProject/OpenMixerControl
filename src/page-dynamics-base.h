@@ -9,16 +9,18 @@ namespace OMC
 
 // Common parts of the pages "Gate" and "Dynamics":
 // transfer curve, audio-level, gain-reduction-meter and two layers of encoder-functions (Up/Down)
-class PageDynamicsBase: public Page {
-    using enum MP_ID;
+class PageDynamicsBase : public Page
+{
+        using enum MP_ID;
 
     public:
         // Widgets of the page, designed in EEZ Studio (OpenX32Gui.eez-project)
-        struct sWidgets {
-            lv_obj_t* chart;          // transfer curve and audio-level
-            lv_obj_t* barReduction;   // gain-reduction in 0.1 dB (mode RANGE): 0dB at the top
-            lv_obj_t* labelReduction;
-            lv_obj_t* labelInfo;
+        struct sWidgets
+        {
+                lv_obj_t* chart;          // transfer curve and audio-level
+                lv_obj_t* barReduction;   // gain-reduction in 0.1 dB (mode RANGE): 0dB at the top
+                lv_obj_t* labelReduction;
+                lv_obj_t* labelInfo;
         };
 
         PageDynamicsBase(PageBaseParameter* pagebasepar, const sWidgets& pageWidgets, MP_ID pageThresholdId, MP_ID pageGainReductionId, const vector<MP_ID>& pageCurveIds)
@@ -33,14 +35,15 @@ class PageDynamicsBase: public Page {
 
     protected:
         // Settings of the transfer curve, see dynamics.h of OpenAudioDSP
-        struct sCurve {
-            float threshold = 0.0f;  // dB
-            float direction = 1.0f;  // +1 = reduction above threshold, -1 = reduction below threshold
-            float slope = 0.0f;      // dB reduction per dB
-            float knee = 0.0f;       // dB
-            float range = GAINREDUCTION_MAX * 2.0f; // maximum reduction in dB
-            float wet = 1.0f;        // linear
-            float dry = 0.0f;        // linear
+        struct sCurve
+        {
+                float threshold = 0.0f;  // dB
+                float direction = 1.0f;  // +1 = reduction above threshold, -1 = reduction below threshold
+                float slope = 0.0f;      // dB reduction per dB
+                float knee = 0.0f;       // dB
+                float range = GAINREDUCTION_MAX * 2.0f; // maximum reduction in dB
+                float wet = 1.0f;        // linear
+                float dry = 0.0f;        // linear
         };
 
         uint layer = 0; // selected encoder-functions
@@ -51,7 +54,8 @@ class PageDynamicsBase: public Page {
         virtual void BindEncoders() = 0;
         virtual sCurve GetCurve(uint chanIndex) = 0;
 
-        void OnInit() override {
+        void OnInit() override
+        {
             lv_chart_set_type(chart, LV_CHART_TYPE_LINE);
             lv_obj_set_style_size(chart, 0, 0, LV_PART_INDICATOR);
             lv_obj_set_style_line_width(chart, 5, LV_PART_ITEMS);
@@ -141,23 +145,24 @@ class PageDynamicsBase: public Page {
             lv_obj_set_flag(chart, LV_OBJ_FLAG_HIDDEN, !available);
             lv_obj_set_flag(barReduction, LV_OBJ_FLAG_HIDDEN, !available);
             lv_obj_set_flag(labelReduction, LV_OBJ_FLAG_HIDDEN, !available);
-            lv_label_set_text(labelInfo, available ?
-                (String(layer == 0 ? LV_SYMBOL_DOWN : LV_SYMBOL_UP) + String(" more functions with Up/Down (") + String(layer + 1) + String("/2)")).c_str() :
-                "Not available for this channel");
+            lv_label_set_text(labelInfo, available ? (String(layer == 0 ? LV_SYMBOL_DOWN : LV_SYMBOL_UP) + String(" more functions with Up/Down (") + String(layer + 1) + String("/2)")).c_str() : "Not available for this channel");
         }
 
-        static void draw_event_cb(lv_event_t * e) {
+        static void draw_event_cb(lv_event_t* e)
+        {
             lv_draw_task_t* draw_task = lv_event_get_draw_task(e);
             lv_draw_dsc_base_t* base_dsc = (lv_draw_dsc_base_t*)lv_draw_task_get_draw_dsc(draw_task);
 
             // only change audio-level line (series_id 1)
-            if (base_dsc->part != LV_PART_ITEMS || lv_draw_task_get_type(draw_task) != LV_DRAW_TASK_TYPE_LINE || base_dsc->id1 != 1) {
+            if (base_dsc->part != LV_PART_ITEMS || lv_draw_task_get_type(draw_task) != LV_DRAW_TASK_TYPE_LINE || base_dsc->id1 != 1)
+            {
                 return;
             }
 
             PageDynamicsBase* page = (PageDynamicsBase*)lv_event_get_user_data(e);
             lv_draw_line_dsc_t* line_dsc = lv_draw_task_get_line_dsc(draw_task);
-            if (!line_dsc) {
+            if (!line_dsc)
+            {
                 return;
             }
 
@@ -168,8 +173,10 @@ class PageDynamicsBase: public Page {
             line_dsc->color = (value >= threshold) ? page->colorActive : page->colorInactive;
         }
 
-        void DrawCurve(uint chanIndex) {
-            if (!IsAvailable(chanIndex)) {
+        void DrawCurve(uint chanIndex)
+        {
+            if (!IsAvailable(chanIndex))
+            {
                 return;
             }
 
@@ -177,14 +184,18 @@ class PageDynamicsBase: public Page {
             float kneeHalf = 0.5f * curve.knee;
             int32_t* points = lv_chart_get_series_y_array(chart, seriesCurve);
 
-            for (uint pixel = 0; pixel < POINTS; pixel++) {
-                float inputLevel = (60.0f * ((float)pixel/(float)(POINTS - 1))) - 60.0f; // from -60 dB to 0 dB
+            for (uint pixel = 0; pixel < POINTS; pixel++)
+            {
+                float inputLevel = (60.0f * ((float)pixel / (float)(POINTS - 1))) - 60.0f; // from -60 dB to 0 dB
 
                 // same calculation as in the DSP
                 float over = curve.direction * (inputLevel - curve.threshold);
-                if (over <= -kneeHalf) {
+                if (over <= -kneeHalf)
+                {
                     over = 0.0f;
-                } else if (over < kneeHalf) {
+                }
+                else if (over < kneeHalf)
+                {
                     over = (over + kneeHalf) * (over + kneeHalf) / (2.0f * curve.knee);
                 }
                 float reduction = min(over * curve.slope, curve.range);

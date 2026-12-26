@@ -7,19 +7,18 @@ namespace OMC
 
 class PageHome : public Page
 {
-    using enum MP_ID;
+        using enum MP_ID;
 
     private:
 
         lv_obj_t* vumeters[MAX_DISPLAY_ENCODER] =
-        {
-            objects.home_vumeter_1,
-            objects.home_vumeter_2,
-            objects.home_vumeter_3,
-            objects.home_vumeter_4,
-            objects.home_vumeter_5,
-            objects.home_vumeter_6
-        };
+            {
+                objects.home_vumeter_1,
+                objects.home_vumeter_2,
+                objects.home_vumeter_3,
+                objects.home_vumeter_4,
+                objects.home_vumeter_5,
+                objects.home_vumeter_6};
 
         uint lastImageOffset[MAX_DISPLAY_ENCODER] = {0, 0, 0, 0, 0, 0};
 
@@ -37,7 +36,7 @@ class PageHome : public Page
             tabIndex1 = 0;
         }
 
-        void OnShow() override 
+        void OnShow() override
         {
             EncoderBind_NormalMode();
         }
@@ -107,7 +106,7 @@ class PageHome : public Page
 
         void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount)
         {
-            switch(surface_element_id)
+            switch (surface_element_id)
             {
                 case SurfaceElementId::DISPLAY_ENCODER_1:
                 case SurfaceElementId::DISPLAY_ENCODER_2:
@@ -117,7 +116,7 @@ class PageHome : public Page
                 case SurfaceElementId::DISPLAY_ENCODER_6:
                     {
                         uint array_index = (uint)surface_element_id - (uint)SurfaceElementId::DISPLAY_ENCODER_1;
-                        channelindex[array_index] = helper->CheckBoundaries(channelindex[array_index], amount, 0, MAX_VCHANNELS-1);
+                        channelindex[array_index] = helper->CheckBoundaries(channelindex[array_index], amount, 0, MAX_VCHANNELS - 1);
 
                         EncoderBind_EditMode();
                         OnChange(true);
@@ -135,7 +134,7 @@ class PageHome : public Page
                 int dbValue = config->GetInt(CHANNEL_METER_DECAYED_POST_GAIN, channelindex[i]);
                 uint imageOffset = helper->GetVuPixelsNonLinear(dbValue);
                 uint newImageOffset = imageOffset * -lv_obj_get_width(vumeters[i]);
-          
+
                 // only set new offset if it has changed
                 if (newImageOffset != lastImageOffset[i])
                 {

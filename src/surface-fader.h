@@ -5,7 +5,8 @@
 namespace OMC
 {
 
-class SurfaceFader{
+class SurfaceFader
+{
     public:
         uint16_t position_real = 0;
         uint16_t position_wanted = 0;
