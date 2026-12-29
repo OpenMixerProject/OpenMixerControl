@@ -22,6 +22,8 @@ using namespace std;
 namespace OMC
 {
 
+class PageBinaural;
+
 class CtrlClient : public X32Base
 {
     private:
@@ -36,6 +38,8 @@ class CtrlClient : public X32Base
         bool utilityBankActive = false;
 
         map<X32_PAGE, Page*> pages;
+        Page* effectsPage = nullptr;
+        PageBinaural* binauralPage = nullptr; // replaces the page Effects, see SelectEffectsPage()
         X32_PAGE lastPage = X32_PAGE::HOME;
 
         sTouchControl touchcontrol;
@@ -83,6 +87,7 @@ class CtrlClient : public X32Base
         void Tick1000ms();
 
         void InitPagesAndGUI();
+        void SelectEffectsPage();
 
         bool ShowPrevPage();
         bool ShowNextPage();

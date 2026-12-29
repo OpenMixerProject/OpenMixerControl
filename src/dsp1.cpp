@@ -1220,6 +1220,80 @@ void DSP1::DSP2_SendOscillatorValues()
     spi->QueueDspData(1, 'a', 'o', 0, 4, values);
 }
 
+// Sends all changed parameters of the binaural mixer. The commands are described in README.md of the DSP2-software.
+// Angles: OMC uses positive values for the right side, DSP2 for the left side
+void DSP1::DSP2_SendBinaural()
+{
+    auto changed = [this](MP_ID id, uint i)
+    { return config->HasParameterChanged(id, i); };
+    auto gain = [this](MP_ID id, uint i)
+    {
+        const float volumedB = config->GetFloat(id, i);
+        return volumedB > config->GetParameter(id)->GetMin() ? powf(10.0f, volumedB / 20.0f) : 0.0f;
+    };
+
+    // neighbouring sources share one message
+    auto send = [this](uint8_t channel, uint valuesPerSource, auto isChanged, auto getValue)
+    {
+        float values[SPI_TX_MAX_WORD_COUNT];
+        uint valueCount = 0;
+        for (uint i = 0; i < BINAURAL_SOURCES; i++)
+        {
+            if (!isChanged(i))
+            {
+                continue;
+            }
+            for (uint v = 0; v < valuesPerSource; v++)
+            {
+                values[valueCount++] = getValue(i, v);
+            }
+            if (i + 1 == BINAURAL_SOURCES || !isChanged(i + 1) || valueCount + valuesPerSource > SPI_TX_MAX_WORD_COUNT)
+            {
+                spi->QueueDspData(1, 'b', channel, i + 1 - valueCount / valuesPerSource, valueCount, values);
+                valueCount = 0;
+            }
+        }
+    };
+
+    send('v', 1, [&](uint i)
+        { return changed(BINAURAL_ENABLE, i) || changed(BINAURAL_VOLUME, i); }, [&](uint i, uint)
+        { return config->GetBool(BINAURAL_ENABLE, i) ? gain(BINAURAL_VOLUME, i) : 0.0f; });
+
+    auto rotationChanged = [&](uint i)
+    { return changed(BINAURAL_ROTATION, i) || changed(BINAURAL_ROTATION_VERTICAL, i); };
+    send('r', 2, rotationChanged, [&](uint i, uint v)
+        { return v == 0 ? -config->GetFloat(BINAURAL_ROTATION, i) : config->GetFloat(BINAURAL_ROTATION_VERTICAL, i); });
+
+    // DSP2 moves a rotating source on its own. After the stop it returns to the position that is shown by OMC
+    auto stopped = [&](uint i)
+    { return rotationChanged(i) && config->GetFloat(BINAURAL_ROTATION, i) == 0.0f && config->GetFloat(BINAURAL_ROTATION_VERTICAL, i) == 0.0f; };
+    send('a', 1, [&](uint i)
+        { return changed(BINAURAL_AZIMUTH, i) || stopped(i); }, [&](uint i, uint)
+        { return -config->GetFloat(BINAURAL_AZIMUTH, i); });
+    send('e', 1, [&](uint i)
+        { return changed(BINAURAL_ELEVATION, i) || stopped(i); }, [&](uint i, uint)
+        { return config->GetFloat(BINAURAL_ELEVATION, i); });
+    send('l', 1, [&](uint i)
+        { return changed(BINAURAL_DISTANCE, i); }, [&](uint i, uint)
+        { return config->GetFloat(BINAURAL_DISTANCE, i); });
+
+    if (changed(BINAURAL_MASTER, 0))
+    {
+        float volume = gain(BINAURAL_MASTER, 0);
+        spi->QueueDspData(1, 'b', 'm', 0, 1, &volume);
+    }
+    if (changed(BINAURAL_REVERB_LEVEL, 0) || changed(BINAURAL_REVERB_TIME, 0))
+    {
+        float values[2] = {config->GetFloat(BINAURAL_REVERB_LEVEL), config->GetFloat(BINAURAL_REVERB_TIME) / 1000.0f};
+        spi->QueueDspData(1, 'b', 'h', 0, 2, values);
+    }
+    if (changed(BINAURAL_HEAD_YAW, 0) || changed(BINAURAL_HEAD_PITCH, 0) || changed(BINAURAL_HEAD_ROLL, 0))
+    {
+        float values[3] = {-config->GetFloat(BINAURAL_HEAD_YAW), config->GetFloat(BINAURAL_HEAD_PITCH), config->GetFloat(BINAURAL_HEAD_ROLL)};
+        spi->QueueDspData(1, 'b', 'k', 0, 3, values);
+    }
+}
+
 void DSP1::callbackDsp2(uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, void* values)
 {
     float* floatValues = (float*)values;

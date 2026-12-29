@@ -98,6 +98,8 @@ typedef unsigned int uint;
 #define DYNAMICS_KNEE_DB_PER_STEP 4.0f // width of the knee in dB per step
 
 #define MAX_FX_SLOTS 8
+#define BINAURAL_SOURCES 16 // FX-Send 1-16
+#define DSP2_PROGRAM_BINAURAL 2 // value of DSP2_PROGRAM
 
 #define FX_REVERB_ROOMSIZE_MIN 0.0f // ms
 #define FX_REVERB_ROOMSIZE_DEFAULT 150.0f // ms

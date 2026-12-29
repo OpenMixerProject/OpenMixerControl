@@ -19,6 +19,7 @@
 #include "page-routing-fpga.h"
 #include "page-routing-channels.h"
 #include "page-routing-dsp.h"
+#include "page-binaural.h"
 #include "page-effects.h"
 #include "page-setup.h"
 #include "page-setup-card.h"
@@ -342,13 +343,24 @@ void CtrlClient::InitPagesAndGUI()
     pages[X32_PAGE::DEBUG] = new PageDebug(pagebasepar);
     pages[X32_PAGE::PROTOTYPEGUI] = new PagePrototypeGui(pagebasepar);
     pages[X32_PAGE::LIBRARY] = new PageScenes(pagebasepar);
-    pages[X32_PAGE::EFFECTS] = new PageEffects(pagebasepar);
+    pages[X32_PAGE::EFFECTS] = effectsPage = new PageEffects(pagebasepar);
+    binauralPage = new PageBinaural(pagebasepar);
+    binauralPage->Init();
     pages[X32_PAGE::SCENES] = new PageScenes(pagebasepar);
 
     for (const auto& [key, value] : pages)
     {
         value->Init();
     }
+    SelectEffectsPage();
+}
+
+// The button "Effects" shows the page that belongs to the program of DSP2
+void CtrlClient::SelectEffectsPage()
+{
+    const bool binaural = config->GetUint(DSP2_PROGRAM) == DSP2_PROGRAM_BINAURAL;
+    pages[X32_PAGE::EFFECTS] = binaural ? binauralPage : effectsPage;
+    binauralPage->SetVisible(binaural);
 }
 
 bool CtrlClient::ShowNextPage()
@@ -415,6 +427,13 @@ void CtrlClient::syncGuiOrLcd()
     //#     Update Active Page
     //####################################
 
+    bool showPage = config->HasParameterChanged(ACTIVE_PAGE);
+    if (config->HasParameterChanged(DSP2_PROGRAM))
+    {
+        SelectEffectsPage();
+        showPage |= config->GetUint(ACTIVE_PAGE) == (uint)X32_PAGE::EFFECTS;
+    }
+
     Page* activePage = pages.at((X32_PAGE)(config->GetUint(ACTIVE_PAGE)));
     activePage->Change();
 
@@ -425,7 +444,7 @@ void CtrlClient::syncGuiOrLcd()
     //#  If done in other order, the changed Mixerparemter array is emptied and we never change the page!
     //####################################
 
-    if (config->HasParameterChanged(ACTIVE_PAGE))
+    if (showPage || config->HasParameterChanged(ACTIVE_PAGE))
     {
         Page* newPage = pages.at((X32_PAGE)config->GetUint(ACTIVE_PAGE));
         newPage->Show();

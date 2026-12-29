@@ -31,7 +31,7 @@ class Mixer : public X32Base
         // solo is (somewhere) activated
         bool solo = false;
 
-        // program that is currently running on DSP2 (0 = --D2, 1 = --D2b). The constructor of DSP1 loads program 0
+        // program that is currently running on DSP2 (0 = --D2, 1 = --D2b, 2 = --D2c). The constructor of DSP1 loads program 0
         uint loadedDsp2Program = 0;
 
         // last common values of linked matrices

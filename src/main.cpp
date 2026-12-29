@@ -476,9 +476,11 @@ int startup(int argc, char* argv[])
         ->option_text("FILE")
         //->default_str("dsp2.ldr")
         ->configurable(false);
-    app->add_option("--D2b", "Alternative Bitstream file for the DSP2")
+    app->add_option("--D2b", "TrueEQ / 5.1 Upmixer Bitstream for the DSP2")
         ->option_text("FILE")
-        //->default_str("dsp2.ldr")
+        ->configurable(false);
+    app->add_option("--D2c", "Binaural mixer: Bitstream file for the DSP2")
+        ->option_text("FILE")
         ->configurable(false);
 
     // debugging commandline option

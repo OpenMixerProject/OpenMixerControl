@@ -104,6 +104,12 @@ String Mixerparameter::FormatValue_Intern(float value_float, uint index, bool is
             {
                 return "<C>";
             }
+        case DEGREE_LEFT_RIGHT:
+            if (value_float != 0.0f && abs(value_float) < 180.0f)
+            {
+                return String(value_float < 0 ? "L " : "R ") + String(abs(value_float), decimal_places) + GetUnitOfMeasurement(false, index, isResetLabel);
+            }
+            return String(abs(value_float), decimal_places) + GetUnitOfMeasurement(false, index, isResetLabel);
 
         default:
             return String(value_float, decimal_places) + GetUnitOfMeasurement(false, index, isResetLabel);
@@ -138,6 +144,16 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
             break;
         case SECONDS:
             result += "s"; // this will automatically be converted to ms or minutes
+            break;
+        case DEGREE:
+        case DEGREE_LEFT_RIGHT:
+            result += "°";
+            break;
+        case DEGREE_PER_SECOND:
+            result += "°/s";
+            break;
+        case METER:
+            result += "m";
             break;
         case BANKING_EQ:
             switch ((uint)(isResetLabel ? value_standard : value[index]))
@@ -508,7 +524,10 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                     result += "Standard";
                     break;
                 case 1:
-                    result += "DeFeedback\nUpmixer";
+                    result += "TrueEQ and\n5.1 Upmixer";
+                    break;
+                case 2:
+                    result += "Binaural mixer";
                     break;
             }
             break;

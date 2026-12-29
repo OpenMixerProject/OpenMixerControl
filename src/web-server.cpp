@@ -151,6 +151,24 @@ static const NamedParameter routingParameters[] =
         {DELAY_DSP_OUTPUT, "route.out.delay"},
 };
 
+// binaural mixer of DSP2, see page-binaural.h
+static const NamedParameter binauralParameters[] =
+    {
+        {BINAURAL_ENABLE, "3d.on"},
+        {BINAURAL_VOLUME, "3d.volume"},
+        {BINAURAL_AZIMUTH, "3d.azimuth"},
+        {BINAURAL_ELEVATION, "3d.elevation"},
+        {BINAURAL_DISTANCE, "3d.distance"},
+        {BINAURAL_ROTATION, "3d.rotation"},
+        {BINAURAL_ROTATION_VERTICAL, "3d.vertical"},
+        {BINAURAL_MASTER, "3d.master"},
+        {BINAURAL_REVERB_LEVEL, "3d.reverb"},
+        {BINAURAL_REVERB_TIME, "3d.time"},
+        {BINAURAL_HEAD_YAW, "3d.yaw"},
+        {BINAURAL_HEAD_PITCH, "3d.pitch"},
+        {BINAURAL_HEAD_ROLL, "3d.roll"},
+};
+
 // expansion-card and recorder of the X-LIVE, see class Card
 static const NamedParameter recorderControls[] =
     {
@@ -216,6 +234,10 @@ WebServer::WebServer(X32BaseParameter* basepar, const WebOptions& webOptions) : 
         {
             effectParameters[(size_t)config->GetFxParameterFromType((enum FX_TYPE)type, i)] = true;
         }
+    }
+    for (const NamedParameter& p : binauralParameters)
+    {
+        effectParameters[(size_t)p.id] = true;
     }
 }
 
@@ -852,6 +874,10 @@ void WebServer::AddDefinition(std::string& text, const std::string& name, MP_ID 
         case MP_UOM::PERCENT: kind = "%"; break;
         case MP_UOM::PANORAMA: kind = "pan"; break;
         case MP_UOM::DB_PER_OCTAVE: kind = "slope"; break;
+        case MP_UOM::DEGREE: kind = "°"; break;
+        case MP_UOM::DEGREE_LEFT_RIGHT: kind = "°LR"; break;
+        case MP_UOM::DEGREE_PER_SECOND: kind = "°/s"; break;
+        case MP_UOM::METER: kind = "m"; break;
         default: break;
     }
     const bool hasOptions = std::ranges::contains(std::initializer_list<MP_UOM>{MP_UOM::EQ_TYPE, MP_UOM::GATE_MODE, MP_UOM::DYNAMICS_MODE,
@@ -899,6 +925,11 @@ std::string WebServer::BuildDefinitions()
     }
 
     // parameters of the effects: "fx<type>.<number>"
+    AddDefinition(text, "dsp2", DSP2_PROGRAM);
+    for (const NamedParameter& p : binauralParameters)
+    {
+        AddDefinition(text, p.name, p.id);
+    }
     AddDefinition(text, "fx", MP_ID::FX_TYPE);
     for (uint type = 0; type < (uint)FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE; type++)
     {
@@ -1059,8 +1090,13 @@ std::string WebServer::BuildEffects(bool all)
         AddParameter(text, MP_ID::FX_TYPE, slot);
     }
     AddParameters(text, CHANNEL_INSERT_SOURCE, all);
+    AddParameters(text, DSP2_PROGRAM, all);
     if (all)
     {
+        for (const NamedParameter& p : binauralParameters)
+        {
+            AddParameters(text, p.id, all);
+        }
         return text;
     }
 
@@ -1539,6 +1575,16 @@ TEST_CASE("WebServer: commands of the browser are checked")
         CHECK(web.BuildEffects(false) == roomsize + " 7 200\n");
         send("s " + roomsize + " 8 200"); // slot does not exist
         CHECK(web.BuildEffects(false) == roomsize + " 7 200\n");
+
+        // binaural mixer
+        const std::string azimuth = std::to_string((uint)BINAURAL_AZIMUTH);
+        config.SaveResetAndUnfreezeChangedParameterList();
+        send("s " + azimuth + " 15 -90");
+        CHECK(web.BuildEffects(false) == azimuth + " 15 -90\n");
+        CHECK(web.BuildEffects(true).find("\n" + azimuth + " 15 -90\n") != std::string::npos);
+        config.SaveResetAndUnfreezeChangedParameterList();
+        send("s " + std::to_string((uint)DSP2_PROGRAM) + " 0 2"); // loading a program is only possible at the console
+        CHECK(config.GetUint(DSP2_PROGRAM) == 0);
 
         const std::string definitions = web.BuildDefinitions();
         for (uint i = 0; i < (uint)FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE; i++)

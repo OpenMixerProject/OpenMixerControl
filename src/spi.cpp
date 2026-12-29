@@ -822,6 +822,9 @@ int SPI::UploadBitstreamDsps(bool useCli, uint dsp1, uint dsp2)
         case 1:
             filename_dsp2 = app->get_option("--D2b")->as<string>();
             break;
+        case 2:
+            filename_dsp2 = app->get_option("--D2c")->as<string>();
+            break;
     }
 
     // abort if no file path was given for dsp1

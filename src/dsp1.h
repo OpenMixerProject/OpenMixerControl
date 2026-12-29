@@ -79,6 +79,7 @@ class DSP1 : X32Base
         void DSP2_SendFxParameter(int fxSlot);
         void DSP2_SetOscillator(uint8_t oscIndex, float frequency, float volumedB);
         void DSP2_SendOscillatorValues();
+        void DSP2_SendBinaural();
 
         void CallbackStateMachine();
         void callbackDsp1(uint8_t classId, uint8_t channel, uint8_t index, uint8_t valueCount, void* values);

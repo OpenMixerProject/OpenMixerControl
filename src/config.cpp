@@ -465,7 +465,7 @@ void Config::DefineMixerparameters()
 
     DefParameter(DSP2_PROGRAM, cat, "DSP2-Program")
         ->DefUOM(MP_UOM::DSP2_PROGRAM)
-        ->DefMinMaxStandard_Uint(0, 1, 0);
+        ->DefMinMaxStandard_Uint(0, 2, 0);
 
     DefParameter(CARD_TYPE, cat, "Card Type")
         ->DefMinMaxStandard_Uint(0, (uint)CARD::__ELEMENT_COUNTER_DO_NOT_MOVE - 1, (uint)CARD::NONE)
@@ -1913,6 +1913,92 @@ void Config::DefineMixerparameters()
         ->DefUOM(MP_UOM::DB)
         ->DefMinMaxStandard_Float(-120.0f, 0.0f, -120.0f, 1)
         ->DefOSC("osc_level");
+
+    // ####################
+    // # Binaural mixer
+    // ####################
+
+    cat = MP_CAT::BINAURAL;
+
+    // off by default: with the default routing the sources 15 and 16 are the main bus, this would be a feedback loop
+    DefParameter(BINAURAL_ENABLE, cat, "Source", BINAURAL_SOURCES)
+        ->DefStandard_Bool(false)
+        ->DefOSC("binaural_enable");
+
+    DefParameter(BINAURAL_VOLUME, cat, "Volume", BINAURAL_SOURCES)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(-60.0f, 10.0f, 0.0f, 1)
+        ->DefOSC("binaural_volume");
+
+    DefParameter(BINAURAL_AZIMUTH, cat, "Azimuth", BINAURAL_SOURCES)
+        ->DefUOM(MP_UOM::DEGREE_LEFT_RIGHT)
+        ->DefStepsize(2)
+        ->DefCycleMode(1, 1)
+        ->DefMinMaxStandard_Float(-180.0f, 180.0f, 0.0f)
+        ->DefOSC("binaural_azimuth");
+
+    DefParameter(BINAURAL_ELEVATION, cat, "Elevation", BINAURAL_SOURCES)
+        ->DefUOM(MP_UOM::DEGREE)
+        ->DefStepsize(2)
+        ->DefMinMaxStandard_Float(-90.0f, 90.0f, 0.0f)
+        ->DefOSC("binaural_elevation");
+
+    DefParameter(BINAURAL_DISTANCE, cat, "Distance", BINAURAL_SOURCES)
+        ->DefUOM(MP_UOM::METER)
+        ->DefStepmode(1)
+        ->DefMinMaxStandard_Float(0.2f, 20.0f, 1.0f, 2)
+        ->DefOSC("binaural_distance");
+
+    DefParameter(BINAURAL_ROTATION, cat, "Rotation", BINAURAL_SOURCES)
+        ->DefUOM(MP_UOM::DEGREE_PER_SECOND)
+        ->DefStepsize(5)
+        ->DefMinMaxStandard_Float(-360.0f, 360.0f, 0.0f)
+        ->DefOSC("binaural_rotation");
+
+    DefParameter(BINAURAL_ROTATION_VERTICAL, cat, "Vertical rot.", BINAURAL_SOURCES)
+        ->DefUOM(MP_UOM::DEGREE_PER_SECOND)
+        ->DefStepsize(5)
+        ->DefMinMaxStandard_Float(-360.0f, 360.0f, 0.0f)
+        ->DefOSC("binaural_rotation_vertical");
+
+    DefParameter(BINAURAL_MASTER, cat, "Binaural volume")
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(-60.0f, 10.0f, 0.0f, 1)
+        ->DefOSC("binaural_master");
+
+    DefParameter(BINAURAL_REVERB_LEVEL, cat, "Reverb")
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.01f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.2f)
+        ->DefOSC("binaural_reverb");
+
+    DefParameter(BINAURAL_REVERB_TIME, cat, "Reverb time")
+        ->DefUOM(MP_UOM::MS)
+        ->DefStepmode(1)
+        ->DefMinMaxStandard_Float(200.0f, 10000.0f, 1200.0f)
+        ->DefOSC("binaural_reverb_time");
+
+    // orientation of the head, e.g. for a head-tracker
+    DefParameter(BINAURAL_HEAD_YAW, cat, "Head turn")
+        ->DefUOM(MP_UOM::DEGREE_LEFT_RIGHT)
+        ->DefStepsize(2)
+        ->DefCycleMode(1, 1)
+        ->DefMinMaxStandard_Float(-180.0f, 180.0f, 0.0f)
+        ->DefOSC("binaural_head_yaw");
+
+    DefParameter(BINAURAL_HEAD_PITCH, cat, "Head up/down")
+        ->DefUOM(MP_UOM::DEGREE)
+        ->DefStepsize(2)
+        ->DefMinMaxStandard_Float(-90.0f, 90.0f, 0.0f)
+        ->DefOSC("binaural_head_pitch");
+
+    DefParameter(BINAURAL_HEAD_ROLL, cat, "Head tilt")
+        ->DefUOM(MP_UOM::DEGREE_LEFT_RIGHT)
+        ->DefStepsize(2)
+        ->DefMinMaxStandard_Float(-90.0f, 90.0f, 0.0f)
+        ->DefOSC("binaural_head_roll");
 
     //#####################################################
     //#  fill all empty parameter indexes with MP_ID::NONE

@@ -129,11 +129,18 @@ void Mixer::Sync()
     }
 
     // DSP2 PROGRAM
+    static const char* dsp2Options[] = {"--D2", "--D2b", "--D2c"};
+    const bool hasDsps = !state->bodyless && !state->raspi && !config->IsModelAnyWing();
+    if (config->HasParameterChanged(DSP2_PROGRAM) && hasDsps && app->count(dsp2Options[config->GetUint(DSP2_PROGRAM)]) == 0)
+    {
+        helper->Error("DSP2-Program %d: no file given with option %s\n", config->GetUint(DSP2_PROGRAM), dsp2Options[config->GetUint(DSP2_PROGRAM)]);
+        config->Set(DSP2_PROGRAM, loadedDsp2Program);
+    }
     if (config->HasParameterChanged(DSP2_PROGRAM) && config->GetUint(DSP2_PROGRAM) != loadedDsp2Program)
     {
         loadedDsp2Program = config->GetUint(DSP2_PROGRAM);
 
-        if (!state->bodyless && !state->raspi && !config->IsModelAnyWing())
+        if (hasDsps)
         {
             dsp->spi->CloseConnectionDsps();
             dsp->spi->UploadBitstreamDsps(false, 0, loadedDsp2Program);
@@ -501,6 +508,12 @@ void Mixer::Sync()
         dsp->DSP2_SendFxParameter(fxSlot);
     }
 
+    // the other programs ignore these messages, but do not know the commands
+    if (config->GetUint(DSP2_PROGRAM) == DSP2_PROGRAM_BINAURAL && config->HasParametersChanged(MP_CAT::BINAURAL))
+    {
+        dsp->DSP2_SendBinaural();
+    }
+
     // The existing DSP2 sender transmits both oscillators together.
     for (uint index : config->GetChangedParameterIndexes({OSC_FREQUENCY, OSC_LEVEL}))
     {
@@ -733,6 +746,59 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         config->RefreshAll();
         sync();
         CHECK(count() < SPI_TX_BUFFER_SIZE / 2);
+    }
+
+    SUBCASE("binaural mixer")
+    {
+        auto findDsp2 = [&](uint8_t channel, uint8_t index, uint8_t valueCount)
+        {
+            const sSpiTxBufferElement* message = mixer->dsp->spi->FindQueuedDspData(1, 'b', channel, index);
+            REQUIRE(message != nullptr);
+            REQUIRE(message->valueCount == valueCount);
+            return message;
+        };
+        auto syncDsp2 = [&]()
+        {
+            mixer->dsp->spi->ProcessDspTxQueue(1);
+            sync();
+        };
+
+        // the effects are running
+        config->Set(BINAURAL_ENABLE, true, 3);
+        syncDsp2();
+        CHECK(mixer->dsp->spi->GetDspTxQueueLength(1) == 0);
+
+        config->Set(DSP2_PROGRAM, DSP2_PROGRAM_BINAURAL);
+        config->RefreshAll();
+        syncDsp2();
+        CHECK(mixer->dsp->spi->GetDspTxQueueLength(1) < SPI_TX_BUFFER_SIZE / 2);
+        CHECK(findDsp2('v', 0, 16)->values[3] == doctest::Approx(1.0f));
+        CHECK(findDsp2('v', 0, 16)->values[4] == 0.0f);
+        findDsp2('r', 0, 32);
+        CHECK(findDsp2('l', 0, 16)->values[15] == doctest::Approx(1.0f));
+        CHECK(findDsp2('h', 0, 2)->values[1] == doctest::Approx(1.2f));
+        findDsp2('k', 0, 3);
+
+        // right side: positive for OMC, negative for DSP2
+        config->Set(BINAURAL_AZIMUTH, 90.0f, 5);
+        config->Set(BINAURAL_AZIMUTH, -30.0f, 6);
+        config->Set(BINAURAL_AZIMUTH, 180.0f, 15);
+        syncDsp2();
+        CHECK(mixer->dsp->spi->GetDspTxQueueLength(1) == 2);
+        CHECK(findDsp2('a', 5, 2)->values[0] == -90.0f);
+        CHECK(findDsp2('a', 5, 2)->values[1] == 30.0f);
+        CHECK(findDsp2('a', 15, 1)->values[0] == -180.0f);
+
+        // other values do not disturb a rotation, the stop restores the position
+        config->Set(BINAURAL_ROTATION, 45.0f, 5);
+        config->Set(BINAURAL_DISTANCE, 3.0f, 5);
+        syncDsp2();
+        CHECK(mixer->dsp->spi->GetDspTxQueueLength(1) == 2);
+        CHECK(findDsp2('r', 5, 2)->values[0] == -45.0f);
+        config->Set(BINAURAL_ROTATION, 0.0f, 5);
+        syncDsp2();
+        CHECK(findDsp2('a', 5, 1)->values[0] == -90.0f);
+        findDsp2('e', 5, 1);
     }
 
     SUBCASE("EQ: 4 bands for channels")

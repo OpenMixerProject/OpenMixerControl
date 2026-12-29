@@ -343,6 +343,14 @@ function format(def, value) {
       return value < 0 ? "L " + -value : value > 0 ? "R " + value : "Center";
     case "slope":
       return value + " dB/oct";
+    case "°LR":
+      return (value % 180 ? (value < 0 ? "L " : "R ") : "") + Math.abs(value).toFixed(0) + "°";
+    case "°":
+      return signed(value, 0) + "°";
+    case "°/s":
+      return signed(value, 0) + " °/s";
+    case "m":
+      return value.toFixed(value < 10 ? 2 : 1) + " m";
     case "list":
       return def.options[value] ?? "";
   }
@@ -363,7 +371,7 @@ function valueToKnob(def, value) {
   return def.kind === "ms" || def.kind === "s" ? Math.cbrt(position) : position;
 }
 function roundValue(def, value) {
-  if (def.kind === "pan" || (def.kind === "" && !def.decimals)) return Math.round(value);
+  if (def.kind === "pan" || def.kind.startsWith("°") || (def.kind === "" && !def.decimals)) return Math.round(value);
   if (def.kind === "%") return Math.round(value * 100) / 100;
   if (def.kind === "Hz" && !def.decimals) return value >= 1000 ? Math.round(value / 10) * 10 : Math.round(value);
   const steps = 10 ** Math.max(1, def.decimals);
@@ -891,7 +899,7 @@ function update(id, index) {
   if (view === "recorder") drawRecorder();
   if (index === RTA_OUTPUT) updateAnalyzer(id);
   if (view === "effects") {
-    if (id === defs.fx?.id && index === slot) showEffects();
+    if (id === defs.dsp2?.id || (!isBinaural() && id === defs.fx?.id && index === slot)) showEffects();
     else drawEffects();
   }
   if (view !== "channel" || index !== channel) return;
@@ -2283,7 +2291,13 @@ const fxOutput = index => (index < 4 ? 41 + index * 2 : 65 + (index - 4) * 2); /
 function showEffects() {
   controls = [];
   $("fxcontrols").replaceChildren();
+  $("space").hidden = !isBinaural();
+  $("slots").hidden = $("fx").hidden = isBinaural();
   if (!defs.fx) return;
+  if (isBinaural()) {
+    showSpace();
+    return;
+  }
 
   $("slots").replaceChildren(
     ...range(0, 8).map(index => {
@@ -2347,13 +2361,136 @@ function showEffects() {
   drawEffects();
 }
 
+// ---- binaural mixer: replaces the effects if this program is running on DSP2
+
+const SOURCES = 16;
+const MAIN_L = 73; // DSP-source DSP_BUF_IDX_MAINLEFT
+const isBinaural = () => num(defs.dsp2?.id) === 2;
+let source = clamp(+load("source", 0) || 0, 0, SOURCES - 1);
+let dragging = false;
+
+// logarithmic scale, same as in page-binaural.h. 1 = border of the map
+const MAP_SIZE = 0.87;
+const distanceToRadius = distance => valueToKnob(defs["3d.distance"], distance) * MAP_SIZE;
+const sourceInput = index => pathTo("DSP Output", route("route.out", 40 + index)).at(-1);
+
+function selectSource(index) {
+  source = index;
+  store("source", source);
+  showSpace();
+}
+
+function dragSource(element, index) {
+  const azimuth = defs["3d.azimuth"],
+    distance = defs["3d.distance"];
+  let pointer = null,
+    x = 0,
+    y = 0,
+    moved = false;
+  ownGestures(element);
+  element.onpointerdown = event => {
+    if (pointer !== null || dragging) return;
+    pointer = event.pointerId;
+    dragging = true;
+    element.setPointerCapture(pointer);
+    [x, y, moved] = [event.clientX, event.clientY, false];
+    for (const def of [azimuth, distance]) hold(def.id, index);
+  };
+  element.onpointermove = event => {
+    if (event.pointerId !== pointer || role !== 2) return;
+    if (!moved && Math.hypot(event.clientX - x, event.clientY - y) < 4) return;
+    moved = true;
+    const map = $("stage").getBoundingClientRect();
+    const right = (event.clientX - map.left) / map.width - 0.5,
+      front = 0.5 - (event.clientY - map.top) / map.height;
+    const radius = (Math.hypot(right, front) * 2) / MAP_SIZE;
+    if (radius > 0.02) edit(azimuth.id, index, Math.round((Math.atan2(right, front) * 180) / Math.PI));
+    edit(distance.id, index, roundValue({ ...distance, decimals: 2 }, knobToValue(distance, clamp(radius, 0, 1))));
+  };
+  element.onpointerup = element.onpointercancel = event => {
+    if (event.pointerId !== pointer) return;
+    pointer = null;
+    dragging = false;
+    for (const def of [azimuth, distance]) unhold(def.id, index);
+    selectSource(index);
+  };
+}
+
+function showSpace() {
+  if (!defs["3d.on"] || dragging) return;
+  controls = [];
+  const rings = [defs["3d.distance"].max, 5, 1].map(distance => {
+    const ring = create("div", "ring", `${distance} m`);
+    ring.style.width = ring.style.height = `${distanceToRadius(distance) * 100}%`;
+    return ring;
+  });
+  const sources = range(0, SOURCES).map(index => {
+    const element = create("button", "source", index + 1);
+    element.append(create("small"));
+    dragSource(element, index);
+    return element;
+  });
+  $("stage").replaceChildren(...rings, create("div", "head"), ...sources);
+
+  const list = $("spacecontrols");
+  list.replaceChildren();
+  const input = create("button", "");
+  input.id = "spaceinput";
+  input.onclick = () => openRouting("DSP Output", 40 + source);
+  const circle = create("button", "", "Circle");
+  circle.title = "Arrange all sources around the listener";
+  circle.onclick = () => {
+    if (role !== 2) return;
+    ask("Arrange all sources around the listener?", () => {
+      for (let index = 0; index < SOURCES; index++) {
+        const angle = (index * 360) / SOURCES;
+        edit(defs["3d.azimuth"].id, index, angle > 180 ? angle - 360 : angle);
+        edit(defs["3d.elevation"].id, index, 0);
+      }
+    });
+  };
+  addRow(list, create("span", "title", `Source ${source + 1}`), new Switch("3d.on", "On", "", source), input, circle);
+  addRow(list, ...["volume", "azimuth", "elevation", "distance"].map(name => new Knob(`3d.${name}`, undefined, source)));
+  addRow(list, ...["rotation", "vertical"].map(name => new Knob(`3d.${name}`, undefined, source)));
+  addRow(list, create("span", "title", "Room"), ...["reverb", "time", "master"].map(name => new Knob(`3d.${name}`, undefined, 0)));
+  addRow(list, create("span", "title", "Head"), ...["yaw", "pitch", "roll"].map(name => new Knob(`3d.${name}`, undefined, 0)));
+  drawSpace();
+}
+
+function drawSpace() {
+  const value = (name, index = 0) => num(defs[`3d.${name}`].id, index);
+  $("stage").querySelector(".head").style.transform = `rotate(${value("yaw")}deg)`;
+  [...$("stage").querySelectorAll(".source")].forEach((element, index) => {
+    const angle = (value("azimuth", index) * Math.PI) / 180,
+      radius = distanceToRadius(value("distance", index)) * 50;
+    element.style.left = `${50 + radius * Math.sin(angle)}%`;
+    element.style.top = `${50 - radius * Math.cos(angle)}%`;
+    element.classList.toggle("used", value("on", index) !== 0);
+    element.classList.toggle("on", index === source);
+    const elevation = value("elevation", index);
+    setText(
+      element.lastChild,
+      (elevation ? format(defs["3d.elevation"], elevation) : "") + (value("rotation", index) || value("vertical", index) ? " ↻" : ""),
+    );
+  });
+  // the binaural mix returns to the main bus by default, so this would be a loop
+  const feedback = [MAIN_L, MAIN_L + 1].includes(route("route.out", 40 + source));
+  $("spaceinput").textContent = `Input: ${sourceInput(source)}${feedback ? " (feedback!)" : ""}`;
+  $("spaceinput").classList.toggle("warning", feedback);
+}
+
 let effectsRequested = false;
 function drawEffects() {
   if (effectsRequested) return;
   effectsRequested = true;
   requestAnimationFrame(() => {
     effectsRequested = false;
-    if (view !== "effects" || !defs.fx || !$("slots").children.length) return;
+    if (view !== "effects" || !defs.fx) return;
+    if (isBinaural()) {
+      if ($("stage").children.length) drawSpace();
+      return;
+    }
+    if (!$("slots").children.length) return;
     const input = (index, side) => pathTo("DSP Output", route("route.out", 40 + index * 2 + side)).at(-1);
     const both = index => (input(index, 0) === input(index, 1) ? input(index, 0) : `${input(index, 0)} / ${input(index, 1)}`);
     [...$("slots").children].forEach((button, index) => {

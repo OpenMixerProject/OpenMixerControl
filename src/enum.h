@@ -132,7 +132,11 @@ enum class MP_UOM
     DB_PER_OCTAVE,
     GATE_MODE,
     DYNAMICS_MODE,
-    KEY_SOURCE
+    KEY_SOURCE,
+    DEGREE,
+    DEGREE_LEFT_RIGHT, // negative = left, positive = right
+    DEGREE_PER_SECOND,
+    METER
 };
 
 enum class MP_VALUE_TYPE
@@ -171,6 +175,7 @@ enum class MP_CAT
     FX_PARAMETER_ROOMCAL,
     DISPLAY,
     DMX,
+    BINAURAL,
 
     __ELEMENT_COUNTER_DO_NOT_MOVE
 };
@@ -593,8 +598,24 @@ enum class MP_ID
     AES50A_DEVICE_NAME = 283,
     AES50B_DEVICE_NAME = 284,
 
+    // Binaural mixer (DSP2_PROGRAM 2), one instance per source
+    BINAURAL_ENABLE = 352,
+    BINAURAL_VOLUME = 353,
+    BINAURAL_AZIMUTH = 354,
+    BINAURAL_ELEVATION = 355,
+    BINAURAL_DISTANCE = 356,
+    BINAURAL_ROTATION = 357,
+    BINAURAL_ROTATION_VERTICAL = 358,
+    // for all sources
+    BINAURAL_MASTER = 359,
+    BINAURAL_REVERB_LEVEL = 360,
+    BINAURAL_REVERB_TIME = 361,
+    BINAURAL_HEAD_YAW = 362,
+    BINAURAL_HEAD_PITCH = 363,
+    BINAURAL_HEAD_ROLL = 364,
+
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 352
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 365
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
