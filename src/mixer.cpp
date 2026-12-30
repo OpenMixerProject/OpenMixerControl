@@ -502,6 +502,7 @@ void Mixer::Sync()
         MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
         MP_CAT::FX_PARAMETER_GUITARAMP,
         MP_CAT::FX_PARAMETER_ROOMCAL,
+        MP_CAT::FX_PARAMETER_TRUEEQ,
         MP_CAT::FX_PARAMETER_ROOM};
     vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter_cat);
     for (auto const& fxSlot : changedIndexes)
@@ -747,6 +748,46 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         config->RefreshAll();
         sync();
         CHECK(count() < SPI_TX_BUFFER_SIZE / 2);
+    }
+
+    SUBCASE("TrueEQ")
+    {
+        auto syncDsp2 = [&]()
+        {
+            mixer->dsp->spi->ProcessDspTxQueue(1);
+            sync();
+        };
+        auto packet = [&]()
+        {
+            const sSpiTxBufferElement* message = mixer->dsp->spi->FindQueuedDspData(1, 'f', 'c', 2);
+            REQUIRE(message != nullptr);
+            REQUIRE(message->valueCount == 34);
+            return message;
+        };
+        config->Set(FX_TYPE, (uint)FX_TYPE::TRUEEQ, 2);
+        syncDsp2();
+
+        // stereo: one packet with the settings of A
+        config->Set(FX_TRUEEQ_MASTER_A, -3.0f, 2);
+        config->Set(FX_TRUEEQ_A_BAND1, 4.5f, 2);
+        config->Set(FX_TRUEEQ_A_BAND31, -15.0f, 2);
+        config->Set(FX_TRUEEQ_B_BAND1, 9.0f, 2);
+        syncDsp2();
+        CHECK(mixer->dsp->spi->GetDspTxQueueLength(1) == 1);
+        CHECK(packet()->values[0] == 0.0f);
+        CHECK(packet()->values[2] == -3.0f);
+        CHECK(packet()->values[3] == 4.5f);
+        CHECK(packet()->values[33] == -15.0f);
+
+        // dual-mono: one packet per channel
+        config->Set(FX_TRUEEQ_DUALMONO, true, 2);
+        syncDsp2();
+        CHECK(mixer->dsp->spi->GetDspTxQueueLength(1) == 2);
+        CHECK(packet()->values[0] == 1.0f);
+        CHECK(packet()->values[1] == 1.0f); // B is sent last
+        CHECK(packet()->values[2] == 0.0f);
+        CHECK(packet()->values[3] == 9.0f);
+        CHECK(config->GetParameter(FX_TRUEEQ_B_BAND18)->GetName() == String("1 kHz B"));
     }
 
     SUBCASE("room effect")

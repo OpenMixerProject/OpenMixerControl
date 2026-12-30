@@ -1891,6 +1891,35 @@ void Config::DefineMixerparameters()
         ->DefStepsize(1)
         ->DefMinMaxStandard_Float(1000.0f, 20000.0f, 16000.0f);
 
+    // FX_TYPE_TRUEEQ
+    cat = MP_CAT::FX_PARAMETER_TRUEEQ;
+
+    // off = stereo: the settings of A are used for both channels
+    DefParameter(FX_TRUEEQ_DUALMONO, cat, "Dual Mono", MAX_FX_SLOTS)
+        ->DefStandard_Bool(false);
+
+    const char* trueEqBands[31] = {"20 Hz", "25 Hz", "31.5 Hz", "40 Hz", "50 Hz", "63 Hz", "80 Hz", "100 Hz", "125 Hz", "160 Hz", "200 Hz",
+        "250 Hz", "315 Hz", "400 Hz", "500 Hz", "630 Hz", "800 Hz", "1 kHz", "1.25 kHz", "1.6 kHz", "2 kHz", "2.5 kHz", "3.15 kHz", "4 kHz",
+        "5 kHz", "6.3 kHz", "8 kHz", "10 kHz", "12.5 kHz", "16 kHz", "20 kHz"};
+    for (uint channel = 0; channel < 2; channel++)
+    {
+        const String side = channel == 0 ? " A" : " B";
+        const MP_ID firstBand = channel == 0 ? FX_TRUEEQ_A_BAND1 : FX_TRUEEQ_B_BAND1;
+
+        DefParameter(channel == 0 ? FX_TRUEEQ_MASTER_A : FX_TRUEEQ_MASTER_B, cat, String("Master") + side, MAX_FX_SLOTS)
+            ->DefUOM(MP_UOM::DB)
+            ->DefStepsize(0.5f)
+            ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
+
+        for (uint band = 0; band < 31; band++)
+        {
+            DefParameter((MP_ID)((uint)firstBand + band), cat, String(trueEqBands[band]) + side, MAX_FX_SLOTS)
+                ->DefUOM(MP_UOM::DB)
+                ->DefStepsize(0.5f)
+                ->DefMinMaxStandard_Float(-15.0f, 15.0f, 0.0f, 1);
+        }
+    }
+
     // FX_TYPE_ROOM
     cat = MP_CAT::FX_PARAMETER_ROOM;
 
@@ -2905,6 +2934,12 @@ void Config::DefineFxParameters()
     fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_RESETPARAMETERS);
     fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_NUMBEROFMICS);
     fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_MAXFREQUENCY);
+
+    // mode, master A, 31 bands A, master B, 31 bands B
+    for (uint id = (uint)MP_ID::FX_TRUEEQ_DUALMONO; id <= (uint)MP_ID::FX_TRUEEQ_B_BAND31; id++)
+    {
+        fx_parameters[FX_TYPE::TRUEEQ].push_back((MP_ID)id);
+    }
 
     fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_SIZE);
     fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_RT60);

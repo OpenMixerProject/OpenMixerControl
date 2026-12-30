@@ -883,6 +883,7 @@ class Mixerparameter
                 category == MP_CAT::FX_PARAMETER_SURROUNDUPMIXER ||
                 category == MP_CAT::FX_PARAMETER_GUITARAMP ||
                 category == MP_CAT::FX_PARAMETER_ROOMCAL ||
+                category == MP_CAT::FX_PARAMETER_TRUEEQ ||
                 category == MP_CAT::FX_PARAMETER_ROOM;
         }
 

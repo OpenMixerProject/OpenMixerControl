@@ -1194,6 +1194,24 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             valueCount = 5;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
+        case FX_TYPE::TRUEEQ:
+            {
+                // packet-format: see fxTrueEQ.h of OpenAudioDSP. Stereo uses only the settings of A
+                const bool dualMono = config->GetBool(FX_TRUEEQ_DUALMONO, slotIdx);
+                for (uint channel = 0; channel < (dualMono ? 2 : 1); channel++)
+                {
+                    values[0] = dualMono ? 1.0f : 0.0f;
+                    values[1] = channel;
+                    // master and 31 bands in dB
+                    for (uint i = 0; i < 32; i++)
+                    {
+                        values[2 + i] = config->GetFloat(config->GetFxParameterFromType(fxType, 1 + channel * 32 + i), slotIdx);
+                    }
+                    valueCount = 34;
+                    spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
+                }
+            }
+            break;
         case FX_TYPE::ROOM:
             fxmath->fxCalcParameters_Room(&values[0],
                 config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx),  // size

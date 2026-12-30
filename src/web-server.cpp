@@ -1590,7 +1590,7 @@ TEST_CASE("WebServer: commands of the browser are checked")
         for (uint i = 0; i < (uint)FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE; i++)
         {
             const bool found = definitions.find("\nfx" + std::to_string(i) + ".0\t") != std::string::npos;
-            CHECK(found == (i != (uint)FX_TYPE::NONE && i != (uint)FX_TYPE::TRUEEQ));
+            CHECK(found == (i != (uint)FX_TYPE::NONE));
         }
     }
 
