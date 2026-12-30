@@ -173,6 +173,7 @@ enum class MP_CAT
     FX_PARAMETER_SURROUNDUPMIXER,
     FX_PARAMETER_GUITARAMP,
     FX_PARAMETER_ROOMCAL,
+    FX_PARAMETER_ROOM,
     DISPLAY,
     DMX,
     BINAURAL,
@@ -483,6 +484,19 @@ enum class MP_ID
     FX_ROOMCAL_NUMBEROFMICS = 321,
     FX_ROOMCAL_MAXFREQUENCY = 322,
 
+    FX_ROOM_SIZE = 365,
+    FX_ROOM_RT60 = 366,
+    FX_ROOM_BASS = 367,
+    FX_ROOM_HIGH = 368,
+    FX_ROOM_PREDELAY = 369,
+    FX_ROOM_DIFFUSION = 370,
+    FX_ROOM_EARLY = 371,
+    FX_ROOM_LATE = 372,
+    FX_ROOM_WIDTH = 373,
+    FX_ROOM_LOWCUT = 374,
+    FX_ROOM_HIGHCUT = 375,
+    FX_ROOM_DRY = 376,
+
     FX_DELAY_DELAY_A = 181,
     FX_DELAY_DELAY_B = 182,
 
@@ -615,7 +629,7 @@ enum class MP_ID
     BINAURAL_HEAD_ROLL = 364,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 365
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 377
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!
@@ -1257,6 +1271,8 @@ enum class FX_TYPE : int
     SURROUNDUPMIXER = 9,
     GUITARAMP = 10,
     ROOMCAL = 11,
+    TRUEEQ = 12, // only in DSP2 up to now: has no parameters here and cannot be selected
+    ROOM = 13,
 
     __ELEMENT_COUNTER_DO_NOT_MOVE
 };

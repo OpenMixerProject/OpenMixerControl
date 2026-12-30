@@ -501,7 +501,8 @@ void Mixer::Sync()
         MP_CAT::FX_PARAMETER_DEFEEDBACK,
         MP_CAT::FX_PARAMETER_SURROUNDUPMIXER,
         MP_CAT::FX_PARAMETER_GUITARAMP,
-        MP_CAT::FX_PARAMETER_ROOMCAL};
+        MP_CAT::FX_PARAMETER_ROOMCAL,
+        MP_CAT::FX_PARAMETER_ROOM};
     vector<uint> changedIndexes = config->GetChangedParameterIndexes(filter_cat);
     for (auto const& fxSlot : changedIndexes)
     {
@@ -746,6 +747,27 @@ TEST_CASE("Mixer::Sync sends the expected messages to DSP1")
         config->RefreshAll();
         sync();
         CHECK(count() < SPI_TX_BUFFER_SIZE / 2);
+    }
+
+    SUBCASE("room effect")
+    {
+        config->Set(FX_TYPE, (uint)FX_TYPE::ROOM, 2);
+        config->Set(FX_ROOM_EARLY, -60.0f, 2);
+        mixer->dsp->spi->ProcessDspTxQueue(1);
+        sync();
+        const sSpiTxBufferElement* message = mixer->dsp->spi->FindQueuedDspData(1, 'f', 'c', 2);
+        REQUIRE(message != nullptr);
+        REQUIRE(message->valueCount == 35);
+        // default settings: size 1.0, 5ms predelay, RT60 0.9s
+        CHECK(message->values[0] == 1.0f);
+        CHECK(message->values[1] == doctest::Approx(240.0f));
+        CHECK(message->values[2] == doctest::Approx(0.56f));
+        CHECK(message->values[4] == 0.0f); // off
+        CHECK(message->values[5] == doctest::Approx(0.251189f));
+        CHECK(message->values[7] == doctest::Approx(0.013005f).epsilon(0.001));
+        CHECK(message->values[11] == doctest::Approx(0.878967f).epsilon(0.001));
+        CHECK(message->values[19] == doctest::Approx(0.867713f).epsilon(0.001));
+        CHECK(message->values[34] == doctest::Approx(0.509117f).epsilon(0.001));
     }
 
     SUBCASE("binaural mixer")

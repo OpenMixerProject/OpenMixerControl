@@ -2281,6 +2281,7 @@ $("undo").onclick = () => {
 
 const SINGLE_EFFECTS = [1, 8, 9]; // reverb, defeedback and upmixer: only one instance is possible, see audioFxChangeSlot() of DSP2
 const ROOMCAL = 11;
+const TRUEEQ = 12; // has no parameters and cannot be selected
 let slot = clamp(+load("slot", 0) || 0, 0, 7);
 let fxSide = "L"; // multiband compressor
 
@@ -2527,7 +2528,7 @@ $("fxtype").onclick = () => {
       return {
         label: other === undefined ? name : `${name} (FX ${other + 1})`,
         on: fxType(index) === type,
-        disabled: other !== undefined,
+        disabled: other !== undefined || type === TRUEEQ,
         action: () => edit(defs.fx.id, index, type),
       };
     }),

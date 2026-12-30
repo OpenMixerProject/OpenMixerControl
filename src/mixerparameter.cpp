@@ -253,6 +253,12 @@ String Mixerparameter::GetUnitOfMeasurement(bool spaceInFront, uint index, bool 
                     case (uint)FX_TYPE::ROOMCAL:
                         result += "RoomCalibration";
                         break;
+                    case (uint)FX_TYPE::TRUEEQ:
+                        result += "TrueEQ";
+                        break;
+                    case (uint)FX_TYPE::ROOM:
+                        result += "Room";
+                        break;
                     default:
                         result += String("Unknown FX: ") + String(value[index]);
                         break;

@@ -37,6 +37,7 @@ class FxMath : X32Base
         void fxCalcParameters_DeFeedback(float data[], float sensitiviy, float maxDepth, float notchBandwidth, float numberOfFilters, float fixedFilters, float holdTime, float releaseRate, bool safetyGain);
         void fxCalcParameters_SurroundUpmixer(float data[], float CenterAmount, float FrontWidth, float PrimaryGain, float FrontAmbience, float AntiPhasetoRear, float RearAmbience, float RearDirect, float RearDelay, float DecorrelationGain, float ReverbSend, float RT60, float ReverbRear, float ReverbFront);
         void fxCalcParameters_RoomCal(float data[], int numberOfPEQs, bool performCalibration, bool resetParameters, int numberOfMics, float maximumFrequency);
+        void fxCalcParameters_Room(float data[35], float size, float rt60Ms, float bass, float high, float predelayMs, float diffusion, float earlyDb, float lateDb, float width, float lowCut, float highCut, float dry);
 };
 
 }

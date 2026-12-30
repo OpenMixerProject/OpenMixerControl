@@ -112,6 +112,10 @@ class PageEffects : public Page
             }
             const int count = (int)FX_TYPE::__ELEMENT_COUNTER_DO_NOT_MOVE;
             selectedType = ((selectedType + amount) % count + count) % count;
+            if (selectedType == (int)FX_TYPE::TRUEEQ)
+            {
+                selectedType += amount < 0 ? -1 : 1;
+            }
             UpdateTypeEncoder();
         }
 

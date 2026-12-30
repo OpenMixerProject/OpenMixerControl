@@ -635,4 +635,33 @@ void FxMath::fxCalcParameters_RoomCal(float data[], int numberOfPEQs, bool perfo
     data[4] = maximumFrequency;
 }
 
+// packet-format: see fxRoom.h of OpenAudioDSP
+void FxMath::fxCalcParameters_Room(float data[35], float size, float rt60Ms, float bass, float high, float predelayMs, float diffusion, float earlyDb, float lateDb, float width, float lowCut, float highCut, float dry)
+{
+    const float samplerate = config->GetUint(MP_ID::SAMPLERATE);
+    const float lowPassFactor = -2.0f * PI / samplerate; // coefficient of a one-pole low-pass: 1 - e^(-2 * pi * f / fs)
+
+    data[0] = size;
+    data[1] = predelayMs * samplerate / 1000.0f;
+    data[2] = 0.7f * diffusion;
+    data[3] = dry;
+    data[4] = earlyDb <= -60.0f ? 0.0f : powf(10.0f, earlyDb / 20.0f);
+    data[5] = lateDb <= -60.0f ? 0.0f : powf(10.0f, lateDb / 20.0f);
+    data[6] = width;
+    data[7] = 1.0f - expf(lowPassFactor * lowCut);
+    data[8] = 1.0f - expf(lowPassFactor * highCut);
+    data[9] = 1.0f - expf(lowPassFactor * 200.0f); // split between lows and mids
+    data[10] = 1.0f - expf(lowPassFactor * 5000.0f); // split between mids and highs
+
+    // every delay-line of the feedback-network needs its own gain to reach -60dB after RT60
+    const float lineDelays[8] = {887, 1013, 1151, 1303, 1483, 1669, 1873, 2111}; // samples at size 1.0
+    for (uint line = 0; line < 8; line++)
+    {
+        const float exponent = -3.0f * roundf(lineDelays[line] * size) / (samplerate * rt60Ms / 1000.0f);
+        data[11 + line] = powf(10.0f, exponent / bass);
+        data[19 + line] = powf(10.0f, exponent);
+        data[27 + line] = powf(10.0f, exponent / high);
+    }
+}
+
 }

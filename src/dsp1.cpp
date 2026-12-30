@@ -1194,6 +1194,24 @@ void DSP1::DSP2_SendFxParameter(int slotIdx)
             valueCount = 5;
             spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
             break;
+        case FX_TYPE::ROOM:
+            fxmath->fxCalcParameters_Room(&values[0],
+                config->GetFloat(config->GetFxParameterFromType(fxType, 0), slotIdx),  // size
+                config->GetFloat(config->GetFxParameterFromType(fxType, 1), slotIdx),  // rt60Ms
+                config->GetFloat(config->GetFxParameterFromType(fxType, 2), slotIdx),  // bass
+                config->GetFloat(config->GetFxParameterFromType(fxType, 3), slotIdx),  // high
+                config->GetFloat(config->GetFxParameterFromType(fxType, 4), slotIdx),  // predelayMs
+                config->GetFloat(config->GetFxParameterFromType(fxType, 5), slotIdx),  // diffusion
+                config->GetFloat(config->GetFxParameterFromType(fxType, 6), slotIdx),  // earlyDb
+                config->GetFloat(config->GetFxParameterFromType(fxType, 7), slotIdx),  // lateDb
+                config->GetFloat(config->GetFxParameterFromType(fxType, 8), slotIdx),  // width
+                config->GetFloat(config->GetFxParameterFromType(fxType, 9), slotIdx),  // lowCut
+                config->GetFloat(config->GetFxParameterFromType(fxType, 10), slotIdx), // highCut
+                config->GetFloat(config->GetFxParameterFromType(fxType, 11), slotIdx)  // dry
+            );
+            valueCount = 35;
+            spi->QueueDspData(1, 'f', 'c', slotIdx, valueCount, values);
+            break;
         default:
             break;
     }

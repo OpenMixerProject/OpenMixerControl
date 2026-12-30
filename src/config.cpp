@@ -1891,6 +1891,71 @@ void Config::DefineMixerparameters()
         ->DefStepsize(1)
         ->DefMinMaxStandard_Float(1000.0f, 20000.0f, 16000.0f);
 
+    // FX_TYPE_ROOM
+    cat = MP_CAT::FX_PARAMETER_ROOM;
+
+    // 1.0 = 12 x 9 x 6m
+    DefParameter(FX_ROOM_SIZE, cat, "Size", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::NONE)
+        ->DefStepsize(0.01f)
+        ->DefMinMaxStandard_Float(0.67f, 1.67f, 1.0f, 2);
+
+    DefParameter(FX_ROOM_RT60, cat, "RT60", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::MS)
+        ->DefStepsize(50)
+        ->DefMinMaxStandard_Float(400.0f, 1800.0f, 900.0f);
+
+    // decay-time of lows and highs relative to the mids
+    DefParameter(FX_ROOM_BASS, cat, "Bass", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.5f, 1.5f, 1.1f);
+
+    DefParameter(FX_ROOM_HIGH, cat, "High", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.2f, 1.0f, 0.5f);
+
+    DefParameter(FX_ROOM_PREDELAY, cat, "Predelay", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::MS)
+        ->DefMinMaxStandard_Float(0.0f, 100.0f, 5.0f);
+
+    DefParameter(FX_ROOM_DIFFUSION, cat, "Diffusion", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.8f);
+
+    // the minimum of both levels switches the signal off
+    DefParameter(FX_ROOM_EARLY, cat, "Early", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(-60.0f, 0.0f, -6.0f, 1);
+
+    DefParameter(FX_ROOM_LATE, cat, "Late", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::DB)
+        ->DefStepsize(0.5f)
+        ->DefMinMaxStandard_Float(-60.0f, 0.0f, -12.0f, 1);
+
+    DefParameter(FX_ROOM_WIDTH, cat, "Width", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 1.0f);
+
+    DefParameter(FX_ROOM_LOWCUT, cat, "Lowcut", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::HZ)
+        ->DefStepmode(1) // frequency mode
+        ->DefMinMaxStandard_Float(20.0f, 400.0f, 100.0f);
+
+    DefParameter(FX_ROOM_HIGHCUT, cat, "Highcut", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::HZ)
+        ->DefStepmode(1) // frequency mode
+        ->DefMinMaxStandard_Float(2000.0f, 16000.0f, 9000.0f);
+
+    DefParameter(FX_ROOM_DRY, cat, "Dry", MAX_FX_SLOTS)
+        ->DefUOM(MP_UOM::PERCENT)
+        ->DefStepsize(0.05f)
+        ->DefMinMaxStandard_Float(0.0f, 1.0f, 0.0f);
+
     // ########
     // # DMX
     // ########
@@ -2840,6 +2905,19 @@ void Config::DefineFxParameters()
     fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_RESETPARAMETERS);
     fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_NUMBEROFMICS);
     fx_parameters[FX_TYPE::ROOMCAL].push_back(MP_ID::FX_ROOMCAL_MAXFREQUENCY);
+
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_SIZE);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_RT60);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_BASS);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_HIGH);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_PREDELAY);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_DIFFUSION);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_EARLY);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_LATE);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_WIDTH);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_LOWCUT);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_HIGHCUT);
+    fx_parameters[FX_TYPE::ROOM].push_back(MP_ID::FX_ROOM_DRY);
 }
 
 int Config::GetFxParameterCountFromType(enum FX_TYPE fxType)

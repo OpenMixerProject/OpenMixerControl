@@ -137,6 +137,18 @@ inline void DefineFxOsc(Mixerparameter* parameter)
         FX_OSC(FX_DYNAMICEQ_BAND1_RELEASE)
         FX_OSC(FX_DYNAMICEQ_BAND2_RELEASE)
         FX_OSC(FX_DYNAMICEQ_BAND3_RELEASE)
+        FX_OSC(FX_ROOM_SIZE)
+        FX_OSC(FX_ROOM_RT60)
+        FX_OSC(FX_ROOM_BASS)
+        FX_OSC(FX_ROOM_HIGH)
+        FX_OSC(FX_ROOM_PREDELAY)
+        FX_OSC(FX_ROOM_DIFFUSION)
+        FX_OSC(FX_ROOM_EARLY)
+        FX_OSC(FX_ROOM_LATE)
+        FX_OSC(FX_ROOM_WIDTH)
+        FX_OSC(FX_ROOM_LOWCUT)
+        FX_OSC(FX_ROOM_HIGHCUT)
+        FX_OSC(FX_ROOM_DRY)
 #undef FX_OSC
         default: return;
     }
