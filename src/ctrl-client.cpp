@@ -308,7 +308,7 @@ void CtrlClient::Tick1000ms()
         strcpy(time_str, "");
         if (state->autosaveTime != 0)
         {
-            strftime(time_str, sizeof(time_str), "Autosave: %H:%M:%S", localtime(&state->autosaveTime));
+            strftime(time_str, sizeof(time_str), "Local Autosave (RAM): %H:%M:%S", localtime(&state->autosaveTime));
         }
         SetLabelTextIfChanged(objects.header_autosave, time_str);
     }

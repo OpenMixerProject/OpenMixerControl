@@ -40,7 +40,7 @@ typedef unsigned int uint;
 #endif
 
 // configuration on the USB-thumbdrive, which is mounted by OpenX32
-#define USB_CONFIG_FILE "/mnt/usb/scene0.json"
+#define USB_CONFIG_FILE "/mnt/usb/openx32_config.json"
 
 #define DISPLAY_RESOLUTION_X 800
 #define DISPLAY_RESOLUTION_Y 480

@@ -179,6 +179,8 @@ void CtrlServer::Tick1000ms()
         }
     }
 
+    // Config Autosave
+    helper->DEBUG_X32CTRL(DEBUGLEVEL_TRACE, "autosavewait = %d, usbsavewait = %d", autosavewait, usbsavewait);
 
     if (autosavewait == 0)
     {

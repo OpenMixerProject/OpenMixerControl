@@ -46,11 +46,13 @@ class PageScenes : public Page
 
         void OnShow() override
         {
-            // a loaded scene selects its page again, the result has to stay visible
+            // Loading a scene also loads the active page, so OnShow() is called again right after "Load".
+            // Keep the message "Scene loaded" in this case and remove only older messages.
             if (lv_tick_elaps(messageTime) > 2000)
             {
                 message = "";
             }
+            
             const bool usbConfig = helper->GetFileSize(USB_CONFIG_FILE) > 0;
             if (usbConfig && state->offerUsbConfig)
             {
@@ -58,7 +60,7 @@ class PageScenes : public Page
                 message = "Settings found on the USB drive. Press \"Load USB\" to use them or leave this page to ignore them.";
                 failed = false;
             }
-            SetHint(String(LV_SYMBOL_UP) + LV_SYMBOL_DOWN + " Scene");
+            
             if (!AreEncodersOccupied())
             {
                 ResetEncoderBinding();
@@ -77,18 +79,6 @@ class PageScenes : public Page
                 config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, USB_AUTOSAVE);
             }
             UpdateView();
-        }
-
-        void OnChange(bool force_update) override
-        {
-            if (config->HasParameterChanged(DISPLAY_UP))
-            {
-                Select(-1);
-            }
-            if (config->HasParameterChanged(DISPLAY_DOWN))
-            {
-                Select(1);
-            }
         }
 
         void OnChangeCustomEncoder(SurfaceElementId surface_element_id, int amount) override

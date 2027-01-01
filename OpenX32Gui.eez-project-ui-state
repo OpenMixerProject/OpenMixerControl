@@ -106,6 +106,7 @@
             "location": "bottom",
             "type": "border",
             "selected": 1,
+            "size": 94.5,
             "children": [
               {
                 "type": "tab",
@@ -151,12 +152,12 @@
             {
               "type": "row",
               "id": "#5c448687-f95a-40df-82fa-ab7294cfc7e5",
-              "weight": 15,
+              "weight": 19.2317880794702,
               "children": [
                 {
                   "type": "tabset",
                   "id": "#17173914-74c6-48f8-a56d-633afe1831bd",
-                  "weight": 1,
+                  "weight": 17.358008934269304,
                   "children": [
                     {
                       "type": "tab",
@@ -187,7 +188,7 @@
                 {
                   "type": "tabset",
                   "id": "#f2178830-7dd0-41a1-900e-62f30f098d45",
-                  "weight": 1,
+                  "weight": 66.62412252712188,
                   "children": [
                     {
                       "type": "tab",
@@ -202,7 +203,7 @@
                 {
                   "type": "tabset",
                   "id": "#0311c542-e6c3-4bfa-92a0-d6969a7476ba",
-                  "weight": 1,
+                  "weight": 16.017868538608806,
                   "children": [
                     {
                       "type": "tab",
@@ -219,7 +220,7 @@
             {
               "type": "tabset",
               "id": "EDITORS",
-              "weight": 65,
+              "weight": 60.7682119205298,
               "enableDeleteWhenEmpty": false,
               "enableClose": false,
               "children": [
@@ -1092,10 +1093,10 @@
       },
       "transform": {
         "translate": {
-          "x": -391.9390436781861,
-          "y": -202.25678364546533
+          "x": -423.28317959773256,
+          "y": -277.1334795568317
         },
-        "scale": 1
+        "scale": 1.25
       },
       "timeline": {
         "isEditorActive": false,
@@ -1106,10 +1107,15 @@
       "selectionFront": {},
       "selectionBack": {
         "0": {
+          "0": {},
           "2": {},
           "4": {},
           "5": {},
-          "7": {}
+          "7": {},
+          "14": {},
+          "16": {
+            "$selected": true
+          }
         }
       }
     },
@@ -1338,7 +1344,7 @@
   ],
   "showInactiveFlowsInDebugger": true,
   "globalFlowZoom": true,
-  "flowZoom": 1,
+  "flowZoom": 1.25,
   "implementationLanguage": "C",
   "openDialogDefaultPath": "C:\\Cloud\\Dokumente\\OpenX32_Website\\SoftwareImages\\sdcard_all.png"
 }

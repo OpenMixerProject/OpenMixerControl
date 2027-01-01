@@ -4330,13 +4330,13 @@ void create_screen_main() {
             // header_autosave
             lv_obj_t *obj = lv_label_create(parent_obj);
             objects.header_autosave = obj;
-            lv_obj_set_pos(obj, 179, 7);
-            lv_obj_set_size(obj, 200, 13);
+            lv_obj_set_pos(obj, 201, 7);
+            lv_obj_set_size(obj, 173, 13);
             lv_label_set_long_mode(obj, LV_LABEL_LONG_CLIP);
             lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLLABLE|LV_OBJ_FLAG_SCROLL_CHAIN_HOR|LV_OBJ_FLAG_SCROLL_CHAIN_VER|LV_OBJ_FLAG_SCROLL_ELASTIC|LV_OBJ_FLAG_SCROLL_MOMENTUM|LV_OBJ_FLAG_SCROLL_WITH_ARROW);
             add_style_ui_name(obj);
             lv_obj_set_style_text_font(obj, &lv_font_montserrat_10, LV_PART_MAIN | LV_STATE_DEFAULT);
-            lv_label_set_text_static(obj, "Autosave: 00:00:00");
+            lv_label_set_text_static(obj, "Local Autosave (RAM): 00:00:00");
         }
     }
     
