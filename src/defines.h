@@ -39,6 +39,9 @@ typedef unsigned int uint;
 #define WEB_PORT 80
 #endif
 
+// configuration on the USB-thumbdrive, which is mounted by OpenX32
+#define USB_CONFIG_FILE "/mnt/usb/scene0.json"
+
 #define DISPLAY_RESOLUTION_X 800
 #define DISPLAY_RESOLUTION_Y 480
 

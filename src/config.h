@@ -69,7 +69,9 @@ class Config
         Config(String model, Helper* h, bool runAsClient);
 
         bool Load(uint scene);
+        bool LoadFile(String loadFile);
         bool Save(uint scene);
+        bool SaveFile(String saveFile);
         bool HasUnsavedChanges();
 
         void DefineMixerparameters();

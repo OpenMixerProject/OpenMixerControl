@@ -25,6 +25,12 @@ namespace OMC
 
 class Page : public X32Base
 {
+    private:
+        SurfaceElementId confirmEncoder = SurfaceElementId::NONE; // waits for the second press
+        uint32_t confirmTime = 0;
+ 
+        String GetEncoderName(Mixerparameter* parameter, uint index, MixerparameterAction action);
+
     protected:
         Surface* surface;
 
@@ -71,7 +77,7 @@ class Page : public X32Base
         void SetCustomButton(uint encoder, String text, bool highlight = false);
 
         // Dangerous functions have to be pressed twice: returns true at the second time
-        bool Confirm(uint encoder);
+        bool Confirm(SurfaceElementId encoder);
         void CancelConfirm();
 
         // Text beside the tabs. layerCount > 1: other functions are available with Up/Down
@@ -113,17 +119,12 @@ class Page : public X32Base
         void ChangeCustomButton(SurfaceElementId surface_element_id);
         void ChangeCustomEncoder(SurfaceElementId surface_element_id, int amount);
 
+        void BindCustom(SurfaceElementId surface_element_id, String label);
+
         void UtilityMode(bool mode);
 
         X32_PAGE GetNextPage();
         X32_PAGE GetPrevPage();
-
-    private:
-        int confirmEncoder = -1; // waits for the second press, -1 = none
-        uint32_t confirmTime = 0;
-
-        void BindCustom(SurfaceElementId surface_element_id, String label);
-        String GetEncoderName(Mixerparameter* parameter, uint index, MixerparameterAction action);
 };
 
 }

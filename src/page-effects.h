@@ -133,7 +133,7 @@ class PageEffects : public Page
                 {
                     continue;
                 }
-                if (config->GetBool(FX_ROOMCAL_PERFORMCALIBRATION, selectedFx) || Confirm(i + 1))
+                if (config->GetBool(FX_ROOMCAL_PERFORMCALIBRATION, selectedFx) || Confirm(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, i + 1)))
                 {
                     config->Toggle(FX_ROOMCAL_PERFORMCALIBRATION, selectedFx);
                 }

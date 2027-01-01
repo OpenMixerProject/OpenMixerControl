@@ -671,6 +671,9 @@ int startup(int argc, char* argv[])
         helper->DEBUG_INI(DEBUGLEVEL_NORMAL, "no default configfile found, creating one");
         config->Save(0);
         config->Load(0); // Load config again to fully initialize everything!
+
+        // the filesystem of the console is in the RAM, so this is the first start after booting
+        state->offerUsbConfig = !runAsClient;
     }
     // #
     // #

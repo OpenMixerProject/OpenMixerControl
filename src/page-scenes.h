@@ -51,12 +51,30 @@ class PageScenes : public Page
             {
                 message = "";
             }
+            const bool usbConfig = helper->GetFileSize(USB_CONFIG_FILE) > 0;
+            if (usbConfig && state->offerUsbConfig)
+            {
+                state->offerUsbConfig = false; // ask only once
+                message = "Settings found on the USB drive. Press \"Load USB\" to use them or leave this page to ignore them.";
+                failed = false;
+            }
             SetHint(String(LV_SYMBOL_UP) + LV_SYMBOL_DOWN + " Scene");
             if (!AreEncodersOccupied())
             {
                 ResetEncoderBinding();
-                SetCustomButton(1, "Load");
-                SetCustomButton(5, "Save");
+
+                BindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, "Load");
+                BindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_2, "Save");
+                
+                if (helper->GetUsbDevice() != 0)
+                {
+                    if (usbConfig)
+                    {
+                        BindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5, "Load USB");
+                    }
+                    BindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_6, "Save USB");
+                }
+                config->SurfaceBind(SurfaceElementId::DISPLAY_ENCODER_6, MixerparameterAction::CHANGE, USB_AUTOSAVE);
             }
             UpdateView();
         }
@@ -86,13 +104,14 @@ class PageScenes : public Page
             struct stat info;
             const bool exists = GetInfo(configindex, info);
 
-            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_2)
+            // Load
+            if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_1)
             {
                 if (!exists)
                 {
                     SetMessage("This scene is empty", true);
                 }
-                else if (Confirm(1))
+                else if (Confirm(surface_element_id))
                 {
                     const bool ok = config->Load(configindex);
                     SetMessage(ok ? "Scene loaded" : "Loading failed", !ok);
@@ -102,9 +121,10 @@ class PageScenes : public Page
                     SetMessage("Press \"Load\" again to replace all current settings", false);
                 }
             }
-            else if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_6)
+            // Save
+            else if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_2)
             {
-                if (!exists || Confirm(5))
+                if (!exists || Confirm(surface_element_id))
                 {
                     const bool ok = config->Save(configindex);
                     SetMessage(ok ? "Scene saved" : "Saving failed", !ok);
@@ -114,6 +134,42 @@ class PageScenes : public Page
                     SetMessage("Press \"Save\" again to overwrite this scene", false);
                 }
             }
+            // Load from USB
+            else if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_5)
+            {
+                if (Confirm(surface_element_id))
+                {
+                    const bool ok = config->LoadFile(USB_CONFIG_FILE);
+                    SetMessage(ok ? "Settings loaded from USB" : "Loading failed", !ok);
+                }
+                else
+                {
+                    SetMessage("Press \"Load USB\" again to replace all current settings", false);
+                }
+            }
+            // Save to USB
+            else if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_6)
+            {
+                // without a mounted USB drive the file would end up in the RAM
+                if (helper->GetUsbDevice() == 0)
+                {
+                    SetMessage("No USB drive found", true);
+                }
+                else if (helper->GetFileSize(USB_CONFIG_FILE) <= 0 || Confirm(surface_element_id))
+                {
+                    const bool ok = config->SaveFile(USB_CONFIG_FILE);
+                    SetMessage(ok ? "Settings saved to USB" : "Saving failed", !ok);
+                    if (ok)
+                    {
+                        SetCustomButton(2, "Load USB");
+                    }
+                }
+                else
+                {
+                    SetMessage("Press \"Save USB\" again to overwrite the settings on the USB drive", false);
+                }
+            }
+            
         }
 
         void OnConfirmTimeout() override

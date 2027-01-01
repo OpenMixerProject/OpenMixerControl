@@ -102,7 +102,7 @@ class PageRouting : public Page
             {
                 return;
             }
-            const bool confirmed = Confirm(preset);
+            const bool confirmed = Confirm(surface_element_id);
             presetCells[preset].SetActive(!confirmed);
             if (!confirmed)
             {

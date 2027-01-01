@@ -79,6 +79,9 @@ class CtrlClient : public X32Base
         unsigned long usbReadCount = 0; // completed reads at the last call of UpdateUsbAccessLed()
         void UpdateUsbAccessLed();
 
+        uint usbOfferSeconds = 10; // time after the start to wait for the USB-thumbdrive
+        void OfferUsbConfig();
+
         const char* getenv_default(const char* name, const char* default_val);
 
     public:

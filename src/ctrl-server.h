@@ -31,6 +31,9 @@ class CtrlServer : public X32Base
         uint autosavewait = 0;
         void AutoSave();
 
+        uint usbsavewait = 10; // minutes until the configuration is saved to the USB-thumbdrive
+        void SaveToUsb();
+
     public:
 
         CtrlServer(X32BaseParameter* basepar);

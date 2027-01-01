@@ -184,6 +184,13 @@ void CtrlServer::Tick1000ms()
     {
         AutoSave();
         autosavewait = 60; // 60 Seconds -> Autosave every minute
+
+        if (usbsavewait == 0)
+        {
+            SaveToUsb();
+            usbsavewait = 10; // every 10 x 60 seconds -> every 10 minutes
+        }
+        usbsavewait--;
     }
     autosavewait--;
 }
@@ -192,18 +199,32 @@ void CtrlServer::AutoSave()
 {
     // creating and writing the scene-file blocks the whole system (and wears out the flash)
     // -> do it only if there is something to save
-    if (!config->HasUnsavedChanges())
+    if (!config->HasUnsavedChanges() || !state->IsRunnigOnRealMixer())
     {
         return;
     }
 
     helper->DEBUG_X32CTRL(DEBUGLEVEL_NORMAL, "Autosave to Scene 0");
 
-    // TODO: do we need an Autosave indication?
-    // lv_label_set_text_fmt(objects.header_statustext, "Autosave in progress...");
-    // lv_refr_now(NULL);
+    if (config->Save(0))
+    {
+        // set last autosave time
+        state->autosaveTime = time(NULL);
+    }
+}
 
-    config->Save(0);
+/// @brief Saves the current configuration to the root of the USB-thumbdrive.
+void CtrlServer::SaveToUsb()
+{
+    if (!config->GetBool(USB_AUTOSAVE) || helper->GetUsbDevice() == 0)
+    {
+        return;
+    }
+
+    if (!config->SaveFile(USB_CONFIG_FILE))
+    {
+        helper->Error("Could not save the configuration to the USB-thumbdrive\n");
+    }
 }
 
 void CtrlServer::ProcessUartDataAdda()

@@ -63,6 +63,7 @@ void LcdMenu::OnInit()
     menuItems.push_back(CARD_NUMBER_OF_CHANNELS);
     menuItems.push_back(CARD_AUDIO_SOURCE);
     menuItems.push_back(MONITOR_VOLUME);
+    menuItems.push_back(USB_AUTOSAVE);
 
     initDone = true;
 }

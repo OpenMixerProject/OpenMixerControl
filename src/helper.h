@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <stdarg.h>
+#include <sys/types.h>
 
 #include <string>
 #include <vector>
@@ -127,6 +128,7 @@ class Helper
         void Log(const char* format, ...);
         void Error(const char* format, ...);
         unsigned int Checksum(char* str);
+        dev_t GetUsbDevice();
         int ReadConfig(const char* filename, const char* key, char* value_buffer, size_t buffer_size);
 
         float Fadervalue2DMX(uint16_t fadervalue);

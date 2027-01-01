@@ -71,6 +71,19 @@ unsigned int Helper::Checksum(char* str)
     return sum;
 }
 
+/// @brief Returns the device of the USB-thumbdrive, or 0 if there is none.
+/// OpenX32 mounts it to /mnt/usb. A mounted directory is on another device than its parent.
+dev_t Helper::GetUsbDevice()
+{
+    struct stat usb;
+    struct stat parent;
+    if (stat("/mnt/usb", &usb) != 0 || stat("/mnt", &parent) != 0 || usb.st_dev == parent.st_dev)
+    {
+        return 0;
+    }
+    return usb.st_dev;
+}
+
 int Helper::ReadConfig(const char* filename, const char* key, char* value_buffer, size_t buffer_size)
 {
     FILE* file = NULL;

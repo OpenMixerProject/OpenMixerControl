@@ -165,7 +165,7 @@ class PageConfig : public Page
             if (layer == INPUT && surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_1)
             {
                 // 48V can damage connected devices, so ask before it is switched on
-                if (config->GetBool(CHANNEL_PHANTOM, channel) || Confirm(0))
+                if (config->GetBool(CHANNEL_PHANTOM, channel) || Confirm(surface_element_id))
                 {
                     CancelConfirm();
                     config->Toggle(CHANNEL_PHANTOM, channel);

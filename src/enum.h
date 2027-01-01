@@ -206,6 +206,7 @@ enum class MP_ID
     SAMPLERATE = 6,
     CHANNEL_LCD_MODE = 7,
     DSP2_PROGRAM = 317,
+    USB_AUTOSAVE = 442,             // save the configuration to the USB-thumbdrive every 10 minutes
 
     // Card
     CARD_TYPE = 8,
@@ -697,7 +698,7 @@ enum class MP_ID
     BINAURAL_HEAD_ROLL = 364,
 
     // Next free Number
-    __ELEMENT_COUNTER_DO_NOT_MOVE = 442
+    __ELEMENT_COUNTER_DO_NOT_MOVE = 443
 
 
     // !!!!!!!!!!!!!!!!!!!!  Danger Zone  !!!!!!!!!!!!!!!!!!

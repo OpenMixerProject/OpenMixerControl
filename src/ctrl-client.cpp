@@ -1,6 +1,5 @@
 #include "ctrl-client.h"
 
-#include <sys/stat.h>
 #include <sys/sysmacros.h>
 
 #include "main.h"
@@ -304,9 +303,18 @@ void CtrlClient::Tick1000ms()
         datetime = *localtime(&timestamp);
         strftime(time_str, 50, "%H:%M:%S", &datetime);
         lv_label_set_text(objects.header_time, time_str);
+
+        // Display time of the last autosave
+        strcpy(time_str, "");
+        if (state->autosaveTime != 0)
+        {
+            strftime(time_str, sizeof(time_str), "Autosave: %H:%M:%S", localtime(&state->autosaveTime));
+        }
+        SetLabelTextIfChanged(objects.header_autosave, time_str);
     }
 
     UpdateUsbAccessLed();
+    OfferUsbConfig();
 }
 
 
@@ -417,10 +425,8 @@ void CtrlClient::UpdateUsbAccessLed()
     bool writing = false;
     unsigned long readCount = 0;
 
-    // OpenX32 mounts USB-thumbdrives to /mnt/usb. A mounted directory is on another device than its parent.
-    struct stat usb;
-    struct stat parent;
-    if (stat("/mnt/usb", &usb) == 0 && stat("/mnt", &parent) == 0 && usb.st_dev != parent.st_dev)
+    dev_t usbDevice = helper->GetUsbDevice();
+    if (usbDevice != 0)
     {
         // Dirty = changed data that still has to be written, Writeback = data that is being written right now.
         // Both are the sum of all storage devices, as the kernel has no such values for a single one.
@@ -432,7 +438,7 @@ void CtrlClient::UpdateUsbAccessLed()
 
         // the first value is the number of completed reads of this device since it was plugged in
         char filename[48];
-        snprintf(filename, sizeof(filename), "/sys/dev/block/%u:%u/stat", major(usb.st_dev), minor(usb.st_dev));
+        snprintf(filename, sizeof(filename), "/sys/dev/block/%u:%u/stat", major(usbDevice), minor(usbDevice));
         FILE* file = fopen(filename, "r");
         if (file != NULL)
         {
@@ -452,6 +458,23 @@ void CtrlClient::UpdateUsbAccessLed()
         usbAccessLedOn = ledOn;
         usbAccessLedBlink = writing;
         surface->SetLed(SurfaceElementId::USB_ACCESS, ledOn, writing);
+    }
+}
+
+// After booting, show the page "Scenes" if there is a configuration on the USB-thumbdrive. This page asks
+// the user to load it. The thumbdrive may be mounted some seconds after the start of OMC.
+void CtrlClient::OfferUsbConfig()
+{
+    if (!state->offerUsbConfig || !config->HasDisplay() || usbOfferSeconds == 0)
+    {
+        return;
+    }
+    usbOfferSeconds--;
+
+    if (helper->GetFileSize(USB_CONFIG_FILE) > 0)
+    {
+        usbOfferSeconds = 0;
+        config->Set(ACTIVE_PAGE, (uint)X32_PAGE::SCENES);
     }
 }
 

@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <stdint.h>
+#include <time.h>
 #include "defines.h"
 #include "../lib/WString.h"
 #include "helper.h"
@@ -18,6 +19,15 @@ class State
         bool bodyless = false;
         bool raspi = false;
         bool bodyless_with_surface_and_adda = true;
+
+        bool IsRunnigOnRealMixer() {
+            return !bodyless && !raspi && !bodyless_with_surface_and_adda;
+        }
+
+        // the console was started without a stored configuration: offer the one of the USB-thumbdrive
+        bool offerUsbConfig = false;
+
+        time_t autosaveTime = 0; // last successful autosave, 0 = none since the start
 
         // DSPs
 

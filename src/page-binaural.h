@@ -123,7 +123,7 @@ class PageBinaural : public Page
                 config->Toggle(BINAURAL_ENABLE, source);
                 return;
             }
-            if (surface_element_id == config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, ENCODER_CIRCLE) && Confirm(ENCODER_CIRCLE))
+            if (surface_element_id == config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, ENCODER_CIRCLE) && Confirm(surface_element_id))
             {
                 for (uint i = 0; i < BINAURAL_SOURCES; i++)
                 {

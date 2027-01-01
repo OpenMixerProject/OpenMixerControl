@@ -142,7 +142,7 @@ class PageSetupCard : public Page
             }
             else
             {
-                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_1 && config->GetUint(CARD_SESSION_COUNT) > 0 && Confirm(0))
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_1 && config->GetUint(CARD_SESSION_COUNT) > 0 && Confirm(surface_element_id))
                 {
                     Execute(CARD_COMMAND_ID::DELETE_SESSION);
                 }
@@ -150,7 +150,7 @@ class PageSetupCard : public Page
                 {
                     Execute(CARD_COMMAND_ID::RELOAD);
                 }
-                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_4 && Confirm(3))
+                if (surface_element_id == SurfaceElementId::DISPLAY_ENCODER_BUTTON_4 && Confirm(surface_element_id))
                 {
                     Execute(CARD_COMMAND_ID::FORMAT);
                 }

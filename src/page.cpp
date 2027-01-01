@@ -107,7 +107,7 @@ void Page::Show()
         lv_tabview_set_active(tabLayer1, tabIndex1, LV_ANIM_OFF);
     }
 
-    confirmEncoder = -1;
+    confirmEncoder = SurfaceElementId::NONE;
     SetHint("");
     UpdateTabs();
     ResetEncoderBinding();
@@ -237,11 +237,11 @@ void Page::SetCustomButton(uint encoder, String text, bool highlight)
     BindCustom(config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, encoder), text);
 }
 
-bool Page::Confirm(uint encoder)
+bool Page::Confirm(SurfaceElementId encoder)
 {
-    if (confirmEncoder == (int)encoder)
+    if (confirmEncoder == encoder)
     {
-        confirmEncoder = -1;
+        confirmEncoder = SurfaceElementId::NONE;
         return true;
     }
     confirmEncoder = encoder;
@@ -251,11 +251,12 @@ bool Page::Confirm(uint encoder)
 
 void Page::CancelConfirm()
 {
-    if (confirmEncoder < 0)
+    if (confirmEncoder == SurfaceElementId::NONE)
     {
         return;
     }
-    confirmEncoder = -1;
+
+    confirmEncoder = SurfaceElementId::NONE;
     OnConfirmTimeout();
     SyncEncoderWidgets(false);
 }
@@ -343,7 +344,7 @@ void Page::Change(bool syncAll)
 void Page::ChangeCustomButton(SurfaceElementId surface_element_id)
 {
     // another button cancels the question
-    if (confirmEncoder >= 0 && config->CalcSurfaceElementId(SurfaceElementId::DISPLAY_ENCODER_BUTTON_1, confirmEncoder) != surface_element_id)
+    if (confirmEncoder != SurfaceElementId::NONE && confirmEncoder != surface_element_id)
     {
         CancelConfirm();
     }
@@ -363,7 +364,7 @@ void Page::UpdateMeters()
 {
     if (initDone)
     {
-        if (confirmEncoder >= 0 && lv_tick_elaps(confirmTime) > CONFIRM_TIME_MS)
+        if (confirmEncoder != SurfaceElementId::NONE && lv_tick_elaps(confirmTime) > CONFIRM_TIME_MS)
         {
             CancelConfirm();
         }
@@ -492,7 +493,7 @@ void Page::SyncEncoderWidget(SurfaceElementId elementIdEncoder, SurfaceElementId
     // Custom Button -> show the text that was set by the page
     else if (surface_binding_button->mp_action == MixerparameterAction::CUSTOM)
     {
-        if (confirmEncoder == (int)encoder)
+        if (confirmEncoder == elementIdEncoder)
         {
             SetEncoderButton(lvgl_encoder_widget, "Press again!", true, true);
         }

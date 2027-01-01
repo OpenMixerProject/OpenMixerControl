@@ -183,8 +183,20 @@ bool Config::HasTouchDisplay()
 
 bool Config::Load(uint scene)
 {
-    WString::String loadFile = String("scene") + String(scene) + String(".json");
+    if (!LoadFile(String("scene") + String(scene) + String(".json")))
+    {
+        return false;
+    }
 
+    // everything we have loaded is already stored in a file
+    // But if it's not the file used by autosave (this is scene 0),
+    // it has to be written on next autosave
+    unsavedChanges = (scene != 0);
+    return true;
+}
+
+bool Config::LoadFile(String loadFile)
+{
     // no file found
     if (helper->GetFileSize(loadFile.c_str()) == -1)
     {
@@ -289,10 +301,8 @@ bool Config::Load(uint scene)
         }
     }
 
-    // everything we have loaded is already stored in a file
-    // But if it's not the file used by autosave (this is scene 0),
-    // it has to be written on next autosave
-    unsavedChanges = (scene != 0);
+    // the autosave has to write the loaded values into its own file
+    unsavedChanges = true;
 
     helper->Log("Config loaded.\n");
     return true;
@@ -312,7 +322,20 @@ bool Config::Load(uint scene)
 
 bool Config::Save(uint scene)
 {
-    String saveFile = String("scene") + String(scene) + String(".json");
+    if (!SaveFile(String("scene") + String(scene) + String(".json")))
+    {
+        return false;
+    }
+
+    if (scene == 0)
+    {
+        unsavedChanges = false;
+    }
+    return true;
+}
+
+bool Config::SaveFile(String saveFile)
+{
     helper->DEBUG_INI(DEBUGLEVEL_NORMAL, "Save config to %s", saveFile.c_str());
 
     vector<X32ConfigFileEntry> entries;
@@ -367,10 +390,6 @@ bool Config::Save(uint scene)
         return false;
     }
 
-    if (scene == 0)
-    {
-        unsavedChanges = false;
-    }
     return true;
 }
 
@@ -466,6 +485,9 @@ void Config::DefineMixerparameters()
     DefParameter(DSP2_PROGRAM, cat, "DSP2-Program")
         ->DefUOM(MP_UOM::DSP2_PROGRAM)
         ->DefMinMaxStandard_Uint(0, 2, 0);
+
+    DefParameter(USB_AUTOSAVE, cat, "Autosave to USB")
+        ->DefStandard_Bool(false);
 
     DefParameter(CARD_TYPE, cat, "Card Type")
         ->DefMinMaxStandard_Uint(0, (uint)CARD::__ELEMENT_COUNTER_DO_NOT_MOVE - 1, (uint)CARD::NONE)
