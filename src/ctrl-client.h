@@ -75,6 +75,8 @@ class CtrlClient : public X32Base
         static void OnOscSendToServerCallbackReset(void* arg, MP_ID parameterId, uint index);
 
         bool usbAccessLedOn = false; // last state sent to the surface
+        bool usbAccessLedBlink = false;
+        unsigned long usbReadCount = 0; // completed reads at the last call of UpdateUsbAccessLed()
         void UpdateUsbAccessLed();
 
         const char* getenv_default(const char* name, const char* default_val);

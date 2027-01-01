@@ -1,6 +1,7 @@
 #include "ctrl-client.h"
 
 #include <sys/stat.h>
+#include <sys/sysmacros.h>
 
 #include "main.h"
 #include "version.h"
@@ -408,10 +409,13 @@ bool CtrlClient::ShowPrevPage()
 //
 //#####################################################################################################################
 
-// The LED "USB ACCESS" is on as long as data for the USB-thumbdrive is waiting in the memory.
+// The LED "USB ACCESS" is on while the USB-thumbdrive is read. It blinks while it is written and as long
+// as data for it is waiting in the memory.
 void CtrlClient::UpdateUsbAccessLed()
 {
-    bool ledOn = false;
+    bool reading = false;
+    bool writing = false;
+    unsigned long readCount = 0;
 
     // OpenX32 mounts USB-thumbdrives to /mnt/usb. A mounted directory is on another device than its parent.
     struct stat usb;
@@ -424,13 +428,30 @@ void CtrlClient::UpdateUsbAccessLed()
         char writeback[24];
         helper->ReadConfig("/proc/meminfo", "Dirty:", dirty, sizeof(dirty));
         helper->ReadConfig("/proc/meminfo", "Writeback:", writeback, sizeof(writeback));
-        ledOn = atoi(dirty) > 0 || atoi(writeback) > 0;
-    }
+        writing = atoi(dirty) > 0 || atoi(writeback) > 0;
 
-    if (ledOn != usbAccessLedOn)
+        // the first value is the number of completed reads of this device since it was plugged in
+        char filename[48];
+        snprintf(filename, sizeof(filename), "/sys/dev/block/%u:%u/stat", major(usb.st_dev), minor(usb.st_dev));
+        FILE* file = fopen(filename, "r");
+        if (file != NULL)
+        {
+            if (fscanf(file, "%lu", &readCount) != 1)
+            {
+                readCount = 0;
+            }
+            fclose(file);
+        }
+        reading = readCount != usbReadCount;
+    }
+    usbReadCount = readCount;
+
+    bool ledOn = reading || writing;
+    if (ledOn != usbAccessLedOn || writing != usbAccessLedBlink)
     {
         usbAccessLedOn = ledOn;
-        surface->SetLed(SurfaceElementId::USB_ACCESS, ledOn, false);
+        usbAccessLedBlink = writing;
+        surface->SetLed(SurfaceElementId::USB_ACCESS, ledOn, writing);
     }
 }
 
