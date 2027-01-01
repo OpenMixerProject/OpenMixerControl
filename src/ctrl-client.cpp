@@ -1,5 +1,7 @@
 #include "ctrl-client.h"
 
+#include <sys/stat.h>
+
 #include "main.h"
 #include "version.h"
 #include "config.h"
@@ -302,7 +304,10 @@ void CtrlClient::Tick1000ms()
         strftime(time_str, 50, "%H:%M:%S", &datetime);
         lv_label_set_text(objects.header_time, time_str);
     }
+
+    UpdateUsbAccessLed();
 }
+
 
 //#####################################################################################################################
 //
@@ -403,6 +408,31 @@ bool CtrlClient::ShowPrevPage()
 //
 //#####################################################################################################################
 
+// The LED "USB ACCESS" is on as long as data for the USB-thumbdrive is waiting in the memory.
+void CtrlClient::UpdateUsbAccessLed()
+{
+    bool ledOn = false;
+
+    // OpenX32 mounts USB-thumbdrives to /mnt/usb. A mounted directory is on another device than its parent.
+    struct stat usb;
+    struct stat parent;
+    if (stat("/mnt/usb", &usb) == 0 && stat("/mnt", &parent) == 0 && usb.st_dev != parent.st_dev)
+    {
+        // Dirty = changed data that still has to be written, Writeback = data that is being written right now.
+        // Both are the sum of all storage devices, as the kernel has no such values for a single one.
+        char dirty[24];
+        char writeback[24];
+        helper->ReadConfig("/proc/meminfo", "Dirty:", dirty, sizeof(dirty));
+        helper->ReadConfig("/proc/meminfo", "Writeback:", writeback, sizeof(writeback));
+        ledOn = atoi(dirty) > 0 || atoi(writeback) > 0;
+    }
+
+    if (ledOn != usbAccessLedOn)
+    {
+        usbAccessLedOn = ledOn;
+        surface->SetLed(SurfaceElementId::USB_ACCESS, ledOn, false);
+    }
+}
 
 // sync mixer state to GUI
 void CtrlClient::syncGuiOrLcd()
