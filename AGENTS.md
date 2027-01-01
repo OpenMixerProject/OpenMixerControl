@@ -4,12 +4,13 @@ Control software for digital mixing consoles (Behringer X32, Midas M32, Behringe
 
 ## How we build together
 
-These principles are the same in OpenMixerControl, OpenAudioDSP, OpenAudioFPGA and OpenX32.
+These principles are the same in OpenMixerControl, OpenAudioDSP, OpenAudioFPGA, OpenX32 and OpenWING.
 
 We build mixing consoles as a hobby: to have fun, make something cool and understand how it works. AI takes the typing off our hands. People choose what gets built and can explain how it works.
 
 - Before a larger change (a new design, many files, or a choice with real alternatives), describe goal, approach and affected files in a few sentences and get an OK from the person you work for. Start small fixes directly.
-- Build on what is there. Change existing functions in place and keep names, order and comments that are still true, so that the diff shows only what is new. Rewriting working code is a decision of its own.
+- Build on what is there. Use the existing functions, fields and enums before you add new ones, and say why if something new is needed. Change existing functions in place and keep names, order and comments that are still true, so that the diff shows only what is new. Rewriting working code is a decision of its own.
+- Write clear source code. Use descriptive names instead of bare numbers, and address the same thing the same way everywhere, so that a search finds every place.
 - One topic per commit and per pull request. Separate refactoring, new behaviour and design. Split a change that nobody can review in one sitting into steps that build and work on their own.
 - Look for existing work first: open pull requests, recent branches and the [Ticketsystem](https://github.com/OpenMixerProject/Ticketsystem/issues). Offer to continue it instead of building it twice.
 - Change behaviour that users notice only when it was asked for, and name it in the summary.
