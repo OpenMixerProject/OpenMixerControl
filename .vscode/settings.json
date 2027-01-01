@@ -55,5 +55,20 @@
         "ratio": "cpp"
     },
     "C_Cpp.errorSquiggles": "disabled",
-    "C_Cpp.default.compilerPath": ""
+    // same values as for TARGET_PC_SDL2 in the Makefile, otherwise "Find All References" misses results
+    "C_Cpp.default.compilerPath": "/usr/bin/g++",
+    "C_Cpp.default.cppStandard": "c++23",
+    "C_Cpp.default.cStandard": "c11",
+    "C_Cpp.default.defines": [
+        "TARGET_PC_SDL2"
+    ],
+    "C_Cpp.default.includePath": [
+        "${workspaceFolder}/src",
+        "${workspaceFolder}/lib",
+        "${workspaceFolder}/lib_ext/lvgl",
+        "${workspaceFolder}/lib_ext/glaze/include",
+        "${workspaceFolder}/lib_ext/libartnet",
+        "${workspaceFolder}/lib_ext/small-osc",
+        "${workspaceFolder}/lib_ext/civetweb/include"
+    ]
 }
