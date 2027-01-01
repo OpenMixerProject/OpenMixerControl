@@ -161,7 +161,7 @@ class PageScenes : public Page
                     SetMessage(ok ? "Settings saved to USB" : "Saving failed", !ok);
                     if (ok)
                     {
-                        SetCustomButton(2, "Load USB");
+                        BindCustom(SurfaceElementId::DISPLAY_ENCODER_BUTTON_5, "Load USB");
                     }
                 }
                 else

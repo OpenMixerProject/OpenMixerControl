@@ -21,7 +21,7 @@ class State
         bool bodyless_with_surface_and_adda = true;
 
         bool IsRunnigOnRealMixer() {
-            return !bodyless && !raspi && !bodyless_with_surface_and_adda;
+            return !bodyless && !raspi;
         }
 
         // the console was started without a stored configuration: offer the one of the USB-thumbdrive
